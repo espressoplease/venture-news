@@ -3745,36 +3745,48 @@ tr.athing td.title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
+  flex-shrink: 0;
+}
+.vn-bg-favicons .vn-logo.is-dyn {
+  width: var(--b-fav-sz, 18px);
+  height: var(--b-fav-sz, 18px);
+  font-size: calc(var(--b-fav-sz, 18px) * 0.55);
 }
 .vn-bg-favicons .vn-logo {
   border-radius: 999px;
   border: 1.5px solid #ffffff;
-  margin-left: -5px;
+  margin-left: -4px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 .vn-bg-favicons .vn-logo:first-child { margin-left: 0; }
 .vn-bg-title {
-  font: 750 12.5px var(--font-sans);
+  font-family: var(--font-sans);
+  font-weight: 750;
+  font-size: var(--b-title-fs, 12.5px);
   color: var(--ink);
-  line-height: 1.12;
-  max-width: 92%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  line-height: 1.15;
+  max-width: 86%;
+  flex-shrink: 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 .vn-bg-amt {
-  font: 750 12px var(--font-mono);
+  font-family: var(--font-mono);
+  font-weight: 750;
+  font-size: var(--b-amt-fs, 12px);
   color: var(--b-ink, #273287);
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1.15;
+  flex-shrink: 0;
 }
 .vn-bg-count {
-  font: 600 9.5px var(--font-sans);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--b-sub-fs, 9.5px);
   color: var(--muted);
-  line-height: 1.1;
+  line-height: 1.15;
+  flex-shrink: 0;
 }
 
 /* Level 1: Popped Company Bubbles */
@@ -3799,21 +3811,33 @@ tr.athing td.title {
 .vn-bubble-company .vn-logo {
   border-radius: 999px;
   border: 1px solid #e4e7f5;
+  flex-shrink: 0;
+}
+.vn-bubble-company .vn-logo.is-co-dyn {
+  width: var(--b-logo-sz, 24px);
+  height: var(--b-logo-sz, 24px);
+  font-size: calc(var(--b-logo-sz, 24px) * 0.5);
 }
 .vn-bc-name {
-  font: 700 10px var(--font-sans);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: var(--b-name-fs, 10px);
   color: var(--ink);
-  line-height: 1.1;
-  max-width: 90%;
+  line-height: 1.12;
+  max-width: 88%;
+  flex-shrink: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .vn-bc-amt {
-  font: 750 10px var(--font-mono);
+  font-family: var(--font-mono);
+  font-weight: 750;
+  font-size: var(--b-amt-fs, 10px);
   color: var(--b-ink, #273287);
   font-variant-numeric: tabular-nums;
-  line-height: 1.05;
+  line-height: 1.1;
+  flex-shrink: 0;
 }
 
 .vn-money-axis {
@@ -3867,8 +3891,8 @@ tr.athing td.title {
 .vn-bubble-back-circle {
   appearance: none;
   box-sizing: border-box;
-  width: 74px;
-  height: 74px;
+  width: 84px;
+  height: 84px;
   flex-shrink: 0;
   border-radius: 999px;
   border: 2px solid #475569;
@@ -3926,8 +3950,8 @@ tr.athing td.title {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 8px 2px 10px;
-  min-height: 274px;
+  padding: 16px 4px 18px;
+  min-height: 440px;
   box-sizing: border-box;
 }
 .vn-focus-layout.is-entering .vn-focused-card {

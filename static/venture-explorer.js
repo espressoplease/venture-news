@@ -548,6 +548,8 @@
     tip.style.top = placeAbove ? Math.max(6, topY - tip.offsetHeight - 8) + 'px' : Math.min(hRect.height - tip.offsetHeight - 6, topY + tRect.height + 8) + 'px';
   }
 
+  function clampNum(lo, hi, v) { return Math.max(lo, Math.min(hi, v)); }
+
   function drawFundingGraph(payload, animate) {
     var host = el('venture-graph'); if (!host) return;
     var allRounds = (payload && payload.rounds) || [];
@@ -596,7 +598,7 @@
     }
 
     var W = Math.max(300, Math.round(host.clientWidth || 540));
-    var H = W < 400 ? 270 : 292;
+    var H = W < 420 ? 380 : Math.round(clampNum(450, 540, (window.innerHeight || 900) * 0.56));
     host.style.height = H + 'px';
 
     // Determine whether to show Level 0 (Stage/Sector Overview Bubbles) or Level 1 (Company Bubbles)
@@ -637,12 +639,12 @@
       var nodes = groupList.map(function (g) {
         var score = Math.sqrt(Math.max(1e6, g.totalUsd)) * 0.6 + Math.sqrt(g.rounds.length) * 4500;
         var ratio = score / maxScore;
-        var minR = groupList.length <= 4 ? 50 : 38;
-        var maxR = groupList.length <= 4 ? 76 : 64;
+        var minR = groupList.length <= 4 ? 68 : 50;
+        var maxR = groupList.length <= 4 ? 104 : 84;
         return { group: g, r: minR + ratio * (maxR - minR) };
       });
 
-      packCircles(nodes, W, H, { padX: 14, padTop: 12, padBot: 14, gap: 10, fillRatio: 0.44, minR: 32 });
+      packCircles(nodes, W, H, { padX: 14, padTop: 14, padBot: 14, gap: 11, fillRatio: 0.48, minR: 40 });
 
       host.innerHTML = '<div class="vn-bubble-stage"></div><div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>';
       var stageEl = host.querySelector('.vn-bubble-stage');
@@ -652,6 +654,14 @@
         var g = n.group, th = g.theme;
         var topCos = g.rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); }).slice(0, 4);
         var diam = Math.round(n.r * 2);
+        var longScale = g.label.length > 17 ? 0.80 : g.label.length > 11 ? 0.90 : 1;
+        var titleFs = clampNum(9, 16.5, diam * 0.094 * longScale);
+        var amtFs = clampNum(9.5, 16, diam * 0.095);
+        var subFs = clampNum(8, 12, diam * 0.070);
+        var favSz = Math.round(clampNum(14, 24, diam * 0.14));
+        var padPx = Math.round(clampNum(6, 16, diam * 0.085));
+        var favLimit = diam >= 148 ? 4 : diam >= 106 ? 3 : 2;
+
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'vn-bubble vn-bubble-group' + (animate ? ' is-entering' : '');
@@ -659,15 +669,20 @@
         btn.style.height = diam + 'px';
         btn.style.left = Math.round(n.x - n.r) + 'px';
         btn.style.top = Math.round(n.y - n.r) + 'px';
+        btn.style.padding = padPx + 'px';
         btn.style.setProperty('--b-color', th.color);
         btn.style.setProperty('--b-bg', th.bg);
         btn.style.setProperty('--b-ink', th.ink);
         btn.style.setProperty('--b-soft', th.soft || th.bg);
+        btn.style.setProperty('--b-title-fs', titleFs.toFixed(1) + 'px');
+        btn.style.setProperty('--b-amt-fs', amtFs.toFixed(1) + 'px');
+        btn.style.setProperty('--b-sub-fs', subFs.toFixed(1) + 'px');
+        btn.style.setProperty('--b-fav-sz', favSz + 'px');
         btn.style.animationDelay = (idx * 35) + 'ms';
         btn.dataset.groupKey = g.key;
 
-        var favStack = topCos.slice(0, diam >= 112 ? 4 : 3).map(function (r) {
-          return faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs');
+        var favStack = topCos.slice(0, favLimit).map(function (r) {
+          return faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-dyn');
         }).join('');
 
         btn.innerHTML =
@@ -707,9 +722,9 @@
     }
 
     var hasBackCircle = !!(state.activeGroup && !state.query && state.groupBy !== 'all');
-    var backDiam = W < 420 ? 58 : 72;
-    var leftReserve = hasBackCircle ? (backDiam + 18) : 14;
-    var rightPad = 12;
+    var backDiam = W < 420 ? 64 : 84;
+    var leftReserve = hasBackCircle ? (backDiam + 20) : 14;
+    var rightPad = 14;
 
     var capped = rounds.slice(0, 48);
     var amts = capped.map(function (r) { return r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6; });
@@ -721,7 +736,7 @@
       var val = r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6;
       var lv = Math.log10(Math.max(500000, val));
       var frac = logMax > logMin ? (lv - logMin) / (logMax - logMin) : 0.5;
-      var baseR = capped.length <= 6 ? (34 + frac * 22) : capped.length <= 16 ? (27 + frac * 21) : (21 + frac * 19);
+      var baseR = capped.length <= 6 ? (46 + frac * 34) : capped.length <= 16 ? (38 + frac * 30) : (29 + frac * 25);
       return {
         round: r,
         r: baseR,
@@ -729,7 +744,7 @@
       };
     });
 
-    packCircles(nodes, W, H, { padL: leftReserve, padR: rightPad, padTop: 12, padBot: 28, gap: 6, fillRatio: 0.44, minR: 18, moneyX: true });
+    packCircles(nodes, W, H, { padL: leftReserve, padR: rightPad, padTop: 14, padBot: 30, gap: 8, fillRatio: 0.48, minR: 25, moneyX: true });
 
     // Money distribution axis labels along bottom (aligned under the company bubbles)
     var axisHtml =
@@ -741,7 +756,7 @@
 
     var parentLabel = state.groupBy === 'sector' ? 'Sectors' : 'Stages';
     var backCircleHtml = hasBackCircle
-      ? '<button type="button" class="vn-bubble-back-circle is-nested-left' + (animate ? ' is-entering' : '') + '" id="vn-canvas-back-btn" style="width:' + backDiam + 'px;height:' + backDiam + 'px" title="Back to All ' + esc(parentLabel) + '">' +
+      ? '<button type="button" class="vn-bubble-back-circle is-nested-left' + (animate ? ' is-entering' : '') + '" id="vn-canvas-back-btn" style="width:' + backDiam + 'px;height:' + backDiam + 'px;margin-top:-' + Math.round(backDiam / 2) + 'px" title="Back to All ' + esc(parentLabel) + '">' +
           '<span class="vn-back-arrow">←</span>' +
           '<span class="vn-back-word">Back</span>' +
           '<span class="vn-back-parent">' + esc(parentLabel) + '</span>' +
@@ -758,6 +773,12 @@
       var r = n.round, sm = stageMeta(r.stageGroup);
       var diam = Math.round(n.r * 2);
       var selected = r.id === state.selectedRoundId;
+      var nameScale = r.company.name.length > 14 ? 0.84 : r.company.name.length > 9 ? 0.92 : 1;
+      var logoSz = Math.round(clampNum(16, 38, diam * 0.28));
+      var nameFs = clampNum(8.5, 13.5, diam * 0.105 * nameScale);
+      var amtFs = clampNum(8.5, 14, diam * 0.112);
+      var padPx = Math.round(clampNum(4, 12, diam * 0.075));
+
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'vn-bubble vn-bubble-company' + (selected ? ' is-selected' : '') + (animate ? ' is-entering' : '');
@@ -766,15 +787,18 @@
       btn.style.height = diam + 'px';
       btn.style.left = Math.round(n.x - n.r) + 'px';
       btn.style.top = Math.round(n.y - n.r) + 'px';
+      btn.style.padding = padPx + 'px';
       btn.style.setProperty('--b-color', sm.color);
       btn.style.setProperty('--b-bg', sm.bg);
       btn.style.setProperty('--b-ink', sm.ink);
+      btn.style.setProperty('--b-logo-sz', logoSz + 'px');
+      btn.style.setProperty('--b-name-fs', nameFs.toFixed(1) + 'px');
+      btn.style.setProperty('--b-amt-fs', amtFs.toFixed(1) + 'px');
       btn.style.animationDelay = Math.min(260, idx * 22) + 'ms';
 
-      var logoSize = diam >= 82 ? 'is-md' : diam >= 60 ? 'is-sm' : 'is-xs';
-      var showName = diam >= 60;
+      var showName = diam >= 58;
       btn.innerHTML =
-        faviconImgHtml(r.company.faviconUrl, r.company.name, logoSize) +
+        faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-co-dyn') +
         (showName ? '<span class="vn-bc-name">' + esc(r.company.name) + '</span>' : '') +
         '<span class="vn-bc-amt">' + esc(r.amountDisplay) + '</span>';
 
