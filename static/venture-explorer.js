@@ -3,7 +3,8 @@
   var state = {
     range: '1w',
     offset: 0,
-    stage: 'all',
+    groupBy: 'stage', // stage | sector | all
+    activeGroup: null, // { kind, key, label } when popped open
     query: '',
     sort: 'date',
     sortDir: 'desc',
@@ -17,17 +18,27 @@
     opinionSearch: '',
     fundingStageFilter: 'all',
     fundingSearch: '',
+    popOrigin: null,
     token: 0
   };
 
-  var viewKey = 'venture-news.view.v1';
+  var viewKey = 'venture-news.view.v2';
   var watchKey = 'venture-news.watchlist.v1';
   var STAGE_META = {
-    'seed': { label: 'Seed', short: 'Seed', color: '#d97706', bg: '#fef3c7', ink: '#92400e' },
-    'series-a': { label: 'Series A', short: 'Ser A', color: '#0f766e', bg: '#ccfbf1', ink: '#115e59' },
-    'series-b': { label: 'Series B', short: 'Ser B', color: '#3b49b8', bg: '#e0e7ff', ink: '#2d3a9f' },
-    'growth': { label: 'Series C+', short: 'Growth', color: '#7c3aed', bg: '#ede9fe', ink: '#5b21b6' }
+    'seed': { label: 'Seed', short: 'Seed', color: '#d97706', bg: '#fef3c7', ink: '#92400e', soft: 'rgba(217, 119, 6, 0.13)' },
+    'series-a': { label: 'Series A', short: 'Ser A', color: '#0f766e', bg: '#ccfbf1', ink: '#115e59', soft: 'rgba(15, 118, 110, 0.13)' },
+    'series-b': { label: 'Series B', short: 'Ser B', color: '#3b49b8', bg: '#e0e7ff', ink: '#2d3a9f', soft: 'rgba(59, 73, 184, 0.13)' },
+    'growth': { label: 'Series C+', short: 'Growth', color: '#7c3aed', bg: '#ede9fe', ink: '#5b21b6', soft: 'rgba(124, 58, 237, 0.13)' }
   };
+  var SECTOR_PALETTE = [
+    { color: '#3b49b8', bg: '#e0e7ff', ink: '#273287', soft: 'rgba(59, 73, 184, 0.13)' },
+    { color: '#0f766e', bg: '#ccfbf1', ink: '#115e59', soft: 'rgba(15, 118, 110, 0.13)' },
+    { color: '#d97706', bg: '#fef3c7', ink: '#92400e', soft: 'rgba(217, 119, 6, 0.13)' },
+    { color: '#7c3aed', bg: '#ede9fe', ink: '#5b21b6', soft: 'rgba(124, 58, 237, 0.13)' },
+    { color: '#be185d', bg: '#fce7f3', ink: '#9d174d', soft: 'rgba(190, 24, 93, 0.12)' },
+    { color: '#0369a1', bg: '#e0f2fe', ink: '#075985', soft: 'rgba(3, 105, 161, 0.12)' },
+    { color: '#4d7c0f', bg: '#ecfccb', ink: '#3f6212', soft: 'rgba(77, 124, 15, 0.12)' }
+  ];
 
   function el(id) { return document.getElementById(id); }
   function text(id, value) { var n = el(id); if (n) n.textContent = value; }
@@ -56,7 +67,7 @@
       var strip = el('venture-strip');
       localStorage.setItem(viewKey, JSON.stringify({
         range: state.range,
-        stage: state.stage,
+        groupBy: state.groupBy,
         feedMode: state.feedMode,
         collapsed: strip ? strip.classList.contains('is-collapsed') : false
       }));
@@ -299,216 +310,379 @@
     text('venture-stage-label', parts.join(' · '));
   }
 
-  /* Visual Favicon Funding Graph (SVG log-scale scatter + daily capital bars) */
-  function drawFundingGraph(payload) {
-    var host = el('venture-graph'); if (!host) return;
-    var rounds = (payload && payload.rounds) || [];
-    var daily = (payload && payload.dailyTotals) || [];
+  /* ========================================================================
+     Poppable Bubble Explorer (Level 0: Stage/Sector -> Level 1: Companies)
+     ======================================================================== */
+  function sectorTheme(sector, index) {
+    var h = 0, s = String(sector || '');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return SECTOR_PALETTE[(typeof index === 'number' ? index : h) % SECTOR_PALETTE.length];
+  }
 
-    if (!rounds.length) {
-      host.innerHTML =
-        '<div class="vn-graph-empty">' +
-          '<div class="vn-graph-empty-title">No funding rounds logged in ' + esc((payload && payload.windowLabel) || 'this window') + '</div>' +
-          '<div class="vn-graph-empty-sub">Step back a week or widen the range to 1M / 3M to explore earlier deals.</div>' +
-        '</div>';
-      return;
+  function activeWindowRounds() {
+    var rounds = (state.payload && state.payload.rounds) || [];
+    if (!state.activeGroup) return rounds;
+    return rounds.filter(function (r) {
+      if (state.activeGroup.kind === 'stage') return r.stageGroup === state.activeGroup.key;
+      if (state.activeGroup.kind === 'sector') return (r.company.sector || 'Other') === state.activeGroup.key;
+      return true;
+    });
+  }
+
+  function packCircles(nodes, W, H, options) {
+    options = options || {};
+    var padX = options.padX || 12, padTop = options.padTop || 14, padBot = options.padBot || 24;
+    var usableW = Math.max(160, W - padX * 2);
+    var usableH = Math.max(140, H - padTop - padBot);
+    var cx = padX + usableW / 2;
+    var cy = padTop + usableH / 2;
+
+    // Auto-scale radii if total area exceeds ~46% of available area so circles never crowd
+    var rawArea = nodes.reduce(function (s, n) { return s + Math.PI * n.r * n.r; }, 0);
+    var maxArea = usableW * usableH * (options.fillRatio || 0.46);
+    if (rawArea > maxArea && rawArea > 0) {
+      var scale = Math.sqrt(maxArea / rawArea);
+      nodes.forEach(function (n) { n.r = Math.max(options.minR || 20, n.r * scale); });
     }
 
-    var W = 640, H = 246;
-    var padL = 48, padR = 24, padT = 24, padB = 30;
-    var plotW = W - padL - padR;
-    var plotH = H - padT - padB;
-
-    var startMs = Date.parse((payload.startDate || rounds[rounds.length - 1].announcedDate) + 'T00:00:00Z');
-    var endMs = Date.parse((payload.endDate || rounds[0].announcedDate) + 'T00:00:00Z');
-    var daySpan = Math.max(1, Math.round((endMs - startMs) / 86400000));
-
-    // Logarithmic Y scale from $1M to max round (at least $250M)
-    var amounts = rounds.map(function (r) { return r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 5e6; });
-    var maxAmt = Math.max(250e6, Math.max.apply(null, amounts) * 1.45);
-    var minAmt = Math.min(1e6, Math.min.apply(null, amounts) * 0.7);
-    var logMin = Math.log10(Math.max(250000, minAmt));
-    var logMax = Math.log10(maxAmt);
-
-    function xForDate(iso) {
-      var ms = Date.parse(iso + 'T00:00:00Z');
-      if (daySpan <= 0 || !isFinite(ms)) return padL + plotW / 2;
-      var ratio = Math.max(0, Math.min(1, (ms - startMs) / (daySpan * 86400000)));
-      return padL + 14 + ratio * (plotW - 28);
-    }
-    function yForAmt(usd) {
-      var val = usd && usd > 0 ? usd : 5e6;
-      var lv = Math.log10(Math.max(250000, val));
-      var ratio = Math.max(0, Math.min(1, (lv - logMin) / Math.max(0.5, logMax - logMin)));
-      return padT + (1 - ratio) * plotH;
-    }
-    function radiusForAmt(usd) {
-      if (!usd || usd <= 0) return 13;
-      if (usd >= 500e6) return 19;
-      if (usd >= 100e6) return 17;
-      if (usd >= 30e6) return 15;
-      if (usd >= 10e6) return 13.5;
-      return 12;
-    }
-
-    // Build nodes + gentle collision-avoidance pass so favicons never bury each other
-    var nodes = rounds.slice(0, 65).map(function (r, idx) {
-      var tx = xForDate(r.announcedDate);
-      var ty = yForAmt(r.amountUsd);
-      // Slight deterministic horizontal spread when single-day view
-      if (daySpan <= 1) {
-        var frac = rounds.length > 1 ? idx / (rounds.length - 1) : 0.5;
-        tx = padL + 36 + frac * (plotW - 72);
+    // Initial placement
+    nodes.forEach(function (n, i) {
+      if (options.moneyX) {
+        n.x = n.tx;
+        var rowJitter = ((i % 3) - 1) * 32;
+        n.y = cy + rowJitter;
+      } else {
+        var angle = i * 2.3999632; // golden angle
+        var rad = 28 + Math.sqrt(i + 0.5) * 34;
+        n.x = cx + Math.cos(angle) * rad * 1.3;
+        n.y = cy + Math.sin(angle) * rad * 0.85;
       }
-      return {
-        round: r,
-        x: tx,
-        y: ty,
-        tx: tx,
-        ty: ty,
-        r: radiusForAmt(r.amountUsd)
-      };
     });
 
-    for (var iter = 0; iter < 18; iter++) {
+    var gap = options.gap || 7;
+    var totalIters = 95;
+    for (var iter = 0; iter < totalIters; iter++) {
+      // Gravity tapers smoothly to 0 in the final 35 iterations so collision separation wins cleanly
+      var grav = iter < 60 ? (1 - iter / 60) : 0;
       for (var i = 0; i < nodes.length; i++) {
+        if (grav > 0) {
+          if (options.moneyX) {
+            nodes[i].x += (nodes[i].tx - nodes[i].x) * (0.14 * grav);
+            nodes[i].y += (cy - nodes[i].y) * (0.06 * grav);
+          } else {
+            nodes[i].x += (cx - nodes[i].x) * (0.06 * grav);
+            nodes[i].y += (cy - nodes[i].y) * (0.07 * grav);
+          }
+        }
         for (var j = i + 1; j < nodes.length; j++) {
           var a = nodes[i], b = nodes[j];
           var dx = b.x - a.x, dy = b.y - a.y;
           var dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
-          var minDist = a.r + b.r + 4;
+          var minDist = a.r + b.r + gap;
           if (dist < minDist) {
-            var push = (minDist - dist) * 0.45;
+            var push = (minDist - dist) * 0.54;
             var ux = dx / dist, uy = dy / dist;
-            if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+            if (Math.abs(dx) < 0.2 && Math.abs(dy) < 0.2) {
               ux = ((i + j) % 2 === 0 ? 1 : -1) * 0.85;
-              uy = ((i % 2 === 0 ? -1 : 1)) * 0.52;
+              uy = (i % 2 === 0 ? -1 : 1) * 0.52;
             }
-            a.x -= ux * push; a.y -= uy * push * 0.65;
-            b.x += ux * push; b.y += uy * push * 0.65;
+            a.x -= ux * push; a.y -= uy * push;
+            b.x += ux * push; b.y += uy * push;
           }
         }
-        // Pull softly back toward target X/Y and clamp inside plot
-        nodes[i].x += (nodes[i].tx - nodes[i].x) * 0.08;
-        nodes[i].y += (nodes[i].ty - nodes[i].y) * 0.08;
-        nodes[i].x = Math.max(padL + nodes[i].r + 2, Math.min(W - padR - nodes[i].r - 2, nodes[i].x));
-        nodes[i].y = Math.max(padT + nodes[i].r + 2, Math.min(H - padB - nodes[i].r - 2, nodes[i].y));
+        nodes[i].x = Math.max(padX + nodes[i].r, Math.min(W - padX - nodes[i].r, nodes[i].x));
+        nodes[i].y = Math.max(padTop + nodes[i].r, Math.min(H - padBot - nodes[i].r, nodes[i].y));
       }
     }
+    return nodes;
+  }
 
-    // Background daily capital histogram bars
-    var maxDaily = Math.max.apply(null, [1].concat(daily.map(function (d) { return d.totalUsd || 0; })));
-    var barW = Math.max(4, Math.min(22, (plotW - 20) / Math.max(1, daily.length) * 0.55));
-    var barsSvg = daily.map(function (d) {
-      if (!d.totalUsd || d.totalUsd <= 0) return '';
-      var bh = Math.max(4, (d.totalUsd / maxDaily) * (plotH * 0.42));
-      var bx = xForDate(d.date) - barW / 2;
-      var by = padT + plotH - bh;
-      return '<rect class="vn-graph-bar" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) +
-        '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" />';
-    }).join('');
+  function updateBubbleBreadcrumbs(rounds) {
+    var crumbs = el('venture-bubble-crumbs');
+    var backBtn = el('venture-bubble-back');
+    var hint = el('venture-bubble-hint');
+    var allRounds = (state.payload && state.payload.rounds) || [];
+    var allTotal = allRounds.reduce(function (s, r) { return s + (r.amountUsd || 0); }, 0);
+    var rootLabel = state.groupBy === 'sector' ? 'All Sectors' : state.groupBy === 'all' ? 'All Companies' : 'All Stages';
 
-    // Horizontal log grid ticks
-    var tickCandidates = [1e6, 5e6, 20e6, 100e6, 500e6, 2e9];
-    var gridSvg = tickCandidates.filter(function (v) { return v >= minAmt * 0.8 && v <= maxAmt * 1.05; }).map(function (v) {
-      var gy = yForAmt(v);
-      return '<line class="vn-graph-grid" x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" />' +
-        '<text class="vn-graph-ylabel" x="' + (padL - 6) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end">' + formatAmount(v) + '</text>';
-    }).join('');
-
-    // X-axis date labels (up to 6 evenly spaced dates)
-    var xLabelsSvg = '';
-    if (daily.length) {
-      var step = Math.max(1, Math.ceil((daily.length - 1) / 5));
-      var chosen = [];
-      for (var k = 0; k < daily.length; k += step) chosen.push(daily[k].date);
-      if (chosen[chosen.length - 1] !== daily[daily.length - 1].date && daily.length > 1) {
-        chosen[chosen.length - 1] = daily[daily.length - 1].date;
+    if (crumbs) {
+      if (state.activeGroup && !state.query && state.groupBy !== 'all') {
+        var grpTotal = rounds.reduce(function (s, r) { return s + (r.amountUsd || 0); }, 0);
+        crumbs.innerHTML =
+          '<button type="button" class="vn-crumb-root" id="vn-crumb-root">' + esc(rootLabel) + '</button>' +
+          '<span class="vn-crumb-sep">›</span>' +
+          '<span class="vn-crumb-current">' + esc(state.activeGroup.label) + ' <em>' + esc(formatAmount(grpTotal) + ' · ' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's')) + '</em></span>';
+        var rootBtn = el('vn-crumb-root');
+        if (rootBtn) rootBtn.addEventListener('click', popOutToOverview);
+      } else if (state.query) {
+        crumbs.innerHTML = '<span class="vn-crumb-current">Matches for "' + esc(state.query) + '" <em>' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's') + '</em></span>';
+      } else {
+        crumbs.innerHTML = '<span class="vn-crumb-current">' + esc(rootLabel) + ' <em>' + esc(formatAmount(allTotal) + ' · ' + allRounds.length + ' round' + (allRounds.length === 1 ? '' : 's')) + '</em></span>';
       }
-      xLabelsSvg = chosen.map(function (iso) {
-        var lx = xForDate(iso);
-        return '<text class="vn-graph-xlabel" x="' + lx.toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(formatShortDate(iso)) + '</text>';
-      }).join('');
+    }
+    if (backBtn) backBtn.classList.toggle('noshow', !(state.activeGroup && !state.query && state.groupBy !== 'all'));
+    if (hint) {
+      if (state.activeGroup || state.query || state.groupBy === 'all') {
+        hint.textContent = 'Size = round amount · hover to preview · click for dossier';
+      } else {
+        hint.textContent = 'Click any bubble to pop it open';
+      }
+    }
+  }
+
+  function popOutToOverview() {
+    state.activeGroup = null;
+    state.popOrigin = null;
+    if (state.payload) {
+      drawFundingGraph(state.payload, true);
+      renderRoundsTable(state.payload.rounds || []);
+    }
+  }
+
+  function popIntoGroup(groupObj, originX, originY, color) {
+    var host = el('venture-graph');
+    if (host && typeof originX === 'number' && typeof originY === 'number') {
+      var ring = document.createElement('span');
+      ring.className = 'vn-pop-ring';
+      ring.style.left = originX + 'px';
+      ring.style.top = originY + 'px';
+      ring.style.borderColor = color || '#3b49b8';
+      host.appendChild(ring);
+    }
+    state.activeGroup = groupObj;
+    state.popOrigin = typeof originX === 'number' ? { x: originX, y: originY } : null;
+    window.setTimeout(function () {
+      if (!state.payload) return;
+      var subset = activeWindowRounds();
+      // Select highest-dollar round inside the popped group
+      var top = subset.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); })[0] || null;
+      if (top) {
+        state.selectedRoundId = top.id;
+        state.selectedSlug = top.companySlug;
+        renderDossier(top, null);
+      }
+      drawFundingGraph(state.payload, true);
+      renderRoundsTable(subset);
+    }, 150);
+  }
+
+  function showBubbleTooltip(host, tip, htmlContent, targetEl) {
+    if (!tip || !host || !targetEl) return;
+    tip.innerHTML = htmlContent;
+    tip.classList.remove('noshow');
+    var hRect = host.getBoundingClientRect();
+    var tRect = targetEl.getBoundingClientRect();
+    var cx = tRect.left - hRect.left + tRect.width / 2;
+    var topY = tRect.top - hRect.top;
+    var tipW = Math.min(260, hRect.width - 16);
+    var left = Math.max(8, Math.min(hRect.width - tipW - 8, cx - tipW / 2));
+    var placeAbove = topY > 105;
+    tip.style.width = tipW + 'px';
+    tip.style.left = left + 'px';
+    tip.style.top = placeAbove ? Math.max(6, topY - tip.offsetHeight - 8) + 'px' : Math.min(hRect.height - tip.offsetHeight - 6, topY + tRect.height + 8) + 'px';
+  }
+
+  function drawFundingGraph(payload, animate) {
+    var host = el('venture-graph'); if (!host) return;
+    var allRounds = (payload && payload.rounds) || [];
+    var rounds = activeWindowRounds();
+
+    updateBubbleBreadcrumbs(rounds);
+
+    if (!allRounds.length) {
+      host.innerHTML =
+        '<div class="vn-graph-empty">' +
+          '<div class="vn-graph-empty-title">No funding rounds logged in ' + esc((payload && payload.windowLabel) || 'this window') + '</div>' +
+          '<div class="vn-graph-empty-sub">Step back a week with ← Prev or widen the range to 1M / 3M to explore earlier deals.</div>' +
+        '</div>';
+      return;
     }
 
-    // SVG defs for circular favicon clipPaths + drop shadow
-    var defs = '<defs>' +
-      '<filter id="vn-node-shadow" x="-30%" y="-30%" width="160%" height="160%">' +
-        '<feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#1e2444" flood-opacity="0.14"/>' +
-      '</filter>' +
-      nodes.map(function (n, idx) {
-        var cr = Math.max(7, n.r - 3.2);
-        return '<clipPath id="vn-clip-' + idx + '"><circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + cr.toFixed(1) + '"/></clipPath>';
-      }).join('') +
-      '</defs>';
+    var W = Math.max(300, Math.round(host.clientWidth || 540));
+    var H = W < 400 ? 270 : 292;
+    host.style.height = H + 'px';
 
-    // Draw unselected nodes first, selected node last so it sits on top
-    var ordered = nodes.map(function (n, idx) { return { node: n, idx: idx }; }).sort(function (a, b) {
-      var sa = a.node.round.id === state.selectedRoundId ? 1 : 0;
-      var sb = b.node.round.id === state.selectedRoundId ? 1 : 0;
-      return sa - sb;
+    // Determine whether to show Level 0 (Stage/Sector Overview Bubbles) or Level 1 (Company Bubbles)
+    var showOverview = !state.activeGroup && !state.query && state.groupBy !== 'all';
+
+    if (showOverview) {
+      var groupsMap = {};
+      var orderKeys = state.groupBy === 'stage' ? ['seed', 'series-a', 'series-b', 'growth'] : [];
+
+      allRounds.forEach(function (r) {
+        var key = state.groupBy === 'stage' ? r.stageGroup : (r.company.sector || 'Other');
+        if (!groupsMap[key]) {
+          var sm = state.groupBy === 'stage' ? stageMeta(key) : null;
+          groupsMap[key] = {
+            kind: state.groupBy,
+            key: key,
+            label: sm ? sm.label : key,
+            theme: sm,
+            rounds: [],
+            totalUsd: 0
+          };
+          if (orderKeys.indexOf(key) < 0) orderKeys.push(key);
+        }
+        groupsMap[key].rounds.push(r);
+        groupsMap[key].totalUsd += (r.amountUsd || 0);
+      });
+
+      var groupList = orderKeys.map(function (k) { return groupsMap[k]; }).filter(Boolean);
+      if (state.groupBy === 'sector') {
+        groupList.sort(function (a, b) { return b.totalUsd - a.totalUsd; });
+        groupList.forEach(function (g, idx) { g.theme = sectorTheme(g.key, idx); });
+      }
+
+      var maxScore = Math.max.apply(null, [1].concat(groupList.map(function (g) {
+        return Math.sqrt(Math.max(1e6, g.totalUsd)) * 0.6 + Math.sqrt(g.rounds.length) * 4500;
+      })));
+
+      var nodes = groupList.map(function (g) {
+        var score = Math.sqrt(Math.max(1e6, g.totalUsd)) * 0.6 + Math.sqrt(g.rounds.length) * 4500;
+        var ratio = score / maxScore;
+        var minR = groupList.length <= 4 ? 50 : 38;
+        var maxR = groupList.length <= 4 ? 76 : 64;
+        return { group: g, r: minR + ratio * (maxR - minR) };
+      });
+
+      packCircles(nodes, W, H, { padX: 14, padTop: 12, padBot: 14, gap: 10, fillRatio: 0.44, minR: 32 });
+
+      host.innerHTML = '<div class="vn-bubble-stage"></div><div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>';
+      var stageEl = host.querySelector('.vn-bubble-stage');
+      var tip = el('vn-graph-tooltip');
+
+      nodes.forEach(function (n, idx) {
+        var g = n.group, th = g.theme;
+        var topCos = g.rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); }).slice(0, 4);
+        var diam = Math.round(n.r * 2);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'vn-bubble vn-bubble-group' + (animate ? ' is-entering' : '');
+        btn.style.width = diam + 'px';
+        btn.style.height = diam + 'px';
+        btn.style.left = Math.round(n.x - n.r) + 'px';
+        btn.style.top = Math.round(n.y - n.r) + 'px';
+        btn.style.setProperty('--b-color', th.color);
+        btn.style.setProperty('--b-bg', th.bg);
+        btn.style.setProperty('--b-ink', th.ink);
+        btn.style.setProperty('--b-soft', th.soft || th.bg);
+        btn.style.animationDelay = (idx * 35) + 'ms';
+        btn.dataset.groupKey = g.key;
+
+        var favStack = topCos.slice(0, diam >= 112 ? 4 : 3).map(function (r) {
+          return faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs');
+        }).join('');
+
+        btn.innerHTML =
+          '<span class="vn-bg-favicons">' + favStack + '</span>' +
+          '<span class="vn-bg-title">' + esc(g.label) + '</span>' +
+          '<span class="vn-bg-amt">' + esc(formatAmount(g.totalUsd)) + '</span>' +
+          '<span class="vn-bg-count">' + g.rounds.length + ' round' + (g.rounds.length === 1 ? '' : 's') + '</span>';
+
+        var previewList = topCos.slice(0, 3).map(function (r) {
+          return '<div class="vn-tip-row">' + faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs') + '<span><strong>' + esc(r.company.name) + '</strong> · ' + esc(r.amountDisplay) + '</span></div>';
+        }).join('');
+        var tipHtml =
+          '<div class="vn-tip-head"><strong>' + esc(g.label) + '</strong><span class="vn-stage-pill" style="background:' + th.bg + ';color:' + th.ink + '">' + esc(formatAmount(g.totalUsd)) + '</span></div>' +
+          '<div class="vn-tip-list">' + previewList + '</div>' +
+          '<div class="vn-tip-cta">Click to pop open ' + g.rounds.length + ' compan' + (g.rounds.length === 1 ? 'y' : 'ies') + ' →</div>';
+
+        btn.addEventListener('mouseenter', function () { showBubbleTooltip(host, tip, tipHtml, btn); });
+        btn.addEventListener('mouseleave', function () { if (tip) tip.classList.add('noshow'); });
+        btn.addEventListener('click', function () {
+          if (tip) tip.classList.add('noshow');
+          btn.classList.add('is-popping');
+          popIntoGroup({ kind: g.kind, key: g.key, label: g.label }, n.x, n.y, th.color);
+        });
+        stageEl.appendChild(btn);
+      });
+      return;
+    }
+
+    // LEVEL 1: Popped Company Bubbles distributed horizontally by round size!
+    if (!rounds.length) {
+      host.innerHTML =
+        '<div class="vn-graph-empty">' +
+          '<div class="vn-graph-empty-title">No rounds match this filter</div>' +
+          '<div class="vn-graph-empty-sub">Click ← Back or clear your search filter to see all bubbles.</div>' +
+        '</div>';
+      return;
+    }
+
+    var capped = rounds.slice(0, 48);
+    var amts = capped.map(function (r) { return r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6; });
+    var minA = Math.min.apply(null, amts), maxA = Math.max.apply(null, amts);
+    var logMin = Math.log10(Math.max(500000, minA));
+    var logMax = Math.log10(Math.max(minA * 2, maxA));
+
+    var padX = 16;
+    var nodes = capped.map(function (r) {
+      var val = r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6;
+      var lv = Math.log10(Math.max(500000, val));
+      var frac = logMax > logMin ? (lv - logMin) / (logMax - logMin) : 0.5;
+      var baseR = capped.length <= 6 ? (34 + frac * 24) : capped.length <= 16 ? (28 + frac * 22) : (22 + frac * 20);
+      return {
+        round: r,
+        r: baseR,
+        tx: padX + baseR + frac * Math.max(40, W - padX * 2 - baseR * 2)
+      };
     });
 
-    var nodesSvg = ordered.map(function (entry) {
-      var n = entry.node, idx = entry.idx, r = n.round;
-      var sm = stageMeta(r.stageGroup);
-      var selected = r.id === state.selectedRoundId;
-      var imgSize = (n.r - 3.2) * 2;
-      var letter = esc((r.company.name || '?').charAt(0).toUpperCase());
-      return '<g class="vn-graph-node' + (selected ? ' is-selected' : '') + '" data-round-id="' + esc(r.id) + '" tabindex="0" role="button" aria-label="' + esc(r.company.name + ' ' + r.amountDisplay + ' ' + r.stage) + '">' +
-        (selected ? '<circle class="vn-node-halo" cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + (n.r + 5).toFixed(1) + '" fill="' + sm.color + '" fill-opacity="0.18" />' : '') +
-        '<circle class="vn-node-bg" cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.r.toFixed(1) + '" fill="#ffffff" stroke="' + sm.color + '" stroke-width="' + (selected ? '2.8' : '2') + '" filter="url(#vn-node-shadow)" />' +
-        '<text class="vn-node-letter" x="' + n.x.toFixed(1) + '" y="' + (n.y + 3.8).toFixed(1) + '" text-anchor="middle" fill="' + sm.ink + '">' + letter + '</text>' +
-        (r.company.faviconUrl ? '<image href="' + esc(r.company.faviconUrl) + '" x="' + (n.x - imgSize / 2).toFixed(1) + '" y="' + (n.y - imgSize / 2).toFixed(1) + '" width="' + imgSize.toFixed(1) + '" height="' + imgSize.toFixed(1) + '" clip-path="url(#vn-clip-' + idx + ')" preserveAspectRatio="xMidYMid slice" />' : '') +
-        (selected ? '<g class="vn-node-callout" pointer-events="none"><rect x="' + Math.max(padL, Math.min(W - padR - 126, n.x - 63)).toFixed(1) + '" y="' + Math.max(4, n.y - n.r - 24).toFixed(1) + '" width="126" height="18" rx="9" fill="#1e2444" /><text x="' + (Math.max(padL, Math.min(W - padR - 126, n.x - 63)) + 63).toFixed(1) + '" y="' + (Math.max(4, n.y - n.r - 24) + 12.2).toFixed(1) + '" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="600">' + esc(r.company.name.slice(0, 14) + ' · ' + r.amountDisplay) + '</text></g>' : '') +
-      '</g>';
-    }).join('');
+    packCircles(nodes, W, H, { padX: 12, padTop: 12, padBot: 28, gap: 6, fillRatio: 0.44, minR: 18, moneyX: true });
 
-    host.innerHTML =
-      '<div class="vn-graph-stage">' +
-        '<svg class="vn-graph-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Startup funding timeline graph">' +
-          defs +
-          '<g>' + gridSvg + '</g>' +
-          '<g>' + barsSvg + '</g>' +
-          '<g>' + xLabelsSvg + '</g>' +
-          '<g>' + nodesSvg + '</g>' +
-        '</svg>' +
-        '<div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>' +
+    // Money distribution axis labels along bottom
+    var axisHtml =
+      '<div class="vn-money-axis">' +
+        '<span>' + esc(formatAmount(minA)) + '</span>' +
+        '<span class="vn-money-axis-mid">← Round Size Distribution →</span>' +
+        '<span>' + esc(formatAmount(maxA)) + '</span>' +
       '</div>';
 
-    var byId = {};
-    rounds.forEach(function (r) { byId[r.id] = r; });
+    host.innerHTML = '<div class="vn-bubble-stage"></div>' + axisHtml + '<div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>';
+    var stageEl = host.querySelector('.vn-bubble-stage');
     var tip = el('vn-graph-tooltip');
 
-    host.querySelectorAll('.vn-graph-node').forEach(function (g) {
-      var round = byId[g.getAttribute('data-round-id')];
-      if (!round) return;
-      function showTip(ev) {
-        if (!tip) return;
-        var sm = stageMeta(round.stageGroup);
-        tip.innerHTML =
-          '<div class="vn-tip-head">' +
-            faviconImgHtml(round.company.faviconUrl, round.company.name, 'is-xs') +
-            '<strong>' + esc(round.company.name) + '</strong>' +
-            '<span class="vn-stage-pill" style="background:' + sm.bg + ';color:' + sm.ink + '">' + esc(round.amountDisplay + ' ' + round.stage) + '</span>' +
-          '</div>' +
-          '<div class="vn-tip-sub">' + esc((round.leadInvestors[0] ? 'Led by ' + round.leadInvestors[0] + ' · ' : '') + round.company.sector + ' · ' + formatShortDate(round.announcedDate)) + '</div>';
-        tip.classList.remove('noshow');
-        var rect = host.getBoundingClientRect();
-        var relX = ev.clientX - rect.left;
-        var relY = ev.clientY - rect.top;
-        var left = Math.max(8, Math.min(rect.width - 230, relX - 110));
-        var top = relY > 90 ? relY - 68 : relY + 18;
-        tip.style.left = left + 'px';
-        tip.style.top = top + 'px';
-      }
-      g.addEventListener('mouseenter', showTip);
-      g.addEventListener('mousemove', showTip);
-      g.addEventListener('mouseleave', function () { if (tip) tip.classList.add('noshow'); });
-      g.addEventListener('click', function () { selectRound(round, false); });
-      g.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectRound(round, false); }
+    nodes.forEach(function (n, idx) {
+      var r = n.round, sm = stageMeta(r.stageGroup);
+      var diam = Math.round(n.r * 2);
+      var selected = r.id === state.selectedRoundId;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vn-bubble vn-bubble-company' + (selected ? ' is-selected' : '') + (animate ? ' is-entering' : '');
+      btn.dataset.roundId = r.id;
+      btn.style.width = diam + 'px';
+      btn.style.height = diam + 'px';
+      btn.style.left = Math.round(n.x - n.r) + 'px';
+      btn.style.top = Math.round(n.y - n.r) + 'px';
+      btn.style.setProperty('--b-color', sm.color);
+      btn.style.setProperty('--b-bg', sm.bg);
+      btn.style.setProperty('--b-ink', sm.ink);
+      btn.style.animationDelay = Math.min(260, idx * 22) + 'ms';
+
+      var logoSize = diam >= 82 ? 'is-md' : diam >= 60 ? 'is-sm' : 'is-xs';
+      var showName = diam >= 62;
+      btn.innerHTML =
+        faviconImgHtml(r.company.faviconUrl, r.company.name, logoSize) +
+        (showName ? '<span class="vn-bc-name">' + esc(r.company.name) + '</span>' : '') +
+        '<span class="vn-bc-amt">' + esc(r.amountDisplay) + '</span>';
+
+      var descShort = r.company.description ? (r.company.description.length > 115 ? r.company.description.slice(0, 112) + '…' : r.company.description) : '';
+      var tipHtml =
+        '<div class="vn-tip-head">' +
+          faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs') +
+          '<strong>' + esc(r.company.name) + '</strong>' +
+          '<span class="vn-stage-pill" style="background:' + sm.bg + ';color:' + sm.ink + '">' + esc(r.amountDisplay + ' · ' + r.stage) + '</span>' +
+        '</div>' +
+        (descShort ? '<div class="vn-tip-desc">' + esc(descShort) + '</div>' : '') +
+        '<div class="vn-tip-sub">' + esc((r.leadInvestors[0] ? 'Led by ' + r.leadInvestors[0] + ' · ' : '') + r.company.sector + ' · ' + formatShortDate(r.announcedDate)) + '</div>';
+
+      btn.addEventListener('mouseenter', function () { showBubbleTooltip(host, tip, tipHtml, btn); });
+      btn.addEventListener('mouseleave', function () { if (tip) tip.classList.add('noshow'); });
+      btn.addEventListener('click', function () {
+        if (tip) tip.classList.add('noshow');
+        selectRound(r, false);
       });
+      stageEl.appendChild(btn);
     });
   }
 
@@ -604,7 +778,9 @@
     if (!round) return;
     state.selectedRoundId = round.id;
     state.selectedSlug = round.companySlug;
-    if (state.payload) drawFundingGraph(state.payload);
+    document.querySelectorAll('.vn-bubble-company').forEach(function (b) {
+      b.classList.toggle('is-selected', b.dataset.roundId === round.id);
+    });
     renderDossier(round, null);
     document.querySelectorAll('.vn-round-row').forEach(function (row) {
       row.classList.toggle('is-selected', row.dataset.roundId === round.id);
@@ -686,8 +862,8 @@
     document.querySelectorAll('.vn-range-btn').forEach(function (b) {
       b.classList.toggle('is-selected', b.dataset.range === state.range);
     });
-    document.querySelectorAll('.vn-stage-btn').forEach(function (b) {
-      b.classList.toggle('is-selected', b.dataset.stage === state.stage);
+    document.querySelectorAll('.vn-group-btn').forEach(function (b) {
+      b.classList.toggle('is-selected', b.dataset.stage === state.groupBy);
     });
     text('venture-window-label', payload ? payload.windowLabel : '');
     text('venture-total-pill', payload ? (payload.totalDisplay + ' · ' + payload.roundCount + ' round' + (payload.roundCount === 1 ? '' : 's')) : 'Loading…');
@@ -697,27 +873,28 @@
     if (latestBtn) latestBtn.classList.toggle('noshow', !(payload && payload.hasNext));
     if (payload) {
       updateStageBreadth(payload.stageCounts);
-      text('venture-source-foot', 'Tracking ' + payload.totalTrackedRounds + ' verified rounds · click any favicon on the graph to inspect founders, investors & coverage');
+      text('venture-source-foot', 'Tracking ' + payload.totalTrackedRounds + ' verified rounds · pop any stage or sector bubble to explore companies');
     }
   }
 
   function loadRadarWindow(keepSelection) {
     var tok = ++state.token;
     saveView();
-    fetchRounds(state.range, state.offset, state.stage, state.query)
+    fetchRounds(state.range, state.offset, 'all', state.query)
       .then(function (payload) {
         if (tok !== state.token) return;
         state.payload = payload;
+        // If active popped group has no rounds in the new time window, return cleanly to overview
+        if (state.activeGroup && !activeWindowRounds().length) state.activeGroup = null;
         updateRadarControls(payload);
-        var rounds = payload.rounds || [];
+        var rounds = activeWindowRounds();
         var match = keepSelection && state.selectedRoundId ? rounds.find(function (r) { return r.id === state.selectedRoundId; }) : null;
         if (!match && rounds.length) {
-          // Pick the highest-dollar round in the window as default highlight
           match = rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); })[0];
         }
         state.selectedRoundId = match ? match.id : null;
         state.selectedSlug = match ? match.companySlug : null;
-        drawFundingGraph(payload);
+        drawFundingGraph(payload, true);
         renderDossier(match, null);
         renderRoundsTable(rounds);
         if (match && match.historyCount > 1) {
@@ -907,13 +1084,19 @@
         var r = byId[btn.dataset.focusRound];
         if (!r) return;
         if (!isCompactViewport()) setCollapsed(false, false);
-        // Ensure round is visible in the graph by switching to 3M/All if outside active window
+        var sm = stageMeta(r.stageGroup);
+        state.groupBy = 'stage';
+        state.activeGroup = { kind: 'stage', key: r.stageGroup, label: sm.label };
+        state.selectedRoundId = r.id;
+        state.selectedSlug = r.companySlug;
         var inCur = state.payload && (state.payload.rounds || []).some(function (x) { return x.id === r.id; });
         if (inCur) {
+          updateRadarControls(state.payload);
+          drawFundingGraph(state.payload, true);
+          renderRoundsTable(activeWindowRounds());
           selectRound(r, true);
         } else {
-          state.range = '3mo'; state.offset = 0; state.stage = 'all'; state.query = '';
-          state.selectedRoundId = r.id;
+          state.range = '3mo'; state.offset = 0; state.query = '';
           var searchEl = el('venture-search'); if (searchEl) searchEl.value = '';
           loadRadarWindow(true);
           if (isCompactViewport()) {
@@ -956,11 +1139,29 @@
         loadRadarWindow(false);
       });
     });
-    document.querySelectorAll('.vn-stage-btn').forEach(function (btn) {
+    document.querySelectorAll('.vn-group-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        state.stage = btn.dataset.stage;
-        loadRadarWindow(false);
+        state.groupBy = btn.dataset.stage;
+        state.activeGroup = null;
+        saveView();
+        if (state.payload) {
+          updateRadarControls(state.payload);
+          drawFundingGraph(state.payload, true);
+          renderRoundsTable(activeWindowRounds());
+        }
       });
+    });
+    var backBtn = el('venture-bubble-back');
+    if (backBtn) backBtn.addEventListener('click', popOutToOverview);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && state.activeGroup) popOutToOverview();
+    });
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () {
+        if (state.payload) drawFundingGraph(state.payload, false);
+      }, 160);
     });
     var prevBtn = el('venture-step-prev'), nextBtn = el('venture-step-next'), latestBtn = el('venture-step-latest');
     if (prevBtn) prevBtn.addEventListener('click', function () { state.offset++; loadRadarWindow(false); });
@@ -984,7 +1185,7 @@
         document.querySelectorAll('.vn-sort-btn').forEach(function (b) {
           b.classList.toggle('is-active', b.dataset.sort === state.sort);
         });
-        if (state.payload) renderRoundsTable(state.payload.rounds || []);
+        if (state.payload) renderRoundsTable(activeWindowRounds());
       });
     });
 
@@ -1018,10 +1219,10 @@
 
     var saved = savedView();
     if (['1d','5d','1w','1mo','3mo','all'].indexOf(saved.range) >= 0) state.range = saved.range;
-    if (['all','seed','series-a','series-b','growth'].indexOf(saved.stage) >= 0) state.stage = saved.stage;
+    if (['stage','sector','all'].indexOf(saved.groupBy) >= 0) state.groupBy = saved.groupBy;
     if (['all','opinions','funding'].indexOf(saved.feedMode) >= 0) state.feedMode = saved.feedMode;
 
-    var startCollapsed = typeof saved.collapsed === 'boolean' ? saved.collapsed : isCompactViewport();
+    var startCollapsed = isCompactViewport() ? true : (typeof saved.collapsed === 'boolean' ? saved.collapsed : false);
     setCollapsed(startCollapsed, false);
 
     loadRadarWindow(false);
