@@ -286,45 +286,12 @@
   }
 
   function renderWatchBar() {
-    var bar = el('venture-watch-bar');
     var tab = el('venture-tab-watchlist');
     var pins = readWatchlist();
     if (tab) {
       tab.classList.toggle('noshow', !pins.length);
       tab.textContent = '★ Watchlist (' + pins.length + ')';
       tab.classList.toggle('is-selected', state.groupBy === 'watchlist');
-    }
-    if (!bar) return;
-    bar.innerHTML = '';
-    if (!pins.length || state.groupBy === 'watchlist') { bar.classList.add('noshow'); return; }
-    bar.classList.remove('noshow');
-    var lbl = document.createElement('span'); lbl.className = 'market-pinned-label'; lbl.textContent = 'Watchlist';
-    bar.appendChild(lbl);
-    var lookup = {};
-    (state.allRoundsCache || (state.payload && state.payload.rounds) || []).forEach(function (r) {
-      if (!lookup[r.companySlug]) lookup[r.companySlug] = r;
-    });
-    var previewMax = 3;
-    pins.slice(0, previewMax).forEach(function (slug) {
-      var r = lookup[slug];
-      var chip = document.createElement('button');
-      chip.type = 'button'; chip.className = 'market-pinned-chip';
-      chip.innerHTML = '<span class="market-pinned-sym">★ ' + esc(r ? r.company.name : slug) + '</span>' +
-        (r ? '<span class="vn-watch-amt">' + esc(r.amountDisplay) + '</span>' : '');
-      chip.addEventListener('click', function () {
-        if (r) selectRound(r, true);
-        else loadCompanyBySlug(slug);
-      });
-      bar.appendChild(chip);
-    });
-    if (pins.length > previewMax) {
-      var moreBtn = document.createElement('button');
-      moreBtn.type = 'button';
-      moreBtn.className = 'vn-watch-more-btn';
-      moreBtn.textContent = '+' + (pins.length - previewMax) + ' more →';
-      moreBtn.title = 'Open all ' + pins.length + ' watched companies in the Bubble Explorer';
-      moreBtn.addEventListener('click', openWatchlistTab);
-      bar.appendChild(moreBtn);
     }
   }
 

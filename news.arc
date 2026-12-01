@@ -993,7 +993,6 @@
         (tag (button id "venture-preview-expand" class "market-preview-expand" type "button")
           (pr "Explore funding radar ▾"))))
     (tag (div id "venture-body" class "market-body")
-      (tag (div id "venture-watch-bar" class "market-pinned-bar noshow"))
       (tag (div id "venture-stage-bar" class "vn-stage-bar noshow")
         (tag (div class "vn-stage-track")
           (tag (div id "vn-seg-seed" class "vn-stage-seg is-seed"))
