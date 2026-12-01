@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Venture News">
+  <rect width="24" height="24" rx="5" fill="#2d3a9f"/>
+  <path d="M5 16.5L9.5 11.5L13 14L18.5 7.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="18.5" cy="7.5" r="2.2" fill="#34d399"/>
+  <circle cx="9.5" cy="11.5" r="1.5" fill="#c7d2fe"/>
+</svg>

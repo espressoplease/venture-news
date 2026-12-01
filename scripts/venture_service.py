@@ -1,0 +1,698 @@
+#!/usr/bin/env python3
+"""Venture News funding tracker SQLite store & loopback JSON service.
+
+Stores structured startup funding rounds, company descriptions, favicons,
+founders, lead/participating investors, and news links. Served over loopback
+HTTP for Sharc (`venture-feed.arc`) and updated via CLI `--import`.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import logging
+import os
+import re
+import sqlite3
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlparse
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = Path(os.environ.get("VENTURE_DATA_DIR", ROOT / "arc/news/venture"))
+DB_PATH = DATA_DIR / "venture.sqlite3"
+log = logging.getLogger("venture-service")
+
+RANGE_DAYS = {
+    "1d": 1,
+    "5d": 5,
+    "1w": 7,
+    "1mo": 30,
+    "3mo": 90,
+    "all": 3650,
+}
+
+
+def now_ts() -> int:
+    return int(time.time())
+
+
+def slugify(text: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", (text or "").strip().lower()).strip("-")
+    return s or "company"
+
+
+def normalize_domain(url_or_domain: str) -> str:
+    raw = (url_or_domain or "").strip()
+    if not raw:
+        return ""
+    if "://" not in raw:
+        raw = "https://" + raw
+    try:
+        host = urlparse(raw).hostname or ""
+    except Exception:
+        host = ""
+    host = host.lower().strip(".")
+    if host.startswith("www."):
+        host = host[4:]
+    return host
+
+
+def favicon_for_domain(domain: str) -> str:
+    d = normalize_domain(domain)
+    if not d:
+        return ""
+    return f"https://www.google.com/s2/favicons?domain={quote(d)}&sz=128"
+
+
+def stage_group(stage: str) -> str:
+    s = (stage or "").strip().lower()
+    if any(k in s for k in ("pre-seed", "preseed", "angel", "seed")):
+        return "seed"
+    if "series a" in s or s == "a":
+        return "series-a"
+    if "series b" in s or s == "b":
+        return "series-b"
+    return "growth"
+
+
+def format_usd(amount) -> str:
+    if amount is None:
+        return "Undisclosed"
+    try:
+        val = float(amount)
+    except (TypeError, ValueError):
+        return "Undisclosed"
+    if val <= 0:
+        return "Undisclosed"
+    if val >= 1_000_000_000:
+        b = val / 1_000_000_000
+        return f"${b:.2f}B".rstrip("0").rstrip(".") + ("B" if not f"{b:.2f}".rstrip("0").endswith("B") else "")
+    if val >= 1_000_000:
+        m = val / 1_000_000
+        num = f"{m:.1f}".rstrip("0").rstrip(".")
+        return f"${num}M"
+    if val >= 1_000:
+        k = val / 1_000
+        num = f"{k:.0f}"
+        return f"${num}K"
+    return f"${val:.0f}"
+
+
+def fmt_usd_clean(amount) -> str:
+    if amount is None:
+        return "Undisclosed"
+    try:
+        val = float(amount)
+    except (TypeError, ValueError):
+        return "Undisclosed"
+    if val <= 0:
+        return "Undisclosed"
+    if val >= 1_000_000_000:
+        num = f"{val / 1_000_000_000:.2f}".rstrip("0").rstrip(".")
+        return f"${num}B"
+    if val >= 1_000_000:
+        num = f"{val / 1_000_000:.1f}".rstrip("0").rstrip(".")
+        return f"${num}M"
+    if val >= 1_000:
+        return f"${val / 1_000:.0f}K"
+    return f"${val:.0f}"
+
+
+def parse_amount_usd(raw) -> float | None:
+    if raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        return float(raw) if raw > 0 else None
+    s = str(raw).strip().replace(",", "")
+    m = re.search(r"\$?\s*(\d+(?:\.\d+)?)\s*(b|bn|billion|m|mn|million|k|thousand)?", s, re.I)
+    if not m:
+        return None
+    num = float(m.group(1))
+    unit = (m.group(2) or "").lower()
+    if unit in ("b", "bn", "billion"):
+        return num * 1_000_000_000
+    if unit in ("m", "mn", "million"):
+        return num * 1_000_000
+    if unit in ("k", "thousand"):
+        return num * 1_000
+    return num
+
+
+def connect(db_path: Path = DB_PATH) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path), timeout=15)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    init_schema(conn)
+    return conn
+
+
+def init_schema(conn: sqlite3.Connection) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS companies (
+            slug TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            domain TEXT NOT NULL DEFAULT '',
+            website TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            sector TEXT NOT NULL DEFAULT 'AI & Software',
+            hq TEXT NOT NULL DEFAULT '',
+            founded_year INTEGER,
+            favicon_url TEXT NOT NULL DEFAULT '',
+            updated_at INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS funding_rounds (
+            id TEXT PRIMARY KEY,
+            company_slug TEXT NOT NULL REFERENCES companies(slug),
+            announced_date TEXT NOT NULL,
+            amount_usd REAL,
+            amount_display TEXT NOT NULL,
+            stage TEXT NOT NULL,
+            stage_group TEXT NOT NULL,
+            valuation_usd REAL,
+            valuation_display TEXT NOT NULL DEFAULT '',
+            lead_investors_json TEXT NOT NULL DEFAULT '[]',
+            investors_json TEXT NOT NULL DEFAULT '[]',
+            founders_json TEXT NOT NULL DEFAULT '[]',
+            summary TEXT NOT NULL DEFAULT '',
+            news_links_json TEXT NOT NULL DEFAULT '[]',
+            source TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_rounds_date ON funding_rounds(announced_date DESC);
+        CREATE INDEX IF NOT EXISTS idx_rounds_company ON funding_rounds(company_slug);
+        CREATE INDEX IF NOT EXISTS idx_rounds_stage ON funding_rounds(stage_group);
+
+        CREATE TABLE IF NOT EXISTS people (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT '',
+            org TEXT NOT NULL DEFAULT '',
+            kind TEXT NOT NULL DEFAULT 'founder',
+            company_slug TEXT NOT NULL REFERENCES companies(slug),
+            round_id TEXT REFERENCES funding_rounds(id),
+            url TEXT NOT NULL DEFAULT ''
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_people_company ON people(company_slug);
+        CREATE INDEX IF NOT EXISTS idx_people_name ON people(name);
+        """
+    )
+
+
+def make_round_id(company_slug: str, announced_date: str, stage: str) -> str:
+    raw = f"{company_slug}|{announced_date}|{(stage or '').strip().lower()}"
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
+    name = (item.get("company") or item.get("name") or "").strip()
+    if not name:
+        raise ValueError("Round entry missing company name")
+    slug = slugify(item.get("slug") or name)
+    website = (item.get("website") or "").strip()
+    domain = normalize_domain(item.get("domain") or website)
+    if domain and not website:
+        website = f"https://{domain}"
+    favicon = (item.get("favicon_url") or item.get("faviconUrl") or "").strip() or favicon_for_domain(domain)
+    description = (item.get("description") or "").strip()
+    sector = (item.get("sector") or "AI & Software").strip()
+    hq = (item.get("hq") or "").strip()
+    founded = item.get("founded_year") or item.get("foundedYear")
+    ts = now_ts()
+
+    existing_co = conn.execute("SELECT * FROM companies WHERE slug = ?", (slug,)).fetchone()
+    if existing_co:
+        conn.execute(
+            """
+            UPDATE companies
+            SET name = ?,
+                domain = CASE WHEN ? != '' THEN ? ELSE domain END,
+                website = CASE WHEN ? != '' THEN ? ELSE website END,
+                description = CASE WHEN ? != '' THEN ? ELSE description END,
+                sector = CASE WHEN ? != '' THEN ? ELSE sector END,
+                hq = CASE WHEN ? != '' THEN ? ELSE hq END,
+                founded_year = COALESCE(?, founded_year),
+                favicon_url = CASE WHEN ? != '' THEN ? ELSE favicon_url END,
+                updated_at = ?
+            WHERE slug = ?
+            """,
+            (
+                name,
+                domain, domain,
+                website, website,
+                description, description,
+                sector, sector,
+                hq, hq,
+                founded,
+                favicon, favicon,
+                ts,
+                slug,
+            ),
+        )
+    else:
+        conn.execute(
+            """
+            INSERT INTO companies (slug, name, domain, website, description, sector, hq, founded_year, favicon_url, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (slug, name, domain, website, description, sector, hq, founded, favicon, ts),
+        )
+
+    announced_date = (item.get("announced_date") or item.get("announcedDate") or datetime.date.today().isoformat()).strip()[:10]
+    stage = (item.get("stage") or "Seed").strip()
+    sgroup = stage_group(stage)
+    amount_usd = parse_amount_usd(item.get("amount_usd") if item.get("amount_usd") is not None else item.get("amountUsd", item.get("amount")))
+    amount_display = (item.get("amount_display") or item.get("amountDisplay") or "").strip() or fmt_usd_clean(amount_usd)
+    val_usd = parse_amount_usd(item.get("valuation_usd") if item.get("valuation_usd") is not None else item.get("valuationUsd", item.get("valuation")))
+    val_display = (item.get("valuation_display") or item.get("valuationDisplay") or "").strip() or (fmt_usd_clean(val_usd) if val_usd else "")
+
+    leads = [str(x).strip() for x in (item.get("lead_investors") or item.get("leadInvestors") or []) if str(x).strip()]
+    investors = [str(x).strip() for x in (item.get("investors") or []) if str(x).strip()]
+    for lead in leads:
+        if lead not in investors:
+            investors.insert(0, lead)
+
+    raw_founders = item.get("founders") or []
+    founders = []
+    for f in raw_founders:
+        if isinstance(f, str) and f.strip():
+            founders.append({"name": f.strip(), "role": "Founder"})
+        elif isinstance(f, dict) and str(f.get("name") or "").strip():
+            founders.append({"name": str(f["name"]).strip(), "role": str(f.get("role") or "Founder").strip()})
+
+    raw_links = item.get("news_links") or item.get("newsLinks") or []
+    news_links = []
+    seen_urls = set()
+    for link in raw_links:
+        if isinstance(link, str) and link.strip():
+            u = link.strip()
+            if u not in seen_urls:
+                seen_urls.add(u)
+                news_links.append({"title": f"{name} raises {amount_display} {stage}", "url": u, "source": normalize_domain(u), "date": announced_date})
+        elif isinstance(link, dict) and str(link.get("url") or "").strip():
+            u = str(link["url"]).strip()
+            if u not in seen_urls:
+                seen_urls.add(u)
+                news_links.append({
+                    "title": str(link.get("title") or f"{name} raises {amount_display} {stage}").strip(),
+                    "url": u,
+                    "source": str(link.get("source") or normalize_domain(u)).strip(),
+                    "date": str(link.get("date") or announced_date).strip()[:10],
+                })
+
+    summary = (item.get("summary") or "").strip()
+    source = (item.get("source") or (news_links[0]["source"] if news_links else "")).strip()
+    round_id = (item.get("id") or make_round_id(slug, announced_date, stage)).strip()
+
+    existing_round = conn.execute("SELECT news_links_json, investors_json, lead_investors_json, founders_json, summary FROM funding_rounds WHERE id = ?", (round_id,)).fetchone()
+    if existing_round:
+        # Merge news links & investors idempotently without losing earlier links
+        prev_links = json.loads(existing_round["news_links_json"] or "[]")
+        for pl in prev_links:
+            u = pl.get("url")
+            if u and u not in seen_urls:
+                seen_urls.add(u)
+                news_links.append(pl)
+        prev_inv = json.loads(existing_round["investors_json"] or "[]")
+        for inv in prev_inv:
+            if inv not in investors:
+                investors.append(inv)
+        if not leads:
+            leads = json.loads(existing_round["lead_investors_json"] or "[]")
+        if not founders:
+            founders = json.loads(existing_round["founders_json"] or "[]")
+        if not summary:
+            summary = existing_round["summary"] or ""
+
+    conn.execute(
+        """
+        INSERT INTO funding_rounds (
+            id, company_slug, announced_date, amount_usd, amount_display,
+            stage, stage_group, valuation_usd, valuation_display,
+            lead_investors_json, investors_json, founders_json,
+            summary, news_links_json, source, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            announced_date = excluded.announced_date,
+            amount_usd = COALESCE(excluded.amount_usd, funding_rounds.amount_usd),
+            amount_display = CASE WHEN excluded.amount_display != 'Undisclosed' THEN excluded.amount_display ELSE funding_rounds.amount_display END,
+            stage = excluded.stage,
+            stage_group = excluded.stage_group,
+            valuation_usd = COALESCE(excluded.valuation_usd, funding_rounds.valuation_usd),
+            valuation_display = CASE WHEN excluded.valuation_display != '' THEN excluded.valuation_display ELSE funding_rounds.valuation_display END,
+            lead_investors_json = excluded.lead_investors_json,
+            investors_json = excluded.investors_json,
+            founders_json = excluded.founders_json,
+            summary = CASE WHEN excluded.summary != '' THEN excluded.summary ELSE funding_rounds.summary END,
+            news_links_json = excluded.news_links_json,
+            source = CASE WHEN excluded.source != '' THEN excluded.source ELSE funding_rounds.source END
+        """,
+        (
+            round_id, slug, announced_date, amount_usd, amount_display,
+            stage, sgroup, val_usd, val_display,
+            json.dumps(leads), json.dumps(investors), json.dumps(founders),
+            summary, json.dumps(news_links), source, ts,
+        ),
+    )
+
+    # Index founders & lead investors in people table for person/investor search
+    for f in founders:
+        pid = hashlib.sha1(f"founder|{slug}|{f['name'].lower()}".encode("utf-8")).hexdigest()[:16]
+        conn.execute(
+            """
+            INSERT INTO people (id, name, role, org, kind, company_slug, round_id, url)
+            VALUES (?, ?, ?, ?, 'founder', ?, ?, '')
+            ON CONFLICT(id) DO UPDATE SET role = excluded.role, round_id = excluded.round_id
+            """,
+            (pid, f["name"], f.get("role") or "Founder", name, slug, round_id),
+        )
+    for inv in leads:
+        pid = hashlib.sha1(f"investor|{slug}|{round_id}|{inv.lower()}".encode("utf-8")).hexdigest()[:16]
+        conn.execute(
+            """
+            INSERT INTO people (id, name, role, org, kind, company_slug, round_id, url)
+            VALUES (?, ?, 'Lead Investor', ?, 'investor', ?, ?, '')
+            ON CONFLICT(id) DO NOTHING
+            """,
+            (pid, inv, inv, slug, round_id),
+        )
+
+    return {"id": round_id, "slug": slug, "company": name, "amountDisplay": amount_display, "stage": stage}
+
+
+def import_rounds_list(items: list[dict], db_path: Path = DB_PATH) -> dict:
+    conn = connect(db_path)
+    results = []
+    try:
+        for item in items:
+            results.append(upsert_round(conn, item))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "imported": len(results), "rounds": results}
+
+
+def format_window_label(start_d: datetime.date, end_d: datetime.date, range_key: str) -> str:
+    if range_key == "all":
+        return "All tracked rounds"
+    if start_d == end_d:
+        return start_d.strftime("%b %-d, %Y") if sys.platform != "win32" else start_d.strftime("%b %d, %Y")
+    if start_d.year == end_d.year:
+        if start_d.month == end_d.month:
+            return f"{start_d.strftime('%b')} {start_d.day}–{end_d.day}, {end_d.year}"
+        return f"{start_d.strftime('%b')} {start_d.day} – {end_d.strftime('%b')} {end_d.day}, {end_d.year}"
+    return f"{start_d.strftime('%b')} {start_d.day}, {start_d.year} – {end_d.strftime('%b')} {end_d.day}, {end_d.year}"
+
+
+def row_to_round_payload(row: sqlite3.Row, history_counts: dict[str, int]) -> dict:
+    return {
+        "id": row["id"],
+        "companySlug": row["company_slug"],
+        "announcedDate": row["announced_date"],
+        "amountUsd": row["amount_usd"],
+        "amountDisplay": row["amount_display"],
+        "stage": row["stage"],
+        "stageGroup": row["stage_group"],
+        "valuationUsd": row["valuation_usd"],
+        "valuationDisplay": row["valuation_display"] or "",
+        "leadInvestors": json.loads(row["lead_investors_json"] or "[]"),
+        "investors": json.loads(row["investors_json"] or "[]"),
+        "founders": json.loads(row["founders_json"] or "[]"),
+        "summary": row["summary"] or "",
+        "newsLinks": json.loads(row["news_links_json"] or "[]"),
+        "source": row["source"] or "",
+        "historyCount": history_counts.get(row["company_slug"], 1),
+        "company": {
+            "slug": row["company_slug"],
+            "name": row["company_name"],
+            "domain": row["domain"],
+            "website": row["website"],
+            "description": row["description"],
+            "sector": row["sector"],
+            "hq": row["hq"],
+            "foundedYear": row["founded_year"],
+            "faviconUrl": row["favicon_url"] or favicon_for_domain(row["domain"]),
+        },
+    }
+
+
+def query_rounds(
+    range_key: str = "1w",
+    offset: int = 0,
+    stage: str = "all",
+    query: str = "",
+    anchor_str: str = "",
+    db_path: Path = DB_PATH,
+) -> dict:
+    range_key = range_key if range_key in RANGE_DAYS else "1w"
+    offset = max(0, int(offset or 0))
+    stage = (stage or "all").strip().lower()
+    query_norm = (query or "").strip().lower()
+
+    conn = connect(db_path)
+    try:
+        bounds = conn.execute("SELECT MIN(announced_date) AS earliest, MAX(announced_date) AS latest, COUNT(*) AS total FROM funding_rounds").fetchone()
+        today = datetime.date.today()
+        if anchor_str:
+            try:
+                anchor = datetime.date.fromisoformat(anchor_str[:10])
+            except ValueError:
+                anchor = today
+        else:
+            anchor = today
+
+        span = RANGE_DAYS[range_key]
+        if range_key == "all":
+            start_d = datetime.date.fromisoformat(bounds["earliest"]) if bounds and bounds["earliest"] else (anchor - datetime.timedelta(days=89))
+            end_d = anchor
+        else:
+            end_d = anchor - datetime.timedelta(days=offset * span)
+            start_d = end_d - datetime.timedelta(days=span - 1)
+
+        start_iso = start_d.isoformat()
+        end_iso = end_d.isoformat()
+
+        hist_rows = conn.execute("SELECT company_slug, COUNT(*) AS cnt FROM funding_rounds GROUP BY company_slug").fetchall()
+        history_counts = {r["company_slug"]: r["cnt"] for r in hist_rows}
+
+        sql = """
+            SELECT r.*,
+                   c.name AS company_name, c.domain, c.website, c.description,
+                   c.sector, c.hq, c.founded_year, c.favicon_url
+            FROM funding_rounds r
+            JOIN companies c ON c.slug = r.company_slug
+            WHERE r.announced_date >= ? AND r.announced_date <= ?
+            ORDER BY r.announced_date DESC, COALESCE(r.amount_usd, 0) DESC, c.name ASC
+        """
+        rows = conn.execute(sql, (start_iso, end_iso)).fetchall()
+
+        stage_counts = {"seed": 0, "series-a": 0, "series-b": 0, "growth": 0}
+        all_window_rounds = [row_to_round_payload(r, history_counts) for r in rows]
+        for r in all_window_rounds:
+            sg = r["stageGroup"]
+            if sg in stage_counts:
+                stage_counts[sg] += 1
+
+        filtered = []
+        for r in all_window_rounds:
+            if stage != "all" and r["stageGroup"] != stage:
+                continue
+            if query_norm:
+                haystack = " ".join([
+                    r["company"]["name"],
+                    r["company"]["domain"],
+                    r["company"]["description"],
+                    r["company"]["sector"],
+                    r["company"]["hq"],
+                    r["stage"],
+                    r["summary"],
+                    " ".join(r["investors"]),
+                    " ".join(f.get("name", "") for f in r["founders"]),
+                ]).lower()
+                if query_norm not in haystack:
+                    continue
+            filtered.append(r)
+
+        total_usd = sum(r["amountUsd"] or 0 for r in filtered)
+        company_slugs = {r["companySlug"] for r in filtered}
+
+        # Build daily totals across the full window for background chart bars
+        daily_map: dict[str, dict] = {}
+        day_cursor = start_d
+        max_days = min(span, 120) if range_key != "all" else max(1, min((end_d - start_d).days + 1, 120))
+        if range_key == "all" and (end_d - start_d).days + 1 > 120:
+            day_cursor = end_d - datetime.timedelta(days=119)
+        for _ in range(max_days):
+            iso = day_cursor.isoformat()
+            daily_map[iso] = {"date": iso, "totalUsd": 0.0, "count": 0}
+            day_cursor += datetime.timedelta(days=1)
+        for r in filtered:
+            d = r["announcedDate"]
+            if d in daily_map:
+                daily_map[d]["totalUsd"] += r["amountUsd"] or 0.0
+                daily_map[d]["count"] += 1
+
+        earliest_iso = bounds["earliest"] if bounds else None
+        has_prev = bool(range_key != "all" and earliest_iso and earliest_iso < start_iso)
+        has_next = bool(range_key != "all" and offset > 0)
+
+        return {
+            "ok": True,
+            "range": range_key,
+            "offset": offset,
+            "startDate": start_iso,
+            "endDate": end_iso,
+            "windowLabel": format_window_label(start_d, end_d, range_key),
+            "hasPrev": has_prev,
+            "hasNext": has_next,
+            "totalUsd": total_usd,
+            "totalDisplay": fmt_usd_clean(total_usd) if total_usd > 0 else "$0",
+            "roundCount": len(filtered),
+            "companyCount": len(company_slugs),
+            "stageCounts": stage_counts,
+            "dailyTotals": list(daily_map.values()),
+            "rounds": filtered,
+            "totalTrackedRounds": bounds["total"] if bounds else 0,
+            "latestDate": bounds["latest"] if bounds else None,
+        }
+    finally:
+        conn.close()
+
+
+def query_company(slug: str, db_path: Path = DB_PATH) -> dict:
+    slug = slugify(slug)
+    conn = connect(db_path)
+    try:
+        co = conn.execute("SELECT * FROM companies WHERE slug = ?", (slug,)).fetchone()
+        if not co:
+            return {"ok": False, "error": "Company not found"}
+        rows = conn.execute(
+            """
+            SELECT r.*,
+                   c.name AS company_name, c.domain, c.website, c.description,
+                   c.sector, c.hq, c.founded_year, c.favicon_url
+            FROM funding_rounds r
+            JOIN companies c ON c.slug = r.company_slug
+            WHERE r.company_slug = ?
+            ORDER BY r.announced_date DESC
+            """,
+            (slug,),
+        ).fetchall()
+        hist = {slug: len(rows)}
+        rounds = [row_to_round_payload(r, hist) for r in rows]
+        total_raised = sum(r["amountUsd"] or 0 for r in rounds)
+        return {
+            "ok": True,
+            "company": {
+                "slug": co["slug"],
+                "name": co["name"],
+                "domain": co["domain"],
+                "website": co["website"],
+                "description": co["description"],
+                "sector": co["sector"],
+                "hq": co["hq"],
+                "foundedYear": co["founded_year"],
+                "faviconUrl": co["favicon_url"] or favicon_for_domain(co["domain"]),
+                "totalRaisedUsd": total_raised,
+                "totalRaisedDisplay": fmt_usd_clean(total_raised) if total_raised > 0 else "Undisclosed",
+            },
+            "rounds": rounds,
+        }
+    finally:
+        conn.close()
+
+
+def query_health(db_path: Path = DB_PATH) -> dict:
+    conn = connect(db_path)
+    try:
+        co = conn.execute("SELECT COUNT(*) AS n FROM companies").fetchone()["n"]
+        rd = conn.execute("SELECT COUNT(*) AS n, MIN(announced_date) AS earliest, MAX(announced_date) AS latest FROM funding_rounds").fetchone()
+        pp = conn.execute("SELECT COUNT(*) AS n FROM people").fetchone()["n"]
+        return {
+            "ok": True,
+            "companies": co,
+            "rounds": rd["n"],
+            "people": pp,
+            "earliestDate": rd["earliest"],
+            "latestDate": rd["latest"],
+        }
+    finally:
+        conn.close()
+
+
+class VentureHandler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        log.info(fmt, *args)
+
+    def send_json(self, status: int, payload: dict):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        q = parse_qs(parsed.query)
+        try:
+            if parsed.path == "/venture-rounds":
+                rng = q.get("range", ["1w"])[0]
+                offset = int(q.get("offset", ["0"])[0] or 0)
+                stage = q.get("stage", ["all"])[0]
+                search = q.get("q", [""])[0]
+                anchor = q.get("anchor", [""])[0]
+                self.send_json(200, query_rounds(rng, offset, stage, search, anchor))
+            elif parsed.path == "/venture-company":
+                slug = q.get("slug", [""])[0]
+                payload = query_company(slug)
+                self.send_json(200 if payload.get("ok") else 404, payload)
+            elif parsed.path == "/venture-health":
+                self.send_json(200, query_health())
+            else:
+                self.send_json(404, {"ok": False, "error": "Not found"})
+        except Exception as exc:
+            log.exception("Request failed")
+            self.send_json(500, {"ok": False, "error": str(exc)})
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Venture News funding data service")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("VENTURE_DATA_PORT", "8767")))
+    parser.add_argument("--import", dest="import_path", help="Import funding rounds JSON file into SQLite")
+    parser.add_argument("--stats", action="store_true", help="Print DB stats and exit")
+    args = parser.parse_args()
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+    if args.import_path:
+        data = json.loads(Path(args.import_path).read_text(encoding="utf-8"))
+        items = data["rounds"] if isinstance(data, dict) and "rounds" in data else data
+        res = import_rounds_list(items)
+        print(json.dumps(res, indent=2))
+        return
+
+    if args.stats:
+        print(json.dumps(query_health(), indent=2))
+        return
+
+    connect(DB_PATH).close()
+    server = ThreadingHTTPServer((args.host, args.port), VentureHandler)
+    log.info("venture-service listening on http://%s:%d (db=%s)", args.host, args.port, DB_PATH)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
