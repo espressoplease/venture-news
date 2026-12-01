@@ -3862,3 +3862,102 @@ tr.athing td.title {
   font: 650 10.5px var(--font-sans);
   color: #2d3a9f;
 }
+
+/* Contrasting Circular "← Back" Bubble (shown at every nested level) */
+.vn-bubble-back-circle {
+  appearance: none;
+  box-sizing: border-box;
+  width: 74px;
+  height: 74px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 2px solid #475569;
+  background: radial-gradient(circle at 30% 24%, #3b4259 0%, #1d2233 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  text-align: center;
+  padding: 6px;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(17, 22, 42, 0.22), inset 0 1px 3px rgba(255, 255, 255, 0.22);
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease, background 150ms ease;
+  user-select: none;
+}
+.vn-bubble-back-circle:hover,
+.vn-bubble-back-circle:focus-visible {
+  transform: scale(1.07) translateX(-2px);
+  box-shadow: 0 8px 20px rgba(17, 22, 42, 0.30), 0 0 0 4px rgba(71, 85, 105, 0.22);
+  outline: none;
+}
+.vn-bubble-back-circle.is-entering {
+  animation: vnBubblePopIn 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.vn-bubble-back-circle.is-nested-left {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  margin-top: -36px;
+  z-index: 6;
+}
+.vn-back-arrow {
+  font: 700 15px var(--font-sans);
+  line-height: 1;
+}
+.vn-back-word {
+  font: 700 11px var(--font-sans);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+.vn-back-parent {
+  font: 500 9px var(--font-sans);
+  color: #cbd5e1;
+  max-width: 90%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.1;
+}
+
+/* Level 2: In-Canvas Expanded Rounded-Square Company Card beside ← Back Circle */
+.vn-focus-layout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 2px 10px;
+  min-height: 274px;
+  box-sizing: border-box;
+}
+.vn-focus-layout.is-entering .vn-focused-card {
+  animation: vnBubblePopIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.vn-focus-layout.is-entering .vn-bubble-back-circle {
+  animation: vnBubblePopIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.vn-focused-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 16px;
+  border: 2px solid var(--b-color, #3b49b8);
+  background: radial-gradient(circle at 92% 8%, var(--b-bg, #eef1fc) 0%, #ffffff 48%);
+  box-shadow: 0 8px 24px rgba(20, 26, 66, 0.09);
+  padding: 13px 15px;
+}
+
+@media only screen and (max-width: 520px) {
+  .vn-bubble-back-circle.is-nested-left {
+    margin-top: -29px;
+  }
+  .vn-focus-layout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .vn-focus-layout .vn-bubble-back-circle {
+    width: 60px;
+    height: 60px;
+    align-self: flex-start;
+  }
+}

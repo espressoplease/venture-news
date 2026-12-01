@@ -4,7 +4,9 @@
     range: '1w',
     offset: 0,
     groupBy: 'stage', // stage | sector | all
-    activeGroup: null, // { kind, key, label } when popped open
+    activeGroup: null, // Level 1: { kind, key, label } when popped into a stage/sector
+    focusedRound: null, // Level 2: full round object when popped into a company card
+    focusedHistory: null,
     query: '',
     sort: 'date',
     sortDir: 'desc',
@@ -331,10 +333,12 @@
 
   function packCircles(nodes, W, H, options) {
     options = options || {};
-    var padX = options.padX || 12, padTop = options.padTop || 14, padBot = options.padBot || 24;
-    var usableW = Math.max(160, W - padX * 2);
+    var padL = options.padL != null ? options.padL : (options.padX || 12);
+    var padR = options.padR != null ? options.padR : (options.padX || 12);
+    var padTop = options.padTop || 14, padBot = options.padBot || 24;
+    var usableW = Math.max(150, W - padL - padR);
     var usableH = Math.max(140, H - padTop - padBot);
-    var cx = padX + usableW / 2;
+    var cx = padL + usableW / 2;
     var cy = padTop + usableH / 2;
 
     // Auto-scale radii if total area exceeds ~46% of available area so circles never crowd
@@ -390,7 +394,7 @@
             b.x += ux * push; b.y += uy * push;
           }
         }
-        nodes[i].x = Math.max(padX + nodes[i].r, Math.min(W - padX - nodes[i].r, nodes[i].x));
+        nodes[i].x = Math.max(padL + nodes[i].r, Math.min(W - padR - nodes[i].r, nodes[i].x));
         nodes[i].y = Math.max(padTop + nodes[i].r, Math.min(H - padBot - nodes[i].r, nodes[i].y));
       }
     }
@@ -403,10 +407,24 @@
     var hint = el('venture-bubble-hint');
     var allRounds = (state.payload && state.payload.rounds) || [];
     var allTotal = allRounds.reduce(function (s, r) { return s + (r.amountUsd || 0); }, 0);
-    var rootLabel = state.groupBy === 'sector' ? 'All Sectors' : state.groupBy === 'all' ? 'All Companies' : 'All Stages';
+    var rootLabel = state.groupBy === 'sector' ? 'All Sectors' : state.groupBy === 'all' ? 'All Bubbles' : 'All Stages';
 
     if (crumbs) {
-      if (state.activeGroup && !state.query && state.groupBy !== 'all') {
+      if (state.focusedRound) {
+        var r = state.focusedRound;
+        var hasMid = !!(state.activeGroup && !state.query && state.groupBy !== 'all');
+        crumbs.innerHTML =
+          '<button type="button" class="vn-crumb-root" id="vn-crumb-root">' + esc(rootLabel) + '</button>' +
+          (hasMid
+            ? '<span class="vn-crumb-sep">›</span><button type="button" class="vn-crumb-root" id="vn-crumb-group">' + esc(state.activeGroup.label) + '</button>'
+            : '') +
+          '<span class="vn-crumb-sep">›</span>' +
+          '<span class="vn-crumb-current">' + esc(r.company.name) + ' <em>' + esc(r.amountDisplay + ' · ' + r.stage) + '</em></span>';
+        var rb = el('vn-crumb-root');
+        if (rb) rb.addEventListener('click', popOutToOverview);
+        var gb = el('vn-crumb-group');
+        if (gb) gb.addEventListener('click', popBackOneLevel);
+      } else if (state.activeGroup && !state.query && state.groupBy !== 'all') {
         var grpTotal = rounds.reduce(function (s, r) { return s + (r.amountUsd || 0); }, 0);
         crumbs.innerHTML =
           '<button type="button" class="vn-crumb-root" id="vn-crumb-root">' + esc(rootLabel) + '</button>' +
@@ -420,10 +438,13 @@
         crumbs.innerHTML = '<span class="vn-crumb-current">' + esc(rootLabel) + ' <em>' + esc(formatAmount(allTotal) + ' · ' + allRounds.length + ' round' + (allRounds.length === 1 ? '' : 's')) + '</em></span>';
       }
     }
-    if (backBtn) backBtn.classList.toggle('noshow', !(state.activeGroup && !state.query && state.groupBy !== 'all'));
+    var isNested = !!(state.focusedRound || (state.activeGroup && !state.query && state.groupBy !== 'all'));
+    if (backBtn) backBtn.classList.toggle('noshow', !isNested);
     if (hint) {
-      if (state.activeGroup || state.query || state.groupBy === 'all') {
-        hint.textContent = 'Size = round amount · hover to preview · click for dossier';
+      if (state.focusedRound) {
+        hint.textContent = 'Click the Back circle or press Esc to return to bubbles';
+      } else if (state.activeGroup || state.query || state.groupBy === 'all') {
+        hint.textContent = 'Click any company bubble to pop open its full card';
       } else {
         hint.textContent = 'Click any bubble to pop it open';
       }
@@ -431,11 +452,28 @@
   }
 
   function popOutToOverview() {
+    state.focusedRound = null;
+    state.focusedHistory = null;
     state.activeGroup = null;
     state.popOrigin = null;
     if (state.payload) {
       drawFundingGraph(state.payload, true);
       renderRoundsTable(state.payload.rounds || []);
+    }
+  }
+
+  function popBackOneLevel() {
+    if (state.focusedRound) {
+      state.focusedRound = null;
+      state.focusedHistory = null;
+      if (state.payload) {
+        drawFundingGraph(state.payload, true);
+        renderRoundsTable(activeWindowRounds());
+      }
+      return;
+    }
+    if (state.activeGroup) {
+      popOutToOverview();
     }
   }
 
@@ -449,21 +487,49 @@
       ring.style.borderColor = color || '#3b49b8';
       host.appendChild(ring);
     }
+    state.focusedRound = null;
+    state.focusedHistory = null;
     state.activeGroup = groupObj;
     state.popOrigin = typeof originX === 'number' ? { x: originX, y: originY } : null;
     window.setTimeout(function () {
       if (!state.payload) return;
       var subset = activeWindowRounds();
-      // Select highest-dollar round inside the popped group
-      var top = subset.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); })[0] || null;
-      if (top) {
-        state.selectedRoundId = top.id;
-        state.selectedSlug = top.companySlug;
-        renderDossier(top, null);
-      }
       drawFundingGraph(state.payload, true);
       renderRoundsTable(subset);
     }, 150);
+  }
+
+  function popIntoCompany(round, originX, originY, color, immediate) {
+    if (!round) return;
+    var host = el('venture-graph');
+    if (!immediate && host && typeof originX === 'number' && typeof originY === 'number') {
+      var ring = document.createElement('span');
+      ring.className = 'vn-pop-ring';
+      ring.style.left = originX + 'px';
+      ring.style.top = originY + 'px';
+      ring.style.borderColor = color || stageMeta(round.stageGroup).color;
+      host.appendChild(ring);
+    }
+    state.selectedRoundId = round.id;
+    state.selectedSlug = round.companySlug;
+    state.focusedRound = round;
+    state.focusedHistory = null;
+    var open = function () {
+      drawFundingGraph(state.payload || { rounds: [round] }, !immediate);
+      document.querySelectorAll('.vn-round-row').forEach(function (row) {
+        row.classList.toggle('is-selected', row.dataset.roundId === round.id);
+      });
+      if (round.historyCount > 1) {
+        fetchCompanyDossier(round.companySlug).then(function (data) {
+          if (data && data.ok && state.focusedRound && state.focusedRound.id === round.id) {
+            state.focusedHistory = data.rounds || [];
+            drawFundingGraph(state.payload || { rounds: [round] }, false);
+          }
+        }).catch(function () {});
+      }
+    };
+    if (immediate) open();
+    else window.setTimeout(open, 145);
   }
 
   function showBubbleTooltip(host, tip, htmlContent, targetEl) {
@@ -489,12 +555,43 @@
 
     updateBubbleBreadcrumbs(rounds);
 
-    if (!allRounds.length) {
+    // Always hide the legacy standalone dossier box below; Level 2 lives in-canvas!
+    var legacyDossier = el('venture-dossier');
+    if (legacyDossier) legacyDossier.classList.add('noshow');
+
+    if (!allRounds.length && !state.focusedRound) {
+      host.style.height = '220px';
       host.innerHTML =
         '<div class="vn-graph-empty">' +
           '<div class="vn-graph-empty-title">No funding rounds logged in ' + esc((payload && payload.windowLabel) || 'this window') + '</div>' +
           '<div class="vn-graph-empty-sub">Step back a week with ← Prev or widen the range to 1M / 3M to explore earlier deals.</div>' +
         '</div>';
+      return;
+    }
+
+    // LEVEL 2: Popped into a specific Company Card with circular ← Back bubble on the left!
+    if (state.focusedRound) {
+      var fr = state.focusedRound;
+      var smFocus = stageMeta(fr.stageGroup);
+      var backSub = (state.activeGroup && !state.query && state.groupBy !== 'all')
+        ? state.activeGroup.label
+        : (state.groupBy === 'sector' ? 'Sectors' : state.groupBy === 'all' ? 'Bubbles' : 'Stages');
+      host.style.height = 'auto';
+      host.innerHTML =
+        '<div class="vn-focus-layout' + (animate ? ' is-entering' : '') + '">' +
+          '<button type="button" class="vn-bubble-back-circle" id="vn-canvas-back-btn" title="Back to ' + esc(backSub) + '">' +
+            '<span class="vn-back-arrow">←</span>' +
+            '<span class="vn-back-word">Back</span>' +
+            '<span class="vn-back-parent">' + esc(backSub) + '</span>' +
+          '</button>' +
+          '<div class="vn-focused-card" style="--b-color:' + smFocus.color + ';--b-bg:' + smFocus.bg + '">' +
+            buildDossierInnerHtml(fr, state.focusedHistory) +
+          '</div>' +
+        '</div>';
+
+      var canvasBack = el('vn-canvas-back-btn');
+      if (canvasBack) canvasBack.addEventListener('click', popBackOneLevel);
+      wireDossierEvents(host, fr);
       return;
     }
 
@@ -609,38 +706,53 @@
       return;
     }
 
+    var hasBackCircle = !!(state.activeGroup && !state.query && state.groupBy !== 'all');
+    var backDiam = W < 420 ? 58 : 72;
+    var leftReserve = hasBackCircle ? (backDiam + 18) : 14;
+    var rightPad = 12;
+
     var capped = rounds.slice(0, 48);
     var amts = capped.map(function (r) { return r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6; });
     var minA = Math.min.apply(null, amts), maxA = Math.max.apply(null, amts);
     var logMin = Math.log10(Math.max(500000, minA));
     var logMax = Math.log10(Math.max(minA * 2, maxA));
 
-    var padX = 16;
     var nodes = capped.map(function (r) {
       var val = r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6;
       var lv = Math.log10(Math.max(500000, val));
       var frac = logMax > logMin ? (lv - logMin) / (logMax - logMin) : 0.5;
-      var baseR = capped.length <= 6 ? (34 + frac * 24) : capped.length <= 16 ? (28 + frac * 22) : (22 + frac * 20);
+      var baseR = capped.length <= 6 ? (34 + frac * 22) : capped.length <= 16 ? (27 + frac * 21) : (21 + frac * 19);
       return {
         round: r,
         r: baseR,
-        tx: padX + baseR + frac * Math.max(40, W - padX * 2 - baseR * 2)
+        tx: leftReserve + baseR + frac * Math.max(40, W - leftReserve - rightPad - baseR * 2)
       };
     });
 
-    packCircles(nodes, W, H, { padX: 12, padTop: 12, padBot: 28, gap: 6, fillRatio: 0.44, minR: 18, moneyX: true });
+    packCircles(nodes, W, H, { padL: leftReserve, padR: rightPad, padTop: 12, padBot: 28, gap: 6, fillRatio: 0.44, minR: 18, moneyX: true });
 
-    // Money distribution axis labels along bottom
+    // Money distribution axis labels along bottom (aligned under the company bubbles)
     var axisHtml =
-      '<div class="vn-money-axis">' +
+      '<div class="vn-money-axis" style="left:' + leftReserve + 'px">' +
         '<span>' + esc(formatAmount(minA)) + '</span>' +
         '<span class="vn-money-axis-mid">← Round Size Distribution →</span>' +
         '<span>' + esc(formatAmount(maxA)) + '</span>' +
       '</div>';
 
-    host.innerHTML = '<div class="vn-bubble-stage"></div>' + axisHtml + '<div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>';
+    var parentLabel = state.groupBy === 'sector' ? 'Sectors' : 'Stages';
+    var backCircleHtml = hasBackCircle
+      ? '<button type="button" class="vn-bubble-back-circle is-nested-left' + (animate ? ' is-entering' : '') + '" id="vn-canvas-back-btn" style="width:' + backDiam + 'px;height:' + backDiam + 'px" title="Back to All ' + esc(parentLabel) + '">' +
+          '<span class="vn-back-arrow">←</span>' +
+          '<span class="vn-back-word">Back</span>' +
+          '<span class="vn-back-parent">' + esc(parentLabel) + '</span>' +
+        '</button>'
+      : '';
+
+    host.innerHTML = '<div class="vn-bubble-stage">' + backCircleHtml + '</div>' + axisHtml + '<div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>';
     var stageEl = host.querySelector('.vn-bubble-stage');
     var tip = el('vn-graph-tooltip');
+    var canvasBack = el('vn-canvas-back-btn');
+    if (canvasBack) canvasBack.addEventListener('click', popBackOneLevel);
 
     nodes.forEach(function (n, idx) {
       var r = n.round, sm = stageMeta(r.stageGroup);
@@ -660,7 +772,7 @@
       btn.style.animationDelay = Math.min(260, idx * 22) + 'ms';
 
       var logoSize = diam >= 82 ? 'is-md' : diam >= 60 ? 'is-sm' : 'is-xs';
-      var showName = diam >= 62;
+      var showName = diam >= 60;
       btn.innerHTML =
         faviconImgHtml(r.company.faviconUrl, r.company.name, logoSize) +
         (showName ? '<span class="vn-bc-name">' + esc(r.company.name) + '</span>' : '') +
@@ -674,25 +786,21 @@
           '<span class="vn-stage-pill" style="background:' + sm.bg + ';color:' + sm.ink + '">' + esc(r.amountDisplay + ' · ' + r.stage) + '</span>' +
         '</div>' +
         (descShort ? '<div class="vn-tip-desc">' + esc(descShort) + '</div>' : '') +
-        '<div class="vn-tip-sub">' + esc((r.leadInvestors[0] ? 'Led by ' + r.leadInvestors[0] + ' · ' : '') + r.company.sector + ' · ' + formatShortDate(r.announcedDate)) + '</div>';
+        '<div class="vn-tip-sub">' + esc((r.leadInvestors[0] ? 'Led by ' + r.leadInvestors[0] + ' · ' : '') + r.company.sector + ' · ' + formatShortDate(r.announcedDate)) + '</div>' +
+        '<div class="vn-tip-cta">Click to open company card →</div>';
 
       btn.addEventListener('mouseenter', function () { showBubbleTooltip(host, tip, tipHtml, btn); });
       btn.addEventListener('mouseleave', function () { if (tip) tip.classList.add('noshow'); });
       btn.addEventListener('click', function () {
         if (tip) tip.classList.add('noshow');
-        selectRound(r, false);
+        btn.classList.add('is-popping');
+        popIntoCompany(r, n.x, n.y, sm.color, false);
       });
       stageEl.appendChild(btn);
     });
   }
 
-  function renderDossier(round, fullHistory) {
-    var box = el('venture-dossier'); if (!box) return;
-    if (!round) {
-      box.classList.add('noshow');
-      return;
-    }
-    box.classList.remove('noshow');
+  function buildDossierInnerHtml(round, fullHistory) {
     var co = round.company || {};
     var sm = stageMeta(round.stageGroup);
     var watched = isWatched(round.companySlug);
@@ -733,8 +841,7 @@
         '</div></div>';
     }
 
-    box.innerHTML =
-      '<div class="vn-dossier-head">' +
+    return '<div class="vn-dossier-head">' +
         '<div class="vn-dossier-ident">' +
           faviconImgHtml(co.faviconUrl, co.name, 'is-lg') +
           '<div class="vn-dossier-titles">' +
@@ -764,10 +871,13 @@
       '</div>' +
       (linksHtml ? '<div class="vn-dossier-links">' + linksHtml + '</div>' : '') +
       historyHtml;
+  }
 
-    var watchBtn = box.querySelector('[data-watch-slug]');
+  function wireDossierEvents(container, round) {
+    var co = round.company || {};
+    var watchBtn = container.querySelector('[data-watch-slug]');
     if (watchBtn) watchBtn.addEventListener('click', function () { toggleWatch(round.companySlug, co.name); });
-    box.querySelectorAll('[data-click-kind]').forEach(function (a) {
+    container.querySelectorAll('[data-click-kind]').forEach(function (a) {
       a.addEventListener('click', function () {
         fetch('/venture-click?slug=' + encodeURIComponent(a.dataset.clickSlug) + '&kind=' + encodeURIComponent(a.dataset.clickKind), { credentials: 'same-origin', keepalive: true }).catch(function () {});
       });
@@ -776,35 +886,23 @@
 
   function selectRound(round, ensureVisible) {
     if (!round) return;
-    state.selectedRoundId = round.id;
-    state.selectedSlug = round.companySlug;
-    document.querySelectorAll('.vn-bubble-company').forEach(function (b) {
-      b.classList.toggle('is-selected', b.dataset.roundId === round.id);
-    });
-    renderDossier(round, null);
-    document.querySelectorAll('.vn-round-row').forEach(function (row) {
-      row.classList.toggle('is-selected', row.dataset.roundId === round.id);
-    });
-    if (round.historyCount > 1) {
-      fetchCompanyDossier(round.companySlug).then(function (data) {
-        if (data && data.ok && state.selectedRoundId === round.id) {
-          renderDossier(round, data.rounds || []);
-        }
-      }).catch(function () {});
+    if (!state.activeGroup && state.groupBy === 'stage') {
+      var sm = stageMeta(round.stageGroup);
+      state.activeGroup = { kind: 'stage', key: round.stageGroup, label: sm.label };
     }
+    popIntoCompany(round, null, null, stageMeta(round.stageGroup).color, true);
+    if (state.payload) renderRoundsTable(activeWindowRounds());
     if (ensureVisible) {
       var strip = el('venture-strip');
-      if (strip && isCompactViewport()) strip.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
   function loadCompanyBySlug(slug) {
     fetchCompanyDossier(slug).then(function (data) {
       if (data && data.ok && data.rounds && data.rounds.length) {
-        state.selectedRoundId = data.rounds[0].id;
-        state.selectedSlug = slug;
-        if (state.payload) drawFundingGraph(state.payload);
-        renderDossier(data.rounds[0], data.rounds);
+        state.focusedHistory = data.rounds;
+        selectRound(data.rounds[0], true);
       }
     }).catch(function () {});
   }
@@ -884,24 +982,20 @@
       .then(function (payload) {
         if (tok !== state.token) return;
         state.payload = payload;
+        if (!keepSelection) {
+          state.focusedRound = null;
+          state.focusedHistory = null;
+        }
         // If active popped group has no rounds in the new time window, return cleanly to overview
         if (state.activeGroup && !activeWindowRounds().length) state.activeGroup = null;
         updateRadarControls(payload);
         var rounds = activeWindowRounds();
-        var match = keepSelection && state.selectedRoundId ? rounds.find(function (r) { return r.id === state.selectedRoundId; }) : null;
-        if (!match && rounds.length) {
-          match = rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); })[0];
+        if (keepSelection && state.selectedRoundId) {
+          var match = (payload.rounds || []).find(function (r) { return r.id === state.selectedRoundId; });
+          if (match) state.focusedRound = match;
         }
-        state.selectedRoundId = match ? match.id : null;
-        state.selectedSlug = match ? match.companySlug : null;
         drawFundingGraph(payload, true);
-        renderDossier(match, null);
         renderRoundsTable(rounds);
-        if (match && match.historyCount > 1) {
-          fetchCompanyDossier(match.companySlug).then(function (data) {
-            if (data && data.ok && state.selectedRoundId === match.id) renderDossier(match, data.rounds || []);
-          }).catch(function () {});
-        }
       })
       .catch(function () {
         if (tok !== state.token) return;
@@ -1143,6 +1237,8 @@
       btn.addEventListener('click', function () {
         state.groupBy = btn.dataset.stage;
         state.activeGroup = null;
+        state.focusedRound = null;
+        state.focusedHistory = null;
         saveView();
         if (state.payload) {
           updateRadarControls(state.payload);
@@ -1152,9 +1248,9 @@
       });
     });
     var backBtn = el('venture-bubble-back');
-    if (backBtn) backBtn.addEventListener('click', popOutToOverview);
+    if (backBtn) backBtn.addEventListener('click', popBackOneLevel);
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && state.activeGroup) popOutToOverview();
+      if (ev.key === 'Escape' && (state.focusedRound || state.activeGroup)) popBackOneLevel();
     });
     var resizeTimer = null;
     window.addEventListener('resize', function () {
