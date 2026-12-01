@@ -90,8 +90,18 @@
     if (idx >= 0) list.splice(idx, 1);
     else list.unshift(slug);
     saveWatchlist(list);
+    if (state.groupBy === 'watchlist' && !list.length) {
+      state.groupBy = 'stage';
+      state.activeGroup = null;
+      state.focusedRound = null;
+    }
     renderWatchBar();
     updateWatchButtons();
+    if (state.groupBy === 'watchlist' && state.payload) {
+      if (state.focusedRound && state.focusedRound.companySlug === slug && idx >= 0) state.focusedRound = null;
+      updateRadarControls(state.payload);
+      drawFundingGraph(state.payload, false);
+    }
     if (state.feedMode === 'funding' && state.allRoundsCache) renderFundingFeed();
   }
   function updateWatchButtons() {
@@ -230,6 +240,7 @@
       state.allRoundsCache = data.rounds || [];
       renderWatchBar();
       renderMobilePreview(state.allRoundsCache.slice(0, 12));
+      if (state.groupBy === 'watchlist') drawFundingGraph(state.payload || { rounds: [] }, false);
       return state.allRoundsCache;
     });
   }
@@ -244,11 +255,48 @@
       });
   }
 
-  function renderWatchBar() {
-    var bar = el('venture-watch-bar'); if (!bar) return;
+  function watchedRoundsList() {
     var pins = readWatchlist();
+    var lookup = {};
+    (state.allRoundsCache || []).concat((state.payload && state.payload.rounds) || []).forEach(function (r) {
+      if (!lookup[r.companySlug]) lookup[r.companySlug] = r;
+    });
+    var list = pins.map(function (slug) { return lookup[slug]; }).filter(Boolean);
+    var q = (state.query || '').trim().toLowerCase();
+    if (q) {
+      list = list.filter(function (r) {
+        var hay = (r.company.name + ' ' + r.company.description + ' ' + r.company.sector + ' ' + r.stage + ' ' + (r.investors || []).join(' ')).toLowerCase();
+        return hay.indexOf(q) >= 0;
+      });
+    }
+    return list;
+  }
+
+  function openWatchlistTab() {
+    state.groupBy = 'watchlist';
+    state.activeGroup = null;
+    state.focusedRound = null;
+    state.focusedHistory = null;
+    saveView();
+    renderWatchBar();
+    if (state.payload) {
+      updateRadarControls(state.payload);
+      drawFundingGraph(state.payload, true);
+    }
+  }
+
+  function renderWatchBar() {
+    var bar = el('venture-watch-bar');
+    var tab = el('venture-tab-watchlist');
+    var pins = readWatchlist();
+    if (tab) {
+      tab.classList.toggle('noshow', !pins.length);
+      tab.textContent = '★ Watchlist (' + pins.length + ')';
+      tab.classList.toggle('is-selected', state.groupBy === 'watchlist');
+    }
+    if (!bar) return;
     bar.innerHTML = '';
-    if (!pins.length) { bar.classList.add('noshow'); return; }
+    if (!pins.length || state.groupBy === 'watchlist') { bar.classList.add('noshow'); return; }
     bar.classList.remove('noshow');
     var lbl = document.createElement('span'); lbl.className = 'market-pinned-label'; lbl.textContent = 'Watchlist';
     bar.appendChild(lbl);
@@ -256,7 +304,8 @@
     (state.allRoundsCache || (state.payload && state.payload.rounds) || []).forEach(function (r) {
       if (!lookup[r.companySlug]) lookup[r.companySlug] = r;
     });
-    pins.forEach(function (slug) {
+    var previewMax = 3;
+    pins.slice(0, previewMax).forEach(function (slug) {
       var r = lookup[slug];
       var chip = document.createElement('button');
       chip.type = 'button'; chip.className = 'market-pinned-chip';
@@ -268,6 +317,15 @@
       });
       bar.appendChild(chip);
     });
+    if (pins.length > previewMax) {
+      var moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'vn-watch-more-btn';
+      moreBtn.textContent = '+' + (pins.length - previewMax) + ' more →';
+      moreBtn.title = 'Open all ' + pins.length + ' watched companies in the Bubble Explorer';
+      moreBtn.addEventListener('click', openWatchlistTab);
+      bar.appendChild(moreBtn);
+    }
   }
 
   function renderMobilePreview(rounds) {
@@ -322,6 +380,7 @@
   }
 
   function activeWindowRounds() {
+    if (state.groupBy === 'watchlist') return watchedRoundsList();
     var rounds = (state.payload && state.payload.rounds) || [];
     if (!state.activeGroup) return rounds;
     return rounds.filter(function (r) {
@@ -405,9 +464,9 @@
     var crumbs = el('venture-bubble-crumbs');
     var backBtn = el('venture-bubble-back');
     var hint = el('venture-bubble-hint');
-    var allRounds = (state.payload && state.payload.rounds) || [];
+    var allRounds = state.groupBy === 'watchlist' ? watchedRoundsList() : ((state.payload && state.payload.rounds) || []);
     var allTotal = allRounds.reduce(function (s, r) { return s + (r.amountUsd || 0); }, 0);
-    var rootLabel = state.groupBy === 'sector' ? 'All Sectors' : state.groupBy === 'all' ? 'All Bubbles' : 'All Stages';
+    var rootLabel = state.groupBy === 'watchlist' ? '★ Watchlist' : state.groupBy === 'sector' ? 'All Sectors' : state.groupBy === 'all' ? 'All Bubbles' : 'All Stages';
 
     if (crumbs) {
       if (state.focusedRound) {
@@ -575,9 +634,9 @@
     if (state.focusedRound) {
       var fr = state.focusedRound;
       var smFocus = stageMeta(fr.stageGroup);
-      var backSub = (state.activeGroup && !state.query && state.groupBy !== 'all')
+      var backSub = (state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist')
         ? state.activeGroup.label
-        : (state.groupBy === 'sector' ? 'Sectors' : state.groupBy === 'all' ? 'Bubbles' : 'Stages');
+        : (state.groupBy === 'watchlist' ? 'Watchlist' : state.groupBy === 'sector' ? 'Sectors' : state.groupBy === 'all' ? 'Bubbles' : 'Stages');
       host.style.height = 'auto';
       host.innerHTML =
         '<div class="vn-focus-layout' + (animate ? ' is-entering' : '') + '">' +
@@ -602,7 +661,7 @@
     host.style.height = H + 'px';
 
     // Determine whether to show Level 0 (Stage/Sector Overview Bubbles) or Level 1 (Company Bubbles)
-    var showOverview = !state.activeGroup && !state.query && state.groupBy !== 'all';
+    var showOverview = !state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist';
 
     if (showOverview) {
       var groupsMap = {};
@@ -723,7 +782,7 @@
       return;
     }
 
-    var hasBackCircle = !!(state.activeGroup && !state.query && state.groupBy !== 'all');
+    var hasBackCircle = !!(state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist');
     var backDiam = W < 420 ? 64 : 84;
     var leftReserve = hasBackCircle ? (backDiam + 20) : 14;
     var rightPad = 14;
@@ -1266,6 +1325,7 @@
         state.focusedRound = null;
         state.focusedHistory = null;
         saveView();
+        renderWatchBar();
         if (state.payload) {
           updateRadarControls(state.payload);
           drawFundingGraph(state.payload, true);
@@ -1341,7 +1401,9 @@
 
     var saved = savedView();
     if (['1d','5d','1w','1mo','3mo','all'].indexOf(saved.range) >= 0) state.range = saved.range;
-    if (['stage','sector','all'].indexOf(saved.groupBy) >= 0) state.groupBy = saved.groupBy;
+    if (['stage','sector','all','watchlist'].indexOf(saved.groupBy) >= 0) {
+      state.groupBy = (saved.groupBy === 'watchlist' && !readWatchlist().length) ? 'stage' : saved.groupBy;
+    }
     if (['all','opinions','funding'].indexOf(saved.feedMode) >= 0) state.feedMode = saved.feedMode;
 
     var startCollapsed = isCompactViewport() ? true : (typeof saved.collapsed === 'boolean' ? saved.collapsed : false);

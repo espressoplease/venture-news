@@ -3981,3 +3981,44 @@ tr.athing td.title {
     align-self: flex-start;
   }
 }
+
+/* Single-row Watchlist preview bar + Watchlist bubble tab */
+#venture-watch-bar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 6px;
+}
+#venture-watch-bar::-webkit-scrollbar { display: none; }
+#venture-watch-bar .market-pinned-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.vn-watch-more-btn {
+  appearance: none;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #c9d2f2;
+  background: #eef1fc;
+  color: #273287;
+  font: 650 11px var(--font-sans);
+  cursor: pointer;
+}
+.vn-watch-more-btn:hover {
+  background: #dfe5fa;
+  border-color: #aeb8eb;
+}
+.vn-watch-tab {
+  color: #854d0e !important;
+  border-color: #ebd599 !important;
+  background: #fef9e7 !important;
+}
+.vn-watch-tab.is-selected {
+  background: #2d3a9f !important;
+  border-color: #2d3a9f !important;
+  color: #ffffff !important;
+}
