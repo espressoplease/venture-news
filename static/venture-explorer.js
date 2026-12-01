@@ -655,7 +655,9 @@
         var topCos = g.rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); }).slice(0, 4);
         var diam = Math.round(n.r * 2);
         var longScale = g.label.length > 17 ? 0.80 : g.label.length > 11 ? 0.90 : 1;
-        var titleFs = clampNum(9, 16.5, diam * 0.094 * longScale);
+        var longestWord = Math.max.apply(null, g.label.split(/\s+/).map(function (w) { return w.length; }));
+        var maxWordFs = longestWord > 0 ? (diam * 0.80) / (longestWord * 0.62) : 16.5;
+        var titleFs = clampNum(8.2, Math.min(16.5, maxWordFs), diam * 0.094 * longScale);
         var amtFs = clampNum(9.5, 16, diam * 0.095);
         var subFs = clampNum(8, 12, diam * 0.070);
         var favSz = Math.round(clampNum(14, 24, diam * 0.14));
