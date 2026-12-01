@@ -1835,34 +1835,45 @@
 
 (= follow-threshold* 5)
 
+(def story-favicon-html (url)
+  (awhen (sitename url)
+    (let ch (upcase (string (it 0)))
+      (pr "<span class=\"vn-logo is-sm vn-row-fav\" aria-hidden=\"true\"><span class=\"vn-logo-fallback\">")
+      (presc ch)
+      (pr "</span><img src=\"https://www.google.com/s2/favicons?domain=")
+      (pr (urlencode it))
+      (pr "&sz=64\" alt=\"\" loading=\"lazy\" referrerpolicy=\"no-referrer\" onerror=\"this.style.display='none'\"></span>"))))
+
 (def titleline (s url whence)
   (tag (td class 'title)
     (if (cansee s)
-        (spanclass titleline
-          (deadmark s)
-          (let tags (or s!tags (and url (bound 'backlog-url-tags) (backlog-url-tags url)))
-            (if (mem "funding" tags)
-                (tag (span class "vn-feed-pill is-funding") (pr "Funding"))
-                (mem "opinion" tags)
-                (tag (span class "vn-feed-pill is-opinion") (pr "VC Opinion"))))
-          (titlelink s url)
-          (awhen (sitename url)
-            (tag (span class "sitebit comhead")
-              (pr " (" )
-              (if (admin)
-                  (w/rlink (do (set-site-ban it
-                                             (case (car (banned-sites* it))
-                                               nil    'ignore
-                                               ignore 'kill
-                                               kill   nil))
-                               whence)
-                    (let ban (car (banned-sites* it))
-                      (tag-if ban (font color (case ban
-                                                ignore darkred
-                                                kill   darkblue))
-                        (spanclass sitestr (pr it)))))
-                  (spanclass sitestr (fromlink s)))
-              (pr ") "))))
+        (tag (div class "vn-story-row-head")
+          (story-favicon-html url)
+          (spanclass titleline
+            (deadmark s)
+            (let tags (or s!tags (and url (bound 'backlog-url-tags) (backlog-url-tags url)))
+              (if (mem "funding" tags)
+                  (tag (span class "vn-feed-pill is-funding") (pr "Funding"))
+                  (mem "opinion" tags)
+                  (tag (span class "vn-feed-pill is-opinion") (pr "VC Opinion"))))
+            (titlelink s url)
+            (awhen (sitename url)
+              (tag (span class "sitebit comhead")
+                (pr " (" )
+                (if (admin)
+                    (w/rlink (do (set-site-ban it
+                                               (case (car (banned-sites* it))
+                                                 nil    'ignore
+                                                 ignore 'kill
+                                                 kill   nil))
+                                 whence)
+                      (let ban (car (banned-sites* it))
+                        (tag-if ban (font color (case ban
+                                                  ignore darkred
+                                                  kill   darkblue))
+                          (spanclass sitestr (pr it)))))
+                    (spanclass sitestr (fromlink s)))
+                (pr ") ")))))
         (pr (pseudo-text s)))))
 
 (def titlelink (s url)

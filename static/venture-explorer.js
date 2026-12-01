@@ -240,8 +240,137 @@
       state.allRoundsCache = data.rounds || [];
       renderWatchBar();
       renderMobilePreview(state.allRoundsCache.slice(0, 12));
+      enhanceAllFeedRows();
       if (state.groupBy === 'watchlist') drawFundingGraph(state.payload || { rounds: [] }, false);
       return state.allRoundsCache;
+    });
+  }
+
+  function matchRoundForRow(titleText, href) {
+    var rounds = state.allRoundsCache || [];
+    var hrefLow = (href || '').toLowerCase();
+    var titleLow = (titleText || '').toLowerCase();
+    for (var i = 0; i < rounds.length; i++) {
+      var r = rounds[i];
+      var links = r.newsLinks || [];
+      for (var j = 0; j < links.length; j++) {
+        if (links[j].url && links[j].url.toLowerCase() === hrefLow) return r;
+      }
+      if (r.company.website && r.company.website.toLowerCase() === hrefLow) return r;
+    }
+    for (var k = 0; k < rounds.length; k++) {
+      var rk = rounds[k];
+      var cname = (rk.company.name || '').toLowerCase();
+      if (cname.length >= 3 && titleLow.indexOf(cname) >= 0) return rk;
+    }
+    return null;
+  }
+
+  /* Enrich funding rows on the main "All" feed with company favicons, stage pills, Website ↗ & On radar → */
+  function enhanceAllFeedRows() {
+    var rounds = state.allRoundsCache || [];
+    if (!rounds.length) return;
+    document.querySelectorAll('tr.athing').forEach(function (tr) {
+      if (tr.dataset.vnEnhanced === '1') return;
+      var pill = tr.querySelector('.vn-feed-pill.is-funding');
+      var link = tr.querySelector('.titleline > a');
+      if (!pill || !link) return;
+      var round = matchRoundForRow(link.textContent, link.getAttribute('href'));
+      if (!round) return;
+      tr.dataset.vnEnhanced = '1';
+      var sm = stageMeta(round.stageGroup);
+      pill.textContent = round.amountDisplay + ' · ' + round.stage;
+      pill.style.background = sm.bg;
+      pill.style.color = sm.ink;
+      pill.style.borderColor = sm.color;
+      // Swap favicon to the company's own favicon if available
+      var favImg = tr.querySelector('.vn-row-fav img');
+      var favFb = tr.querySelector('.vn-row-fav .vn-logo-fallback');
+      if (round.company.faviconUrl && favImg) {
+        favImg.style.display = '';
+        favImg.src = round.company.faviconUrl;
+      }
+      if (favFb && round.company.name) favFb.textContent = round.company.name.charAt(0).toUpperCase();
+      // Add Website ↗ + On radar → links into the subline directly below
+      var subTr = tr.nextElementSibling;
+      var subline = subTr && subTr.querySelector('.subline');
+      if (subline && !subline.querySelector('.vn-inline-actions')) {
+        var wrap = document.createElement('span');
+        wrap.className = 'vn-inline-actions';
+        var html = '';
+        if (round.company.website) {
+          html += ' | <a class="vn-sub-link" href="' + esc(round.company.website) + '" target="_blank" rel="noopener noreferrer">Visit ' + esc(round.company.domain || 'site') + ' ↗</a>';
+        }
+        var press = round.newsLinks && round.newsLinks[0];
+        if (press && press.url && press.url !== link.getAttribute('href')) {
+          html += ' | <a class="vn-sub-link" href="' + esc(press.url) + '" target="_blank" rel="noopener noreferrer">' + esc(press.source || 'Funding info') + ' ↗</a>';
+        }
+        html += ' | <button type="button" class="vn-sub-radar-btn">On radar →</button>';
+        wrap.innerHTML = html;
+        var radarBtn = wrap.querySelector('.vn-sub-radar-btn');
+        if (radarBtn) radarBtn.addEventListener('click', function () { focusRoundInRadar(round); });
+        subline.appendChild(wrap);
+      }
+    });
+  }
+
+  function focusRoundInRadar(r) {
+    if (!r) return;
+    if (!isCompactViewport()) setCollapsed(false, false);
+    var sm = stageMeta(r.stageGroup);
+    state.groupBy = 'stage';
+    state.activeGroup = { kind: 'stage', key: r.stageGroup, label: sm.label };
+    state.selectedRoundId = r.id;
+    state.selectedSlug = r.companySlug;
+    var inCur = state.payload && (state.payload.rounds || []).some(function (x) { return x.id === r.id; });
+    if (inCur) {
+      updateRadarControls(state.payload);
+      popIntoCompany(r, null, null, sm.color, true);
+      if (isCompactViewport()) {
+        setCollapsed(false, true);
+        var st = el('venture-strip'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else {
+      state.range = '3mo'; state.offset = 0; state.query = '';
+      var searchEl = el('venture-search'); if (searchEl) searchEl.value = '';
+      loadRadarWindow(true);
+      if (isCompactViewport()) {
+        setCollapsed(false, true);
+        var st2 = el('venture-strip'); if (st2) st2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
+
+  function upvoteControlHtml(storyId) {
+    if (!storyId) {
+      return '<span class="vn-u-vote-spacer" aria-hidden="true"></span>';
+    }
+    var voted = false;
+    try {
+      var map = JSON.parse(localStorage.getItem('venture-news.anon-votes.v1') || '{}');
+      voted = !!map[String(storyId)];
+    } catch (_) {}
+    return '<a class="vote-btn vn-u-vote' + (voted ? ' is-voted' : '') + '" data-vn-vote-id="' + esc(storyId) + '" href="/vote?id=' + encodeURIComponent(storyId) + '&how=up" title="' + (voted ? 'Remove upvote' : 'Upvote') + '" aria-label="Upvote"><div class="votearrow"></div></a>';
+  }
+
+  function wireUnifiedVotes(container) {
+    container.querySelectorAll('[data-vn-vote-id]').forEach(function (a) {
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var id = a.dataset.vnVoteId;
+        var isVoted = a.classList.contains('is-voted');
+        var how = isVoted ? 'un' : 'up';
+        fetch('/vote?id=' + encodeURIComponent(id) + '&how=' + how, { credentials: 'same-origin' })
+          .then(function () {
+            a.classList.toggle('is-voted', !isVoted);
+            try {
+              var map = JSON.parse(localStorage.getItem('venture-news.anon-votes.v1') || '{}');
+              if (!isVoted) map[String(id)] = 1;
+              else delete map[String(id)];
+              localStorage.setItem('venture-news.anon-votes.v1', JSON.stringify(map));
+            } catch (_) {}
+          }).catch(function () {});
+      });
     });
   }
 
@@ -1111,26 +1240,35 @@
           return '<button type="button" class="ticker-chip' + (state.opinionSource === src ? ' is-active' : '') + '" data-op-src="' + esc(src) + '">' + esc(src) + ' <span class="ticker-chip-count">' + sources[src] + '</span></button>';
         }).join('') +
       '</div>' +
-      '<div class="vn-opinion-list">' +
+      '<div class="vn-unified-list">' +
         (filtered.length ? filtered.map(function (a) {
           var dom = hostname(a.url);
           var fav = dom ? 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(dom) + '&sz=64' : '';
           var dateStr = a.time ? new Date(a.time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
           var tags = (a.tags || []).filter(function (t) { return t !== 'opinion'; }).slice(0, 3);
-          return '<article class="vn-opinion-card">' +
-            faviconImgHtml(fav, a.source || dom, 'is-sm') +
-            '<div class="vn-opinion-body">' +
-              '<a class="vn-opinion-title" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.title) + '</a>' +
-              '<div class="vn-opinion-meta">' +
+          return '<article class="vn-unified-row">' +
+            '<div class="vn-u-left">' +
+              upvoteControlHtml(a.id) +
+              faviconImgHtml(fav, a.source || dom, 'is-sm') +
+            '</div>' +
+            '<div class="vn-u-body">' +
+              '<div class="vn-u-titleline">' +
+                '<span class="vn-feed-pill is-opinion">VC Opinion</span>' +
+                '<a class="vn-u-title" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.title) + '</a>' +
+                (dom ? ' <span class="vn-u-domain">(' + esc(dom) + ')</span>' : '') +
+              '</div>' +
+              '<div class="vn-u-meta">' +
                 '<span class="vn-opinion-author">' + esc(a.source || dom) + '</span>' +
-                (dom ? ' <span>(' + esc(dom) + ')</span>' : '') +
                 (dateStr ? ' · ' + esc(dateStr) : '') +
+                (a.id ? ' · <a class="vn-u-discuss" href="/item?id=' + encodeURIComponent(a.id) + '">discuss</a>' : '') +
                 tags.map(function (t) { return ' <span class="vn-topic-tag">' + esc(t) + '</span>'; }).join('') +
               '</div>' +
             '</div>' +
           '</article>';
         }).join('') : '<div class="vn-table-empty">No matching VC essays found.</div>') +
       '</div>';
+
+    wireUnifiedVotes(panel);
 
     var inp = el('vn-opinion-search');
     if (inp) {
@@ -1179,41 +1317,49 @@
           return '<button type="button" class="ticker-chip' + (state.fundingStageFilter === pair[0] ? ' is-active' : '') + '" data-fs-stage="' + pair[0] + '">' + pair[1] + '</button>';
         }).join('') +
       '</div>' +
-      '<div class="vn-funding-cards">' +
+      '<div class="vn-unified-list">' +
         (filtered.length ? filtered.map(function (r) {
           var sm = stageMeta(r.stageGroup);
           var watched = isWatched(r.companySlug);
           var leadStr = r.leadInvestors.length ? 'Led by ' + r.leadInvestors.join(', ') : (r.investors.slice(0, 2).join(', ') || 'Undisclosed backers');
           var newsLink = r.newsLinks && r.newsLinks[0];
-          return '<article class="vn-deal-card" data-deal-id="' + esc(r.id) + '">' +
-            '<div class="vn-deal-top">' +
-              '<div class="vn-deal-ident">' +
-                faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-md') +
-                '<div>' +
-                  '<div class="vn-deal-title-row">' +
-                    '<strong class="vn-deal-name">' + esc(r.company.name) + '</strong>' +
-                    '<span class="vn-stage-pill" style="background:' + sm.bg + ';color:' + sm.ink + '">' + esc(r.amountDisplay + ' ' + r.stage) + '</span>' +
-                    (r.valuationDisplay ? '<span class="vn-val-pill">' + esc(r.valuationDisplay) + '</span>' : '') +
-                  '</div>' +
-                  '<div class="vn-deal-meta">' + esc([leadStr, r.company.sector, formatShortDate(r.announcedDate)].filter(Boolean).join(' · ')) + '</div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="vn-deal-actions">' +
-                '<button type="button" class="company-group-pin market-row-pin' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '">' + (watched ? '★' : '☆') + '</button>' +
-                '<button type="button" class="company-group-chart-btn" data-focus-round="' + esc(r.id) + '">On graph →</button>' +
-              '</div>' +
+          var headline = (newsLink && newsLink.title) ? newsLink.title : (r.company.name + ' raises ' + r.amountDisplay + ' ' + r.stage);
+          var primaryUrl = (newsLink && newsLink.url) || r.company.website || '#';
+          var pressDom = newsLink ? (newsLink.source || hostname(newsLink.url)) : (r.company.domain || '');
+          var storyId = null;
+          // Match story id from All feed if present so upvoting works right inside Funding Rounds too
+          document.querySelectorAll('tr.athing').forEach(function (tr) {
+            if (storyId) return;
+            var a = tr.querySelector('.titleline > a');
+            if (a && ((newsLink && a.getAttribute('href') === newsLink.url) || a.textContent.toLowerCase().indexOf(r.company.name.toLowerCase()) >= 0)) {
+              storyId = tr.id;
+            }
+          });
+          return '<article class="vn-unified-row" data-deal-id="' + esc(r.id) + '">' +
+            '<div class="vn-u-left">' +
+              upvoteControlHtml(storyId) +
+              faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-sm') +
             '</div>' +
-            (r.company.description ? '<p class="vn-deal-desc">' + esc(r.company.description) + '</p>' : '') +
-            '<div class="vn-deal-foot">' +
-              (r.founders.length ? '<span class="vn-deal-people">People: ' + esc(r.founders.map(function (f) { return f.name; }).join(', ')) + '</span>' : '') +
-              '<span class="vn-deal-links">' +
-                (r.company.website ? '<a href="' + esc(r.company.website) + '" target="_blank" rel="noopener noreferrer">Website ↗</a>' : '') +
-                (newsLink ? '<a href="' + esc(newsLink.url) + '" target="_blank" rel="noopener noreferrer">' + esc(newsLink.source || 'Coverage') + ' ↗</a>' : '') +
-              '</span>' +
+            '<div class="vn-u-body">' +
+              '<div class="vn-u-titleline">' +
+                '<span class="vn-feed-pill" style="background:' + sm.bg + ';color:' + sm.ink + ';border:1px solid ' + sm.color + '">' + esc(r.amountDisplay + ' · ' + r.stage) + '</span>' +
+                '<a class="vn-u-title" href="' + esc(primaryUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(headline) + '</a>' +
+                (pressDom ? ' <span class="vn-u-domain">(' + esc(pressDom) + ')</span>' : '') +
+              '</div>' +
+              (r.company.description ? '<div class="vn-u-desc">' + esc(r.company.description) + '</div>' : '') +
+              '<div class="vn-u-meta">' +
+                '<span>' + esc([leadStr, r.company.sector, formatShortDate(r.announcedDate)].filter(Boolean).join(' · ')) + '</span>' +
+                (r.company.website ? ' · <a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener noreferrer">Website (' + esc(r.company.domain || 'link') + ') ↗</a>' : '') +
+                (newsLink ? ' · <a class="vn-sub-link" href="' + esc(newsLink.url) + '" target="_blank" rel="noopener noreferrer">Funding info ↗</a>' : '') +
+                ' · <button type="button" class="vn-sub-radar-btn" data-focus-round="' + esc(r.id) + '">On radar →</button>' +
+                ' · <button type="button" class="vn-sub-watch-btn' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '">' + (watched ? '★ Watching' : '☆ Watch') + '</button>' +
+              '</div>' +
             '</div>' +
           '</article>';
         }).join('') : '<div class="vn-table-empty">No matching funding rounds found.</div>') +
       '</div>';
+
+    wireUnifiedVotes(panel);
 
     var inp = el('vn-funding-search');
     if (inp) {
@@ -1227,29 +1373,7 @@
     rounds.forEach(function (r) { byId[r.id] = r; });
     panel.querySelectorAll('[data-focus-round]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var r = byId[btn.dataset.focusRound];
-        if (!r) return;
-        if (!isCompactViewport()) setCollapsed(false, false);
-        var sm = stageMeta(r.stageGroup);
-        state.groupBy = 'stage';
-        state.activeGroup = { kind: 'stage', key: r.stageGroup, label: sm.label };
-        state.selectedRoundId = r.id;
-        state.selectedSlug = r.companySlug;
-        var inCur = state.payload && (state.payload.rounds || []).some(function (x) { return x.id === r.id; });
-        if (inCur) {
-          updateRadarControls(state.payload);
-          drawFundingGraph(state.payload, true);
-          renderRoundsTable(activeWindowRounds());
-          selectRound(r, true);
-        } else {
-          state.range = '3mo'; state.offset = 0; state.query = '';
-          var searchEl = el('venture-search'); if (searchEl) searchEl.value = '';
-          loadRadarWindow(true);
-          if (isCompactViewport()) {
-            setCollapsed(false, true);
-            var st = el('venture-strip'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }
+        focusRoundInRadar(byId[btn.dataset.focusRound]);
       });
     });
     panel.querySelectorAll('[data-watch-slug]').forEach(function (btn) {

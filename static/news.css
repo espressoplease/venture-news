@@ -3993,3 +3993,130 @@ tr.athing td.title {
   border-color: #2d3a9f !important;
   color: #ffffff !important;
 }
+
+/* Unified Favicon Story Rows across All, VC Opinions, and Funding Rounds */
+.vn-story-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.vn-row-fav {
+  margin-top: 1px;
+}
+.vn-story-row-head .titleline {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+tr.athing + tr > td.subtext {
+  padding-left: 33px !important;
+}
+.vn-sub-link {
+  color: #2d3a9f !important;
+  font-weight: 600;
+}
+.vn-sub-link:hover {
+  text-decoration: underline !important;
+}
+.vn-sub-radar-btn,
+.vn-sub-watch-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #2d3a9f;
+  font: 650 12px var(--font-sans);
+  cursor: pointer;
+}
+.vn-sub-radar-btn:hover,
+.vn-sub-watch-btn:hover {
+  text-decoration: underline;
+}
+.vn-sub-watch-btn.is-pinned {
+  color: #b45309;
+}
+
+.vn-unified-list {
+  display: flex;
+  flex-direction: column;
+}
+.vn-unified-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 4px 11px;
+  border-bottom: 1px solid #eceef5;
+}
+.vn-u-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.vn-u-vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid #dcdfe9;
+  background: #ffffff;
+  text-decoration: none;
+  transition: background-color .12s, border-color .12s;
+}
+.vn-u-vote:hover {
+  border-color: #aeb8eb;
+  background: #f2f4fd;
+}
+.vn-u-vote.is-voted {
+  background: #eef7f0;
+  border-color: #2f7a44;
+}
+.vn-u-vote.is-voted .votearrow {
+  background-color: #1e602f;
+}
+.vn-u-vote-spacer {
+  display: inline-block;
+  width: 24px;
+  height: 22px;
+}
+.vn-u-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vn-u-titleline {
+  line-height: 1.38;
+}
+.vn-u-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink) !important;
+  text-decoration: none;
+}
+.vn-u-title:hover {
+  color: var(--market-accent) !important;
+  text-decoration: underline;
+}
+.vn-u-domain {
+  font-size: 12px;
+  color: var(--muted);
+}
+.vn-u-desc {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.44;
+  color: var(--ink-soft);
+}
+.vn-u-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.vn-u-discuss {
+  color: var(--muted) !important;
+}
+.vn-u-discuss:hover {
+  text-decoration: underline !important;
+}
