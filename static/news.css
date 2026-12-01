@@ -3661,11 +3661,7 @@ tr.athing td.title {
 @keyframes vnBubblePopIn {
   0% {
     opacity: 0;
-    transform: scale(0.38);
-  }
-  72% {
-    opacity: 1;
-    transform: scale(1.06);
+    transform: scale(0.92);
   }
   100% {
     opacity: 1;
@@ -3679,29 +3675,29 @@ tr.athing td.title {
   }
   100% {
     opacity: 0;
-    transform: scale(1.32);
+    transform: scale(1.07);
   }
 }
 @keyframes vnPopRing {
   0% {
-    opacity: 0.75;
-    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0.32;
+    transform: translate(-50%, -50%) scale(0.82);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(2.4);
+    transform: translate(-50%, -50%) scale(1.32);
   }
 }
 
 .vn-pop-ring {
   position: absolute;
-  width: 84px;
-  height: 84px;
+  width: 78px;
+  height: 78px;
   border-radius: 999px;
-  border: 3px solid #3b49b8;
+  border: 1.5px solid #3b49b8;
   pointer-events: none;
   z-index: 15;
-  animation: vnPopRing 320ms ease-out forwards;
+  animation: vnPopRing 200ms ease-out forwards;
 }
 
 .vn-bubble {
@@ -3716,14 +3712,14 @@ tr.athing td.title {
   text-align: center;
   padding: 6px;
   cursor: pointer;
-  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease, border-color 140ms ease;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
   user-select: none;
 }
 .vn-bubble.is-entering {
-  animation: vnBubblePopIn 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: vnBubblePopIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .vn-bubble.is-popping {
-  animation: vnBubbleBurst 170ms ease-out forwards !important;
+  animation: vnBubbleBurst 110ms ease-out forwards !important;
   pointer-events: none;
 }
 
@@ -3731,13 +3727,13 @@ tr.athing td.title {
 .vn-bubble-group {
   background: radial-gradient(circle at 32% 24%, #ffffff 0%, var(--b-bg, #eef1fc) 100%);
   border: 2px solid var(--b-color, #3b49b8);
-  box-shadow: 0 5px 16px rgba(20, 26, 66, 0.08), inset 0 2px 6px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 14px rgba(20, 26, 66, 0.07), inset 0 2px 6px rgba(255, 255, 255, 0.85);
   gap: 2px;
 }
 .vn-bubble-group:hover,
 .vn-bubble-group:focus-visible {
-  transform: scale(1.055);
-  box-shadow: 0 10px 24px rgba(20, 26, 66, 0.14), 0 0 0 4px var(--b-soft, rgba(59, 73, 184, 0.14));
+  transform: scale(1.025);
+  box-shadow: 0 7px 18px rgba(20, 26, 66, 0.11), 0 0 0 3px var(--b-soft, rgba(59, 73, 184, 0.12));
   z-index: 6;
   outline: none;
 }
@@ -3798,8 +3794,8 @@ tr.athing td.title {
 }
 .vn-bubble-company:hover,
 .vn-bubble-company:focus-visible {
-  transform: scale(1.09);
-  box-shadow: 0 8px 20px rgba(20, 26, 66, 0.16), 0 0 0 4px rgba(59, 73, 184, 0.14);
+  transform: scale(1.035);
+  box-shadow: 0 6px 15px rgba(20, 26, 66, 0.12), 0 0 0 3px rgba(59, 73, 184, 0.12);
   z-index: 8;
   outline: none;
 }
@@ -3906,18 +3902,18 @@ tr.athing td.title {
   text-align: center;
   padding: 6px;
   cursor: pointer;
-  box-shadow: 0 5px 14px rgba(17, 22, 42, 0.22), inset 0 1px 3px rgba(255, 255, 255, 0.22);
-  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease, background 150ms ease;
+  box-shadow: 0 4px 12px rgba(17, 22, 42, 0.18), inset 0 1px 3px rgba(255, 255, 255, 0.22);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
   user-select: none;
 }
 .vn-bubble-back-circle:hover,
 .vn-bubble-back-circle:focus-visible {
-  transform: scale(1.07) translateX(-2px);
-  box-shadow: 0 8px 20px rgba(17, 22, 42, 0.30), 0 0 0 4px rgba(71, 85, 105, 0.22);
+  transform: scale(1.03) translateX(-1px);
+  box-shadow: 0 6px 16px rgba(17, 22, 42, 0.24), 0 0 0 3px rgba(71, 85, 105, 0.18);
   outline: none;
 }
 .vn-bubble-back-circle.is-entering {
-  animation: vnBubblePopIn 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: vnBubblePopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .vn-bubble-back-circle.is-nested-left {
   position: absolute;
@@ -3955,10 +3951,10 @@ tr.athing td.title {
   box-sizing: border-box;
 }
 .vn-focus-layout.is-entering .vn-focused-card {
-  animation: vnBubblePopIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: vnBubblePopIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .vn-focus-layout.is-entering .vn-bubble-back-circle {
-  animation: vnBubblePopIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: vnBubblePopIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .vn-focused-card {
   flex: 1 1 auto;

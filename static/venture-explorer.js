@@ -496,7 +496,7 @@
       var subset = activeWindowRounds();
       drawFundingGraph(state.payload, true);
       renderRoundsTable(subset);
-    }, 150);
+    }, 95);
   }
 
   function popIntoCompany(round, originX, originY, color, immediate) {
@@ -529,7 +529,7 @@
       }
     };
     if (immediate) open();
-    else window.setTimeout(open, 145);
+    else window.setTimeout(open, 95);
   }
 
   function showBubbleTooltip(host, tip, htmlContent, targetEl) {
@@ -680,7 +680,7 @@
         btn.style.setProperty('--b-amt-fs', amtFs.toFixed(1) + 'px');
         btn.style.setProperty('--b-sub-fs', subFs.toFixed(1) + 'px');
         btn.style.setProperty('--b-fav-sz', favSz + 'px');
-        btn.style.animationDelay = (idx * 35) + 'ms';
+        btn.style.animationDelay = Math.min(70, idx * 14) + 'ms';
         btn.dataset.groupKey = g.key;
 
         var favStack = topCos.slice(0, favLimit).map(function (r) {
@@ -796,7 +796,7 @@
       btn.style.setProperty('--b-logo-sz', logoSz + 'px');
       btn.style.setProperty('--b-name-fs', nameFs.toFixed(1) + 'px');
       btn.style.setProperty('--b-amt-fs', amtFs.toFixed(1) + 'px');
-      btn.style.animationDelay = Math.min(260, idx * 22) + 'ms';
+      btn.style.animationDelay = Math.min(90, idx * 10) + 'ms';
 
       var showName = diam >= 58;
       btn.innerHTML =
