@@ -837,7 +837,8 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     if args.import_path:
-        data = json.loads(Path(args.import_path).read_text(encoding="utf-8"))
+        raw_text = sys.stdin.read() if args.import_path in ("-", "/dev/stdin") else Path(args.import_path).read_text(encoding="utf-8")
+        data = json.loads(raw_text)
         items = data["rounds"] if isinstance(data, dict) and "rounds" in data else data
         res = import_rounds_list(items)
         print(json.dumps(res, indent=2))
