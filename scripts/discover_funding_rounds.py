@@ -532,23 +532,39 @@ def is_valid_company_name(name: str) -> bool:
     s = (name or "").strip(" :-–—\"'“”’.,;")
     if not s or len(s) < 2 or len(s) > 42:
         return False
-    # Reject possessive remnants ("s AI startup", "s Discovery Loop", "'s ...")
-    if re.match(r"^(?:['’]?s\b|and\b|the\b|a\b|an\b|to\b|for\b|in\b|of\b|how\b|why\b|after\b|amid\b)", s, re.I):
+    # Reject possessive remnants or preposition/adverb lead-ins ("s AI startup", "with Cincinnati ties", "Just months old")
+    if re.match(r"^(?:['’]?s\b|and\b|the\b|a\b|an\b|to\b|for\b|in\b|of\b|how\b|why\b|after\b|amid\b|with\b|from\b|just\b|over\b|under\b|near\b|by\b|on\b|at\b|this\b|that\b)", s, re.I):
         return False
     if NON_STARTUP_ENTITY_RE.search(s):
         return False
-    words = [re.sub(r"[^a-z0-9]", "", w.lower()) for w in s.split()]
+    raw_words = s.split()
+    words = [re.sub(r"[^a-z0-9]", "", w.lower()) for w in raw_words]
     words = [w for w in words if w]
     if not words or len(words) > 4:
+        return False
+    # Reject phrases with lowercase descriptive nouns ("Just months old", "with Cincinnati ties")
+    if any(w[0].islower() and w.lower() not in ("of", "and", "de", "la", "le", "van", "von", "for", "in", "by", "on", "to", "ai", "io") and len(w) >= 3 for w in raw_words[1:]):
         return False
     # Reject if ALL words are generic descriptors ("AI company", "AI startup", "Former Chief Scientist")
     if all(w in GENERIC_NON_COMPANY_WORDS for w in words):
         return False
-    # Reject journalism person/role phrases ("Ex-Google Legend Jeff Dean", "Former Chief Scientist")
-    bad_role_words = {"legend", "scientist", "chief", "former", "backer", "unicorn", "maker", "billionaire", "exec", "veteran", "rival", "startup", "company"}
+    bad_role_words = {
+        "legend", "scientist", "chief", "former", "backer", "unicorn", "maker", "chipmaker",
+        "planner", "provider", "billionaire", "exec", "veteran", "rival", "startup", "company",
+        "months", "years", "days", "ties", "holdings",
+    }
     if any(w in bad_role_words for w in words):
         return False
     return True
+
+
+NATIONALITY_PREFIX_RE = re.compile(
+    r"^(?:(?:slovenian|belgian|danish|finnish|swiss|irish|spanish|italian|polish|estonian|czech|"
+    r"austrian|australian|singaporean|taiwanese|brazilian|mexican|nigerian|kenyan|egyptian|emirati|"
+    r"saudi|israeli|french|german|british|dutch|swedish|norwegian|nordic|european|indian|japanese|"
+    r"korean|canadian|american|uk|us|online|stealth)\s+)+",
+    re.I,
+)
 
 
 def extract_company_name(title: str, excerpt: str = "") -> str:
@@ -558,35 +574,41 @@ def extract_company_name(title: str, excerpt: str = "") -> str:
     if not m:
         return ""
     left = clean_t[:m.start()].strip(" :-–—\"'“”’|,")
-    # If clause separator appears, prefer the final subject clause ("Exclusive: Foo raises $10M")
     if ":" in left:
         left = left.rsplit(":", 1)[-1].strip()
+    # Handle comma clauses: "Just months old, Israeli AI startup Ora" -> take AFTER comma,
+    # whereas "Genesis, a French robot maker" -> take BEFORE comma.
+    if "," in left:
+        before_c, after_c = left.rsplit(",", 1)
+        after_c = after_c.strip()
+        if after_c and not re.match(r"^(?:a\b|an\b|the\b|which\b|whose\b|backed\b|based\b|led\b|founded\b)", after_c, re.I):
+            left = after_c
+        else:
+            left = before_c.strip()
     # Handle possessive lead-ins ("Jeff Dean's Discovery Loop", "Google's AI startup Discovery Loop")
     poss = re.search(r"['’]s\s+(.+)$", left)
     if poss:
         after_poss = poss.group(1).strip()
         after_poss = DESCRIPTOR_PREFIX_RE.sub("", after_poss).strip(" :-–—\"'“”’.,")
+        after_poss = NATIONALITY_PREFIX_RE.sub("", after_poss).strip()
         if is_valid_company_name(after_poss):
             return after_poss
-        # Try finding a proper startup name inside the excerpt (e.g. "Discovery Loop Inc., a startup led by...")
         ex_m = re.match(r"^(?:[A-Z][A-Za-z0-9&.\-]+(?:\s+[A-Z][A-Za-z0-9&.\-]+){0,2})(?=,?\s+(?:Inc\.?|a\s+startup|an?\s+AI|raises|secures|has\s+raised))", strip_publisher_tail(excerpt))
         if ex_m:
             cand = re.sub(r",?\s+Inc\.?$", "", ex_m.group(0)).strip()
             if is_valid_company_name(cand):
                 return cand
         return ""
-    # Strip journalism descriptor prefixes ("French robot maker Genesis", "Cybersecurity unicorn Aikido")
     cand = DESCRIPTOR_PREFIX_RE.sub("", left).strip(" :-–—\"'“”’.,")
-    # Also handle comma-separated appositives ("Genesis, a French robot maker")
-    if "," in cand:
-        first_part = cand.split(",", 1)[0].strip()
-        if is_valid_company_name(first_part):
-            cand = first_part
+    cand = NATIONALITY_PREFIX_RE.sub("", cand).strip(" :-–—\"'“”’.,")
+    # If lowercase descriptor words precede a trailing Title-Case brand ("Israeli chipmaker Altair", "Online estate planner Safewill"), extract the trailing proper name
+    tail_proper = re.search(r"(?:^|\s)[a-z]{3,}\s+([A-Z][A-Za-z0-9&.\-]+(?:\s+[A-Z][A-Za-z0-9&.\-]+)?)$", cand)
+    if tail_proper and is_valid_company_name(tail_proper.group(1)):
+        cand = tail_proper.group(1).strip()
     cand = re.sub(r",?\s+(?:Inc\.?|Corp\.?|Ltd\.?|LLC)$", "", cand, flags=re.I).strip()
     if is_valid_company_name(cand):
         return cand
-    # Last resort: check if the trailing 1-2 capitalized tokens right before the verb are a valid proper name
-    tail_m = re.search(r"(?:startup|company|unicorn|maker|platform|firm)\s+([A-Z][A-Za-z0-9.\-]+(?:\s+[A-Z][A-Za-z0-9.\-]+)?)$", left)
+    tail_m = re.search(r"(?:startup|company|unicorn|maker|chipmaker|planner|platform|firm)\s+([A-Z][A-Za-z0-9.\-]+(?:\s+[A-Z][A-Za-z0-9.\-]+)?)$", left)
     if tail_m and is_valid_company_name(tail_m.group(1)):
         return tail_m.group(1).strip()
     return ""
