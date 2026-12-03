@@ -211,11 +211,60 @@ def make_round_id(company_slug: str, announced_date: str, stage: str) -> str:
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 
 
+def _days_apart(d1: str, d2: str) -> int:
+    try:
+        a = datetime.date.fromisoformat((d1 or "")[:10])
+        b = datetime.date.fromisoformat((d2 or "")[:10])
+        return abs((a - b).days)
+    except Exception:
+        return 999
+
+
+def _sort_news_links(links: list[dict]) -> list[dict]:
+    def key(nl: dict) -> tuple[int, str]:
+        u = (nl.get("url") or "").lower()
+        is_gnews = 1 if "news.google.com" in u else 0
+        return (is_gnews, nl.get("date") or "")
+    return sorted(links, key=key)
+
+
 def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
     name = (item.get("company") or item.get("name") or "").strip()
     if not name:
         raise ValueError("Round entry missing company name")
     slug = slugify(item.get("slug") or name)
+    announced_date = (item.get("announced_date") or item.get("announcedDate") or datetime.date.today().isoformat()).strip()[:10]
+    amount_usd = parse_amount_usd(item.get("amount_usd") if item.get("amount_usd") is not None else item.get("amountUsd", item.get("amount")))
+
+    # Cross-run entity reconciliation: match existing company by slug or brand stem + similar round amount
+    existing_co = conn.execute("SELECT * FROM companies WHERE slug = ?", (slug,)).fetchone()
+    if not existing_co and amount_usd:
+        candidates = conn.execute(
+            """
+            SELECT c.*, r.amount_usd AS r_amt, r.announced_date AS r_date
+            FROM companies c
+            JOIN funding_rounds r ON r.company_slug = c.slug
+            WHERE r.amount_usd IS NOT NULL
+            """
+        ).fetchall()
+        s_parts = [p for p in slug.split("-") if p and p not in ("ai", "io", "hq", "inc", "labs", "tech", "technologies", "security", "bio", "health", "robotics", "systems")]
+        s_stem = s_parts[0] if s_parts else slug
+        for cand in candidates:
+            if _days_apart(announced_date, cand["r_date"]) > 30:
+                continue
+            r_amt = float(cand["r_amt"] or 0)
+            if r_amt <= 0 or abs(r_amt - float(amount_usd)) / max(r_amt, float(amount_usd)) > 0.15:
+                continue
+            c_slug = cand["slug"]
+            c_parts = [p for p in c_slug.split("-") if p and p not in ("ai", "io", "hq", "inc", "labs", "tech", "technologies", "security", "bio", "health", "robotics", "systems")]
+            c_stem = c_parts[0] if c_parts else c_slug
+            if len(s_stem) >= 4 and (s_stem == c_stem or slug.startswith(c_slug + "-") or c_slug.startswith(slug + "-")):
+                slug = c_slug
+                existing_co = conn.execute("SELECT * FROM companies WHERE slug = ?", (slug,)).fetchone()
+                if existing_co and len(existing_co["name"]) <= len(name):
+                    name = existing_co["name"]
+                break
+
     website = (item.get("website") or "").strip()
     domain = normalize_domain(item.get("domain") or website)
     if domain and not website:
@@ -227,28 +276,32 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
     founded = item.get("founded_year") or item.get("foundedYear")
     ts = now_ts()
 
-    existing_co = conn.execute("SELECT * FROM companies WHERE slug = ?", (slug,)).fetchone()
     if existing_co:
+        # Preserve richer curated company fields when incoming data is sparse/generic
+        keep_desc = existing_co["description"] or ""
+        next_desc = description if (description and (not keep_desc or (len(description) > len(keep_desc) and "raises $" not in description.lower()))) else keep_desc
+        keep_sector = existing_co["sector"] or "AI & Software"
+        next_sector = sector if (sector and (keep_sector == "AI & Software" or sector != "AI & Software")) else keep_sector
         conn.execute(
             """
             UPDATE companies
-            SET name = ?,
+            SET name = CASE WHEN length(?) > 0 AND length(?) <= length(name) THEN ? ELSE name END,
                 domain = CASE WHEN ? != '' THEN ? ELSE domain END,
                 website = CASE WHEN ? != '' THEN ? ELSE website END,
-                description = CASE WHEN ? != '' THEN ? ELSE description END,
-                sector = CASE WHEN ? != '' THEN ? ELSE sector END,
-                hq = CASE WHEN ? != '' THEN ? ELSE hq END,
+                description = ?,
+                sector = ?,
+                hq = CASE WHEN ? != '' AND (hq = '' OR hq IN ('Europe','United States','India','Asia-Pacific','Middle East & Africa')) THEN ? ELSE hq END,
                 founded_year = COALESCE(?, founded_year),
                 favicon_url = CASE WHEN ? != '' THEN ? ELSE favicon_url END,
                 updated_at = ?
             WHERE slug = ?
             """,
             (
-                name,
+                name, name, name,
                 domain, domain,
                 website, website,
-                description, description,
-                sector, sector,
+                next_desc,
+                next_sector,
                 hq, hq,
                 founded,
                 favicon, favicon,
@@ -265,10 +318,8 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
             (slug, name, domain, website, description, sector, hq, founded, favicon, ts),
         )
 
-    announced_date = (item.get("announced_date") or item.get("announcedDate") or datetime.date.today().isoformat()).strip()[:10]
     stage = (item.get("stage") or "Seed").strip()
     sgroup = stage_group(stage)
-    amount_usd = parse_amount_usd(item.get("amount_usd") if item.get("amount_usd") is not None else item.get("amountUsd", item.get("amount")))
     amount_display = (item.get("amount_display") or item.get("amountDisplay") or "").strip() or fmt_usd_clean(amount_usd)
     val_usd = parse_amount_usd(item.get("valuation_usd") if item.get("valuation_usd") is not None else item.get("valuationUsd", item.get("valuation")))
     val_display = (item.get("valuation_display") or item.get("valuationDisplay") or "").strip() or (fmt_usd_clean(val_usd) if val_usd else "")
@@ -309,9 +360,28 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
 
     summary = (item.get("summary") or "").strip()
     source = (item.get("source") or (news_links[0]["source"] if news_links else "")).strip()
-    round_id = (item.get("id") or make_round_id(slug, announced_date, stage)).strip()
+    round_id = (item.get("id") or "").strip()
 
-    existing_round = conn.execute("SELECT news_links_json, investors_json, lead_investors_json, founders_json, summary FROM funding_rounds WHERE id = ?", (round_id,)).fetchone()
+    # Reuse existing round for the same company within +-45 days so multi-day coverage merges into ONE round
+    existing_round = None
+    if round_id:
+        existing_round = conn.execute(
+            "SELECT id, announced_date, amount_usd, stage, news_links_json, investors_json, lead_investors_json, founders_json, summary FROM funding_rounds WHERE id = ?",
+            (round_id,),
+        ).fetchone()
+    if not existing_round:
+        prev_rows = conn.execute(
+            "SELECT id, announced_date, amount_usd, stage, news_links_json, investors_json, lead_investors_json, founders_json, summary FROM funding_rounds WHERE company_slug = ? ORDER BY announced_date DESC",
+            (slug,),
+        ).fetchall()
+        for pr in prev_rows:
+            if _days_apart(announced_date, pr["announced_date"]) <= 45:
+                existing_round = pr
+                round_id = pr["id"]
+                break
+    if not round_id:
+        round_id = make_round_id(slug, announced_date, stage)
+
     if existing_round:
         # Merge news links & investors idempotently without losing earlier links
         prev_links = json.loads(existing_round["news_links_json"] or "[]")
@@ -320,6 +390,7 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
             if u and u not in seen_urls:
                 seen_urls.add(u)
                 news_links.append(pl)
+        news_links = _sort_news_links(news_links)
         prev_inv = json.loads(existing_round["investors_json"] or "[]")
         for inv in prev_inv:
             if inv not in investors:
@@ -330,6 +401,8 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
             founders = json.loads(existing_round["founders_json"] or "[]")
         if not summary:
             summary = existing_round["summary"] or ""
+    else:
+        news_links = _sort_news_links(news_links)
 
     conn.execute(
         """

@@ -79,13 +79,90 @@ FUNDING_FEEDS: list[tuple[str, str, str]] = [
     ("Press Wires VC", "", "https://news.google.com/rss/search?q=(site:prnewswire.com+OR+site:businesswire.com+OR+site:globenewswire.com)+%22raises%22+(%22Seed%22+OR+%22Series+A%22+OR+%22Series+B%22)&hl=en-US&gl=US&ceid=US:en"),
 ]
 
-FUNDING_TITLE_RE = re.compile(
-    r"(?P<company>[A-Z][A-Za-z0-9&.\- ]{1,38}?)\s+(?:raises|secures|lands|bags|nabs|closes|nets|announces|snags|scores|locks in)\s+"
-    r"(?:a\s+|an\s+|up\s+to\s+|over\s+|nearly\s+)?"
-    r"(?P<amount>(?:\$|€|£|US\$|A\$|C\$|S\$)?\d+(?:\.\d+)?\s*(?:[BMK]|million|billion|mn|bn))",
+FUNDING_VERB_RE = re.compile(
+    r"\b(?:raises|secures|lands|bags|nabs|closes|nets|announces|snags|scores|locks in|hauls in|pulls in|picks up)\s+"
+    r"(?:a\s+|an\s+|up\s+to\s+|over\s+|nearly\s+|around\s+|about\s+)?"
+    r"(?P<amount>(?:\$|€|£|US\$|A\$|C\$|S\$)\s*\d+(?:\.\d+)?\s*(?:[BMK]\b|million\b|billion\b|mn\b|bn\b))",
     re.I,
 )
-STAGE_RE = re.compile(r"\b(Pre-Seed|Preseed|Seed|Series\s+[A-G]\+?|Series\s+[A-G]|Growth|Venture)\b", re.I)
+FUNDING_TITLE_RE = FUNDING_VERB_RE
+STAGE_RE = re.compile(r"\b(Pre-Seed|Preseed|Seed|Series\s+[A-G]\+?|Series\s+[A-G]|Growth)\b", re.I)
+
+NON_STARTUP_ENTITY_RE = re.compile(
+    r"\b(sequoia|andreessen horowitz|a16z|lightspeed|benchmark|accel|index ventures|"
+    r"general catalyst|founders fund|khosla|thrive capital|insight partners|coatue|"
+    r"tiger global|softbank|cyberstarts|plural|balderton|atomico|point nine|northzone|"
+    r"vodafone|telekom|at&t|verizon|comcast|telefonica|orange s\.a|t-mobile|"
+    r"microsoft|google|alphabet|apple|amazon|meta|nvidia|oracle|ibm|intel|samsung|"
+    r"shell|bp\b|exxon|chevron|jpmorgan|goldman sachs|morgan stanley|blackrock|blackstone|kkr|apollo|carlyle)\b",
+    re.I,
+)
+
+NON_STARTUP_DEAL_RE = re.compile(
+    r"\b(across\s+(?:two|three|four|\d+)\s+funds?|new\s+(?:venture\s+|flagship\s+|seed\s+|growth\s+)?fund|"
+    r"closes?\s+(?:its\s+|a\s+|new\s+)?(?:flagship\s+|venture\s+|debut\s+|oversubscribed\s+)?fund|"
+    r"fund\s+[ivx\d]+\b|venture\s+fund|flagship\s+fund|credit\s+fund|opportunity\s+fund|debt\s+fund|"
+    r"debt\s+facility|credit\s+facility|revolving\s+credit|bond\s+offering|notes\s+offering|convertible\s+notes|"
+    r"securitization|refinancing|syndicated\s+loan|ipo\b|spac\b|acquires\b|acquisition\b|buyout\b|"
+    r"merger\b|private\s+equity\s+fund|sovereign\s+wealth|government\s+grant|state\s+grant)\b",
+    re.I,
+)
+
+GENERIC_NON_COMPANY_WORDS = {
+    "ai", "startup", "startups", "company", "companies", "firm", "firms", "fund", "funds",
+    "unicorn", "giant", "maker", "builder", "creator", "platform", "app", "tech", "fintech",
+    "biotech", "healthtech", "deeptech", "cleantech", "cybersecurity", "security", "robotics",
+    "robot", "software", "hardware", "cloud", "enterprise", "saas", "crypto", "web3",
+    "former", "ex", "legend", "scientist", "chief", "ceo", "founder", "founders", "investor",
+    "investors", "backer", "backers", "billionaire", "exec", "executive", "veteran", "alumni",
+    "rival", "competitor", "challenger", "leader", "pioneer", "developer", "researcher",
+    "american", "us", "uk", "british", "european", "french", "german", "dutch", "swedish",
+    "israeli", "indian", "chinese", "japanese", "korean", "canadian", "australian", "african",
+    "london", "paris", "berlin", "nyc", "silicon", "valley", "bay", "area", "this", "that",
+    "the", "new", "stealth", "backed", "based", "led", "s", "report", "exclusive", "breaking",
+}
+
+DESCRIPTOR_PREFIX_RE = re.compile(
+    r"^(?:"
+    r"(?:exclusive|breaking|report|scoop|update)[:\s—–\-]+|"
+    r"(?:(?:ex|former)[\s\-]+[A-Za-z0-9&.\-]+\s+){1,4}|"
+    r"(?:[A-Z][a-z]+[\-\s]+(?:based|backed|founded|born|led)\s+)|"
+    r"(?:(?:ai|tech|fintech|biotech|healthtech|deeptech|climate|crypto|cybersecurity|security|robotics|robot|defense|space|energy|cloud|enterprise|saas|developer|consumer|french|german|british|uk|us|israeli|indian|european|dutch|swedish|nordic|african|singaporean|japanese|korean|canadian|stealth|y\s+combinator|yc)\s+)+"
+    r"(?:startup|company|unicorn|maker|builder|firm|platform|developer|lab|labs|giant|challenger|rival|pioneer|backer)\s+"
+    r")+",
+    re.I,
+)
+
+PUBLISHER_TAIL_RE = re.compile(
+    r"\s*(?:\||—|–|-)\s*(?:TechCrunch|Crunchbase News|FinSMEs|SiliconANGLE|Pulse 2\.0|TechFundingNews|"
+    r"AlleyWatch|GeekWire|EU-Startups|Tech\.eu|Sifted|UKTN|Silicon Canals|ArcticStartup|CTech|"
+    r"TechCabal|Wamda|Inc42|Entrackr|YourStory|Tech in Asia|StartupDaily|BetaKit|LatamList|"
+    r"Fierce Biotech|The Robot Report|Bloomberg|Reuters|CNBC|Financial Times|Forbes|Fortune|"
+    r"Business Wire|PR Newswire|GlobeNewswire|Yahoo Finance|MSN|Axios|The Information)\s*$",
+    re.I,
+)
+
+SECTOR_TAG_MAP = {
+    "AI Infrastructure": "ai-infra",
+    "Robotics & Physical AI": "robotics",
+    "Defense & Space": "defense",
+    "Bio & Health": "biotech",
+    "Fintech": "fintech",
+    "Cybersecurity": "cybersecurity",
+    "Climate & Industry": "climate",
+    "Developer Tools": "dev-tools",
+    "Commerce & Logistics": "commerce",
+    "Enterprise SaaS": "saas",
+    "AI & Software": "ai-agents",
+}
+
+DEDUP_STOPWORDS = {
+    "raises", "raise", "secures", "secure", "lands", "bags", "closes", "announces", "funding",
+    "round", "seed", "series", "growth", "million", "billion", "startup", "company", "capital",
+    "ventures", "venture", "investors", "investor", "led", "with", "from", "for", "and", "the",
+    "new", "its", "their", "into", "over", "more", "than", "after", "build", "scale", "expand",
+    "develop", "platform", "tech", "software", "global", "first", "next", "backed", "based",
+}
 
 GEO_TEXT_PATTERNS: list[tuple[str, str]] = [
     (r"\b(san francisco|palo alto|mountain view|menlo park|bay area|silicon valley|oakland|san jose|berkeley)\b", "San Francisco, CA"),
@@ -442,11 +519,195 @@ def llm_extract_rounds(raw_items: list[dict], max_items: int = 180) -> list[dict
         return None
 
 
+def strip_publisher_tail(text: str) -> str:
+    s = (text or "").strip()
+    prev = None
+    while prev != s:
+        prev = s
+        s = PUBLISHER_TAIL_RE.sub("", s).strip()
+    return s
+
+
+def is_valid_company_name(name: str) -> bool:
+    s = (name or "").strip(" :-–—\"'“”’.,;")
+    if not s or len(s) < 2 or len(s) > 42:
+        return False
+    # Reject possessive remnants ("s AI startup", "s Discovery Loop", "'s ...")
+    if re.match(r"^(?:['’]?s\b|and\b|the\b|a\b|an\b|to\b|for\b|in\b|of\b|how\b|why\b|after\b|amid\b)", s, re.I):
+        return False
+    if NON_STARTUP_ENTITY_RE.search(s):
+        return False
+    words = [re.sub(r"[^a-z0-9]", "", w.lower()) for w in s.split()]
+    words = [w for w in words if w]
+    if not words or len(words) > 4:
+        return False
+    # Reject if ALL words are generic descriptors ("AI company", "AI startup", "Former Chief Scientist")
+    if all(w in GENERIC_NON_COMPANY_WORDS for w in words):
+        return False
+    # Reject journalism person/role phrases ("Ex-Google Legend Jeff Dean", "Former Chief Scientist")
+    bad_role_words = {"legend", "scientist", "chief", "former", "backer", "unicorn", "maker", "billionaire", "exec", "veteran", "rival", "startup", "company"}
+    if any(w in bad_role_words for w in words):
+        return False
+    return True
+
+
+def extract_company_name(title: str, excerpt: str = "") -> str:
+    """Cleanly extract the canonical startup name from a funding headline/excerpt."""
+    clean_t = strip_publisher_tail(title)
+    m = FUNDING_VERB_RE.search(clean_t)
+    if not m:
+        return ""
+    left = clean_t[:m.start()].strip(" :-–—\"'“”’|,")
+    # If clause separator appears, prefer the final subject clause ("Exclusive: Foo raises $10M")
+    if ":" in left:
+        left = left.rsplit(":", 1)[-1].strip()
+    # Handle possessive lead-ins ("Jeff Dean's Discovery Loop", "Google's AI startup Discovery Loop")
+    poss = re.search(r"['’]s\s+(.+)$", left)
+    if poss:
+        after_poss = poss.group(1).strip()
+        after_poss = DESCRIPTOR_PREFIX_RE.sub("", after_poss).strip(" :-–—\"'“”’.,")
+        if is_valid_company_name(after_poss):
+            return after_poss
+        # Try finding a proper startup name inside the excerpt (e.g. "Discovery Loop Inc., a startup led by...")
+        ex_m = re.match(r"^(?:[A-Z][A-Za-z0-9&.\-]+(?:\s+[A-Z][A-Za-z0-9&.\-]+){0,2})(?=,?\s+(?:Inc\.?|a\s+startup|an?\s+AI|raises|secures|has\s+raised))", strip_publisher_tail(excerpt))
+        if ex_m:
+            cand = re.sub(r",?\s+Inc\.?$", "", ex_m.group(0)).strip()
+            if is_valid_company_name(cand):
+                return cand
+        return ""
+    # Strip journalism descriptor prefixes ("French robot maker Genesis", "Cybersecurity unicorn Aikido")
+    cand = DESCRIPTOR_PREFIX_RE.sub("", left).strip(" :-–—\"'“”’.,")
+    # Also handle comma-separated appositives ("Genesis, a French robot maker")
+    if "," in cand:
+        first_part = cand.split(",", 1)[0].strip()
+        if is_valid_company_name(first_part):
+            cand = first_part
+    cand = re.sub(r",?\s+(?:Inc\.?|Corp\.?|Ltd\.?|LLC)$", "", cand, flags=re.I).strip()
+    if is_valid_company_name(cand):
+        return cand
+    # Last resort: check if the trailing 1-2 capitalized tokens right before the verb are a valid proper name
+    tail_m = re.search(r"(?:startup|company|unicorn|maker|platform|firm)\s+([A-Z][A-Za-z0-9.\-]+(?:\s+[A-Z][A-Za-z0-9.\-]+)?)$", left)
+    if tail_m and is_valid_company_name(tail_m.group(1)):
+        return tail_m.group(1).strip()
+    return ""
+
+
+def is_non_startup_deal(title: str, excerpt: str = "") -> bool:
+    combo = f"{title} {excerpt}"
+    if NON_STARTUP_DEAL_RE.search(combo):
+        return True
+    if FUND_EXCLUSION_RE.search(title):
+        return True
+    return False
+
+
+def infer_round_stage(title: str, excerpt: str, amount_usd: float | None) -> str:
+    """Detect stage strictly for THIS round; never default $500M+ deals to Seed."""
+    t_match = STAGE_RE.search(title or "")
+    if t_match:
+        raw_st = t_match.group(1)
+        st = "Pre-Seed" if "pre" in raw_st.lower() else ("Series " + raw_st.split()[-1].upper() if raw_st.lower().startswith("series") else raw_st.title())
+        return st
+    # Only read stage from excerpt if adjacent to the current raise phrase (not "since its seed round")
+    ex = excerpt or ""
+    near_m = re.search(
+        r"(?:raises|secures|lands|closes|announces|in\s+(?:a|an))\s+[^.;]{0,55}?\b(Pre-Seed|Preseed|Seed|Series\s+[A-G]\+?|Series\s+[A-G]|Growth)\b",
+        ex,
+        re.I,
+    )
+    if near_m:
+        raw_st = near_m.group(1)
+        st = "Pre-Seed" if "pre" in raw_st.lower() else ("Series " + raw_st.split()[-1].upper() if raw_st.lower().startswith("series") else raw_st.title())
+        # Guard against mismatched huge deals getting labelled Seed from noisy excerpts
+        if not (st.lower() in ("seed", "pre-seed") and amount_usd and amount_usd >= 150_000_000):
+            return st
+    if amount_usd is not None:
+        if amount_usd < 10_000_000:
+            return "Seed"
+        if amount_usd < 30_000_000:
+            return "Series A"
+        if amount_usd < 80_000_000:
+            return "Series B"
+        if amount_usd < 200_000_000:
+            return "Series C"
+        return "Growth"
+    return "Seed"
+
+
+def probe_company_website(company: str) -> tuple[str, str, str]:
+    """Best-effort fast probe of official website & meta description when LLM key is absent."""
+    slug = vs.slugify(company)
+    compact = re.sub(r"[^a-z0-9]", "", company.lower())
+    if not compact or len(compact) < 3 or len(compact) > 24:
+        return "", "", ""
+    tokens = [w for w in re.split(r"[^a-z0-9]+", company.lower()) if len(w) >= 3]
+    candidates = []
+    for base in dict.fromkeys([compact, slug]):
+        if base:
+            for tld in (".com", ".ai", ".io"):
+                candidates.append(f"{base}{tld}")
+    for dom in candidates[:4]:
+        url = f"https://{dom}"
+        try:
+            body = fetch_bytes(url, timeout=3)[:40000].decode("utf-8", errors="ignore")
+            tm = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
+            page_title = clean_html(tm.group(1)) if tm else ""
+            low_pt = page_title.lower()
+            if not page_title or not any(tok in low_pt for tok in tokens):
+                continue
+            desc = ""
+            for pat in [
+                r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{20,260})["\']',
+                r'<meta[^>]+content=["\']([^"\']{20,260})["\'][^>]+name=["\']description["\']',
+                r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']{20,260})["\']',
+            ]:
+                dm = re.search(pat, body, re.I)
+                if dm:
+                    desc = clean_html(dm.group(1))
+                    break
+            return dom, url, desc
+        except Exception:
+            continue
+    return "", "", ""
+
+
+def enrich_missing_websites(rounds: list[dict], max_probes: int = 25) -> None:
+    targets = [r for r in rounds if not r.get("domain") and not r.get("website")][:max_probes]
+    if not targets:
+        return
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futs = {pool.submit(probe_company_website, r["company"]): r for r in targets}
+        for fut in concurrent.futures.as_completed(futs):
+            r = futs[fut]
+            try:
+                dom, web, desc = fut.result()
+                if dom:
+                    r["domain"] = dom
+                    r["website"] = web
+                    if desc and len(desc) >= 24:
+                        r["description"] = desc[:220]
+            except Exception:
+                pass
+
+
+def clean_round_description(company: str, title: str, excerpt: str, sector: str, hq: str) -> str:
+    """Never show raw publisher-suffixed headlines as a company description."""
+    ex = strip_publisher_tail(excerpt or "")
+    t_clean = strip_publisher_tail(title or "")
+    # If excerpt is just a repeat of the Google News headline, craft a clean crisp summary instead
+    if not ex or ex.lower().startswith(t_clean[:35].lower()) or len(ex) < 28:
+        loc = f" based in {hq}" if hq else ""
+        return f"{company} is a {sector} startup{loc}."
+    return ex[:200]
+
+
 def heuristic_extract_rounds(raw_items: list[dict]) -> list[dict]:
     out = []
     for item in raw_items:
         if item.get("edgar_structured"):
             es = item["edgar_structured"]
+            if not is_valid_company_name(es["company"]):
+                continue
             out.append({
                 "company": es["company"],
                 "domain": "",
@@ -465,26 +726,30 @@ def heuristic_extract_rounds(raw_items: list[dict]) -> list[dict]:
                 "source": item["source"],
             })
             continue
-        m = FUNDING_TITLE_RE.search(item["title"])
+        clean_title = strip_publisher_tail(item["title"])
+        if is_non_startup_deal(clean_title, item.get("excerpt") or ""):
+            continue
+        m = FUNDING_VERB_RE.search(clean_title)
         if not m:
             continue
-        company = m.group("company").strip(" :-–—\"'“”")
-        company = re.sub(r"^(?:Exclusive|Breaking|Report|Startup|AI Startup|Biotech|Fintech)[:\s]+", "", company, flags=re.I).strip()
-        if len(company.split()) > 4 or len(company) < 2:
+        company = extract_company_name(clean_title, item.get("excerpt") or "")
+        if not company or not is_valid_company_name(company):
             continue
         amt_usd = vs.parse_amount_usd(m.group("amount"))
-        combo = item["title"] + " " + item["excerpt"]
-        stage_m = STAGE_RE.search(combo)
-        stage = stage_m.group(1).title().replace("Pre-Seed", "Pre-Seed") if stage_m else "Seed"
-        lead_m = re.search(r"led by ([A-Z][A-Za-z0-9&.\- ]{2,40}?)(?:,| with| and|\.| to )", item["excerpt"])
+        if not amt_usd or amt_usd < 250_000 or amt_usd > 5_000_000_000:
+            continue
+        combo = clean_title + " " + (item.get("excerpt") or "")
+        stage = infer_round_stage(clean_title, item.get("excerpt") or "", amt_usd)
+        lead_m = re.search(r"led by ([A-Z][A-Za-z0-9&.\- ]{2,40}?)(?:,| with| and|\.| to |$)", item.get("excerpt") or "")
         leads = [lead_m.group(1).strip()] if lead_m else []
         hq = infer_hq_from_text(combo, item.get("region_hint") or "")
         sector = infer_sector_from_text(combo)
+        desc = clean_round_description(company, clean_title, item.get("excerpt") or "", sector, hq)
         out.append({
             "company": company,
             "domain": "",
             "website": "",
-            "description": item["excerpt"][:200],
+            "description": desc,
             "sector": sector,
             "hq": hq,
             "announced_date": item["date"],
@@ -493,29 +758,88 @@ def heuristic_extract_rounds(raw_items: list[dict]) -> list[dict]:
             "lead_investors": leads,
             "investors": leads,
             "founders": [],
-            "summary": item["title"],
-            "news_links": [{"title": item["title"], "url": item["url"], "source": item["source"], "date": item["date"]}],
+            "summary": clean_title,
+            "news_links": [{"title": clean_title, "url": item["url"], "source": item["source"], "date": item["date"]}],
             "source": item["source"],
         })
     return out
 
 
+def _round_entity_tokens(r: dict) -> set[str]:
+    blob = " ".join([
+        r.get("company") or "",
+        r.get("summary") or "",
+        r.get("description") or "",
+        " ".join(nl.get("title") or "" for nl in (r.get("news_links") or [])),
+    ]).lower()
+    toks = {t for t in re.findall(r"[a-z0-9]{4,}", blob) if t not in DEDUP_STOPWORDS}
+    return toks
+
+
+def _brand_stem(slug: str) -> str:
+    parts = [p for p in (slug or "").split("-") if p and p not in ("ai", "io", "hq", "inc", "labs", "tech", "technologies", "security", "bio", "health", "robotics", "systems")]
+    return parts[0] if parts else (slug or "")
+
+
+def _days_between(d1: str, d2: str) -> int:
+    try:
+        return abs((datetime.date.fromisoformat((d1 or "")[:10]) - datetime.date.fromisoformat((d2 or "")[:10])).days)
+    except Exception:
+        return 999
+
+
+def _rounds_same_event(a: dict, b: dict) -> bool:
+    sa, sb = vs.slugify(a.get("company") or ""), vs.slugify(b.get("company") or "")
+    if not sa or not sb:
+        return False
+    # 1. Exact slug match within 45 days (one round per company in a 45-day window)
+    if sa == sb and _days_between(a.get("announced_date"), b.get("announced_date")) <= 45:
+        return True
+    # 2. Brand-stem match ("genesis" <-> "genesis-ai", "aikido" <-> "aikido-security") within 30 days
+    stem_a, stem_b = _brand_stem(sa), _brand_stem(sb)
+    if len(stem_a) >= 4 and (stem_a == stem_b or sa.startswith(sb + "-") or sb.startswith(sa + "-")) and _days_between(a.get("announced_date"), b.get("announced_date")) <= 30:
+        return True
+    # 3. Same amount (+-12%) within +-10 days AND overlapping distinctive entity tokens
+    amt_a, amt_b = a.get("amount_usd"), b.get("amount_usd")
+    if amt_a and amt_b and _days_between(a.get("announced_date"), b.get("announced_date")) <= 10:
+        hi = max(float(amt_a), float(amt_b))
+        if hi > 0 and abs(float(amt_a) - float(amt_b)) / hi <= 0.12:
+            overlap = _round_entity_tokens(a) & _round_entity_tokens(b)
+            if len(overlap) >= 2 or any(tok in sa or tok in sb for tok in overlap if len(tok) >= 5):
+                return True
+    return False
+
+
+def _prefer_clean_name(cur_name: str, new_name: str) -> str:
+    if not new_name or not is_valid_company_name(new_name):
+        return cur_name
+    if not cur_name or not is_valid_company_name(cur_name):
+        return new_name
+    # Prefer the cleaner, more concise canonical company name (e.g. "Discovery Loop" over longer phrasing)
+    return new_name if len(new_name.split()) < len(cur_name.split()) or (len(new_name.split()) == len(cur_name.split()) and len(new_name) < len(cur_name)) else cur_name
+
+
 def merge_duplicate_rounds(rounds: list[dict]) -> list[dict]:
     """Merge multi-outlet coverage of the same startup funding round into one
     enriched round carrying all press links and richest metadata."""
-    merged: dict[str, dict] = {}
+    merged: list[dict] = []
     for r in rounds:
-        slug = vs.slugify(r.get("company") or "")
-        if not slug:
+        if not is_valid_company_name(r.get("company") or ""):
             continue
-        stage_g = vs.stage_group(r.get("stage") or "Seed")
-        key = f"{slug}:{stage_g}"
-        if key not in merged:
-            merged[key] = dict(r)
-            merged[key]["news_links"] = list(r.get("news_links") or [])
+        if is_non_startup_deal(r.get("summary") or "", r.get("description") or ""):
             continue
-        cur = merged[key]
-        # Merge richer fields
+        target = None
+        for cur in merged:
+            if _rounds_same_event(cur, r):
+                target = cur
+                break
+        if target is None:
+            copy_r = dict(r)
+            copy_r["news_links"] = list(r.get("news_links") or [])
+            merged.append(copy_r)
+            continue
+        cur = target
+        cur["company"] = _prefer_clean_name(cur.get("company") or "", r.get("company") or "")
         if (not cur.get("amount_usd")) and r.get("amount_usd"):
             cur["amount_usd"] = r["amount_usd"]
         if (not cur.get("hq")) and r.get("hq"):
@@ -523,7 +847,7 @@ def merge_duplicate_rounds(rounds: list[dict]) -> list[dict]:
         if (not cur.get("domain")) and r.get("domain"):
             cur["domain"] = r["domain"]
             cur["website"] = r.get("website") or cur.get("website") or ""
-        if len(r.get("description") or "") > len(cur.get("description") or ""):
+        if len(r.get("description") or "") > len(cur.get("description") or "") and "is a " not in (r.get("description") or ""):
             cur["description"] = r["description"]
         if cur.get("sector") in ("", "AI & Software") and r.get("sector") not in ("", "AI & Software"):
             cur["sector"] = r["sector"]
@@ -538,7 +862,9 @@ def merge_duplicate_rounds(rounds: list[dict]) -> list[dict]:
             if nl.get("url", "").lower() not in existing_urls:
                 cur["news_links"].append(nl)
                 existing_urls.add(nl.get("url", "").lower())
-    return list(merged.values())
+        # Keep direct publisher links before Google News redirect wrappers
+        cur["news_links"].sort(key=lambda nl: (1 if "news.google.com" in (nl.get("url") or "").lower() else 0, nl.get("date") or ""))
+    return merged
 
 
 def main():
@@ -549,6 +875,7 @@ def main():
     parser.add_argument("--save-db", action="store_true", help="Upsert extracted rounds into venture.sqlite3")
     parser.add_argument("--site-url", default=os.environ.get("SITE_URL", "http://127.0.0.1:8081"), help="Live site URL for already-submitted URL dedup")
     parser.add_argument("--stories-out", help="Write Sharc backlog JSON for funding stories")
+    parser.add_argument("--max-stories", type=int, default=18, help="Max funding stories to emit to homepage per run (0 = unlimited; SQLite still saves all rounds)")
     parser.add_argument("--rounds-out", help="Write structured rounds JSON")
     args = parser.parse_args()
 
@@ -564,7 +891,8 @@ def main():
     )
     extracted = (llm_extract_rounds(raw) if args.llm else None) or heuristic_extract_rounds(raw)
     rounds = merge_duplicate_rounds(extracted)
-    print(f"[funding-discovery] merged into {len(rounds)} unique funding rounds", file=sys.stderr)
+    enrich_missing_websites(rounds)
+    print(f"[funding-discovery] merged into {len(rounds)} unique startup funding rounds", file=sys.stderr)
 
     if args.save_db and rounds:
         res = vs.import_rounds_list(rounds)
@@ -573,23 +901,46 @@ def main():
     if args.rounds_out:
         Path(args.rounds_out).write_text(json.dumps(rounds, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
+    # Track companies already covered on the live homepage so we never post 2 articles for the same company's round
+    existing_title_blob = " || ".join(existing_corpus.get("titles", [])).lower()
+    seen_story_stems: set[str] = set()
     stories = []
-    for r in rounds:
+    # Prioritize rounds with direct press links, enriched company websites, and notable size for the homepage feed
+    ranked_for_feed = sorted(
+        rounds,
+        key=lambda r: (
+            0 if any("news.google.com" not in (nl.get("url") or "").lower() for nl in (r.get("news_links") or [])) else 1,
+            0 if r.get("website") else 1,
+            -(float(r.get("amount_usd") or 0)),
+        ),
+    )
+    for r in ranked_for_feed:
+        if args.max_stories and args.max_stories > 0 and len(stories) >= args.max_stories:
+            break
         links = r.get("news_links") or []
         if not links:
             continue
-        slug = vs.slugify(r.get("company") or "")
+        company = (r.get("company") or "").strip()
+        slug = vs.slugify(company)
+        stem = _brand_stem(slug)
+        if not slug or stem in seen_story_stems:
+            continue
+        # Check if this company's funding raise is already on the homepage
+        if len(company) >= 4 and re.search(rf"\b{re.escape(company.lower())}\b[^|]{{0,45}}\b(?:raises|secures|lands|bags|closes|funding|seed|series)\b", existing_title_blob):
+            continue
         amt = vs.fmt_usd_clean(r.get("amount_usd"))
         stage = r.get("stage") or "Seed"
-        title = links[0].get("title") or f"{r.get('company')} raises {amt} {stage}"
+        title = strip_publisher_tail(links[0].get("title") or f"{company} raises {amt} {stage}")
         url = links[0]["url"]
         candidate = {"title": title, "url": url}
         if is_duplicate_candidate(candidate, existing_corpus):
             continue
         remember_candidate(candidate, existing_corpus)
+        seen_story_stems.add(stem)
         region = vs.normalize_region(r.get("hq") or "")
         geo_tag = f"geo:{vs.region_slug(region)}" if region else ""
-        tags = [t for t in ["funding", vs.stage_group(stage), geo_tag] if t]
+        sector_tag = SECTOR_TAG_MAP.get(r.get("sector") or "", "")
+        tags = list(dict.fromkeys(t for t in ["funding", vs.stage_group(stage), sector_tag, geo_tag] if t))
         stories.append({
             "title": title,
             "url": url,

@@ -51,7 +51,13 @@ if (!files.length) {
 }
 
 const seen = new Set();
+const seenFundingCompanies = new Set();
+const seenTitleKeys = new Set();
 const cleanEntries = [];
+
+function normalizeTitleKey(t) {
+  return String(t || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
 
 for (const file of files) {
   const parsed = JSON.parse(readFileSync(file, "utf8"));
@@ -69,8 +75,16 @@ for (const file of files) {
     ];
     if (!title || !url || !/^https?:\/\//i.test(url)) continue;
     const key = url.toLowerCase();
-    if (seen.has(key)) continue;
+    const tkey = normalizeTitleKey(title);
+    if (seen.has(key) || (tkey && seenTitleKeys.has(tkey))) continue;
+    // Never queue two funding articles for the same company in one batch
+    if (tags.includes("funding") && symbols.length) {
+      const coKey = symbols[0].replace(/[^A-Z0-9]/g, "");
+      if (coKey && seenFundingCompanies.has(coKey)) continue;
+      if (coKey) seenFundingCompanies.add(coKey);
+    }
     seen.add(key);
+    if (tkey) seenTitleKeys.add(tkey);
     cleanEntries.push({ title, url, source, symbols, tags });
   }
 }
