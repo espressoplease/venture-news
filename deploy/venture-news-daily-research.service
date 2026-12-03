@@ -1,0 +1,18 @@
+[Unit]
+Description=Venture News morning deep research & drip-feed queue
+After=network-online.target venture-news.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/apps/venture-news
+EnvironmentFile=-/home/deploy/apps/venture-news/.env
+Environment=DAILY_LIMIT=18
+Environment=MIN_QUALITY=8
+Environment=MORNING_PUBLISH_NOW=4
+Environment=SITE_URL=http://127.0.0.1:8081
+ExecStart=/usr/bin/env bash /home/deploy/apps/venture-news/scripts/run-daily-venture.sh
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,22 @@
+[Unit]
+Description=Venture News VC essays & startup funding radar server
+After=network.target venture-news-data.service
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/apps/venture-news
+EnvironmentFile=-/home/deploy/apps/venture-news/.env
+Environment=PORT=8081
+Environment=VENTURE_DATA_PORT=8767
+Environment=SITE_URL=https://venturenews.fyi
+Environment=SHARC_DAEMON=1
+ExecStart=/usr/bin/sbcl --control-stack-size 16 --dynamic-space-size 8192 --script /home/deploy/apps/venture-news/boot.lisp news.arc
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

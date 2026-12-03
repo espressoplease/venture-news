@@ -25,6 +25,34 @@
 (defopr venture-company (venture-service-output "venture-company"))
 (defopr venture-health (venture-service-output "venture-health"))
 
+(def venture-upsert-submitted-round (company website sector stage amount hq leads desc title url source)
+  (when (and company (~blank company))
+    (let endpoint (string "http://127.0.0.1:" (readenv "VENTURE_DATA_PORT" 8767) "/venture-round-upsert")
+      (let payload
+           (obj company company
+                website (or website "")
+                sector (if (~blank sector) sector "AI & Software")
+                stage (if (~blank stage) stage "Seed")
+                amount_display (or amount "")
+                hq (or hq "")
+                lead_investors (or leads 'empty)
+                investors (or leads 'empty)
+                description (or desc "")
+                summary (or desc title "")
+                source (or source "Community")
+                news_links (if (~blank url)
+                               (list (obj title (or title company)
+                                          url url
+                                          source (or source "Community")))
+                               'empty))
+        (errsafe
+          (http-response endpoint
+            (obj method "POST"
+                 headers (list (list "Content-Type" "application/json"))
+                 body (as-json payload)
+                 timeout 3
+                 maxtime 5)))))))
+
 (= venture-click-ledger* (string newsdir* "venture-clicks"))
 
 (def venture-click-kind? (kind)

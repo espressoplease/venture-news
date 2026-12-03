@@ -801,12 +801,15 @@
      (tag head
        (gentag meta name "referrer" content "origin")
        (gentag meta name "viewport" content "width=device-width, initial-scale=1.0")
+       (pr "<script>try{if(localStorage.getItem('venture-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(_){}</script>")
        (gen-css-url)
        (gentag link rel "shortcut icon" href favicon-url*)
        (tag (script src (static-src "hn.js")))
+       (tag (script src (static-src "native-filters.js")))
        (tag (script src (static-src "venture-explorer.js")))
        (tag (script src (static-src "cohort-analytics.js")))
        (tag (script src (static-src "referral.js")))
+       (tag (script src (static-src "smalldocs-ad.js")))
        (tag title (presc ,title)))
      (tag body 
        (center
@@ -844,26 +847,26 @@
 
 (def footer ()
   (when (me) (referral-banner))
-  (spanclass yclinks
-    (w/bars
-      (link "Chat"        "chat")
-      (link "Analytics"   "analytics")
-      (link "Advertise"   "advertise")
-      (link "Terms"       "terms")
-      (link "Security"    "security.html")
-      (link "DMCA"        "dmca.html")
-      (link "Contact"     "mailto:@site-email*")
+  (tag (div class "site-footer")
+    (spanclass yclinks
+      (w/bars
+        (link "Home"      "/")
+        (link "New"       "newest")
+        (link "Chat"      "chat")
+        (link "Submit"    "submit")
+        (link "Analytics" "analytics")
+        (link "Advertise" "advertise")
+        (link "Terms"     "terms")
+        (link "Security"  "security.html")
+        (link "DMCA"      "dmca.html")
+        (link "Contact"   "mailto:@site-email*")))
+    (tag (div class "site-footer-credit")
       (tag (a href hn-url* target "_blank" rel "noopener noreferrer")
         (pr "Inspired by Hacker News"))
+      (pr " · ")
       (tag (a href "https://github.com/shawwn/sharc"
               target "_blank" rel "noopener noreferrer")
-        (pr "Fork of Sharc"))))
-  (br2)
-  (tag (form method "get" action "//hn.algolia.com/")
-    (pr "Search: ")
-    (gentag input type 'text name "q" size 17
-            autocorrect 'off spellcheck 'false
-            autocapitalize 'off autocomplete 'off)))
+        (pr "Fork of Sharc")))))
 
 (def gc ((o full t))
   (sb-ext::gc :full full))
@@ -906,17 +909,18 @@
      (trtd ,@body)))
 
 (mac minipage (label . body)
-  `(npage (+ this-site* bar* ,label)
-     (pagetop nil nil ,label)
+  `(npage (+ ,label bar* this-site*)
+     (pagetop 'full 'bare ,label ,label (string (op)))
      (trtd ,@body)))
 
 (def msgpage (msg (o title))
   (minipage (or title "Message")
-    (spanclass admin
-      (center (if (len> msg 80)
-                  (widtable 500 msg)
-                  (pr msg))))
-    (br2)))
+    (tag (div class "auth-shell is-narrow")
+      (tag (div class "auth-card")
+        (tag (h1 class "auth-card-title") (presc (or title "Notice")))
+        (tag (p class "auth-card-body") (pr msg))
+        (tag (div class "auth-card-actions")
+          (tag (a class "btn-secondary" href "/") (pr "← Back to home")))))))
 
 
 ; Page top
@@ -945,7 +949,7 @@
             (tag (col class "hn-logo-col"))
             (tag (col class "hn-brand-col"))
             (tag (col class "hn-account-col")))
-          (when (isnt label "advertise")
+          (when (and (isnt lid 'bare) (isnt label "advertise"))
             (tag (tr)
               (tag (td class "market-cell" colspan "3" style "padding:0 0 3px 0;")
                 (venture-strip)
@@ -1016,7 +1020,7 @@
         (tag (div class "vn-group-pills")
           (tag (button class "market-filter vn-group-btn is-selected" type "button" data-stage "stage") (pr "By Stage"))
           (tag (button class "market-filter vn-group-btn" type "button" data-stage "sector") (pr "By Sector"))
-          (tag (button class "market-filter vn-group-btn" type "button" data-stage "all") (pr "All Bubbles"))
+          (tag (button class "market-filter vn-group-btn" type "button" data-stage "all") (pr "All Deals"))
           (tag (button id "venture-tab-watchlist" class "market-filter vn-group-btn vn-watch-tab noshow" type "button" data-stage "watchlist") (pr "★ Watchlist")))
         (tag (input id "venture-search" class "vn-search-input" type "text" placeholder "Filter company, VC, founder…" autocomplete "off")))
       (tag (div class "vn-graph-card vn-bubble-card")
@@ -1024,16 +1028,16 @@
           (tag (div id "venture-bubble-crumbs" class "vn-bubble-crumbs") (pr "All Stages"))
           (tag (button id "venture-bubble-back" class "vn-bubble-back noshow" type "button") (pr "← Back")))
         (tag (div id "venture-graph" class "vn-bubble-canvas")
-          (tag (div class "market-chart-loading") (pr "Loading funding bubbles…")))
+          (tag (div class "market-chart-loading") (pr "Loading funding map…")))
         (tag (div class "vn-graph-legend")
           (tag (span class "vn-legend-item") (tag (span class "vn-legend-dot is-seed")) (pr "Seed"))
           (tag (span class "vn-legend-item") (tag (span class "vn-legend-dot is-series-a")) (pr "Series A"))
           (tag (span class "vn-legend-item") (tag (span class "vn-legend-dot is-series-b")) (pr "Series B"))
           (tag (span class "vn-legend-item") (tag (span class "vn-legend-dot is-growth")) (pr "C+"))
-          (tag (span id "venture-bubble-hint" class "vn-legend-hint") (pr "Click any bubble to pop it open"))))
+          (tag (span id "venture-bubble-hint" class "vn-legend-hint") (pr "Tile size = funding volume · click to open"))))
       (tag (div id "venture-dossier" class "vn-dossier noshow")))
     (tag (div class "market-strip-foot")
-      (tag (span id "venture-source-foot" aria-live "polite") (pr "Daily deep-dive funding log · pop any bubble to explore companies.")))))
+      (tag (span id "venture-source-foot" aria-live "polite") (pr "Daily deep-dive funding log · tile size reflects funding volume.")))))
 
 (def gen-logo ()
   (tag (td style "width:18px;padding-right:4px")
@@ -1041,20 +1045,21 @@
       (tag (img class "trader-logo" src logo-url* width 18 height 18
                 style "display:block;")))))
 
-(or= toplabels* '(nil "home" "new" "threads" "past" "comments" "lists" "chat" "terms" "advertise" "*"))
+(or= toplabels* '(nil "home" "new" "threads" "past" "comments" "lists" "chat" "terms" "advertise" "submit" "login" "sign in" "create account" "choose username" "google sign-in setup" "reset password" "message" "confirm" "add comment" "*"))
 
 ; redefined later
 
 (def toprow (label)
-  (w/bars
-    (toplink "home" "/" (if (in (op) '|| 'news) "home" label))
-    (toplink "new" "newest" label)
-    (if (me) (toplink "threads" (threads-url) label))
-    (toplink "chat" "chat" label)
-    (hook 'toprow label)
-    (link "submit")
-    (unless (mem label toplabels*)
-      (fontcolor white (presc label)))))
+  (let l (and label (downcase label))
+    (w/bars
+      (toplink "home" "/" (if (in (op) '|| 'news) "home" l))
+      (toplink "new" "newest" l)
+      (if (me) (toplink "threads" (threads-url) l))
+      (toplink "chat" "chat" l)
+      (hook 'toprow label)
+      (toplink "submit" "submit" l)
+      (unless (or (no l) (mem l toplabels*) (begins l "reset password"))
+        (fontcolor white (presc label))))))
 
 (def toplink (name dest label)
   (tag-if (is name label) (span class 'topsel)
@@ -1148,6 +1153,7 @@
 (load "referrals.arc")
 (load "cohort-analytics.arc")
 (load "ads.arc")
+(load "google-oauth.arc")
 (defbg cohort-analytics-flush 900
   (cohort-flush))
 
@@ -1435,31 +1441,55 @@
       (tag (button id "feed-algo-toggle" class "feed-algo-toggle" type "button")
         (pr "How ranking works ▾")))
     (tag (p class "feed-intro-desc")
-      (pr "What's happening in venture capital today — daily VC partner essays (AVC, a16z, Sequoia & more) alongside live-tracked startup funding rounds, founders, and backers."))
+      (pr "Deep venture intelligence — essays on markets and company building, technical deep dives, funding rounds, and podcasts alongside the live Funding Radar."))
     (tag (div id "feed-algo-panel" class "feed-algo-panel noshow")
       (tag (p class "feed-algo-lead")
-        (pr "Venture News runs two daily discovery pipelines:"))
+        (pr "Venture News surfaces deep, high-signal venture coverage:"))
       (tag (ul class "feed-algo-list")
-        (tag li (pr "VC Opinions: partner essays, market memos, and founder posts from leading venture blogs, ranked by freshness and community upvotes (no login required)."))
-        (tag li (pr "Funding Rounds: deep-dive daily tracking of Pre-Seed through Growth rounds with company descriptions, founders, lead investors, websites, and press links."))
-        (tag li (pr "Time travel: use Today, 5D, 1W, 1M, or 3M and ← Prev / Next → on the Funding Radar to scroll back week-by-week through who got funded."))))
-    (tag (div id "feed-tip-alert" class "feed-tip-alert")
-      (tag (span class "feed-tip-text tip-desktop")
-        (pr "Tip: Click any stage or sector bubble on the right to pop it open into funded companies, preview round sizes & descriptions, and inspect founders & VCs."))
-      (tag (span class "feed-tip-text tip-mobile")
-        (pr "Tip: Expand the Funding Radar above to pop open funding bubbles by stage or sector and inspect company dossiers."))
-      (tag (button id "feed-tip-dismiss" class "feed-tip-dismiss" type "button" title "Dismiss tip")
-        (pr "×")))
+        (tag li (pr "Deep research: daily essays, technical writeups, funding rounds, and podcasts ranked by freshness and community upvotes (no sign-in required)."))
+        (tag li (pr "Universal voting & tags: upvote on any board to boost stories onto All, and click any topic tag or pill to filter across the whole archive."))
+        (tag li (pr "Live Funding Radar: drill into stages, sectors, founders, and lead investors across Today, 5D, 1W, 1M, or 3M windows."))))
     (tag (div class "feed-mode-bar")
       (tag (div class "feed-mode-toggle" role "tablist")
         (tag (button id "feed-mode-all" class "feed-mode-btn is-active" type "button")
           (pr "All"))
         (tag (button id "feed-mode-opinions" class "feed-mode-btn" type "button")
-          (pr "VC Opinions"))
+          (pr "Opinions"))
         (tag (button id "feed-mode-funding" class "feed-mode-btn" type "button")
-          (pr "Funding Rounds")))
+          (pr "Funding"))
+        (tag (button id "feed-mode-technical" class "feed-mode-btn" type "button")
+          (pr "Technical"))
+        (tag (button id "feed-mode-podcasts" class "feed-mode-btn" type "button")
+          (pr "Podcasts")))
       (tag (span id "feed-mode-status" class "feed-mode-status")
-        (pr "Ranked blend of VC essays & funding rounds")))))
+        (pr "Ranked blend of essays, funding, technical & podcasts")))
+    (pr "<div id=\"universal-filter-shell\" class=\"uf-shell\">"
+        "<div class=\"uf-bar\">"
+          "<div id=\"uf-search-wrap\" class=\"uf-search-wrap\" role=\"search\" aria-label=\"Search stories\">"
+            "<svg class=\"uf-ico\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>"
+            "<div id=\"uf-bar-tokens\" class=\"uf-bar-tokens is-empty\"></div>"
+            "<input id=\"uf-search\" type=\"search\" class=\"uf-input\" placeholder=\"Search essays, startups, investors, cities, regions… (/)\" autocomplete=\"off\">"
+            "<button id=\"uf-bar-clear\" type=\"button\" class=\"uf-bar-clear noshow\" title=\"Clear all filters\">Clear</button>"
+          "</div>"
+          "<button id=\"uf-toggle\" type=\"button\" class=\"uf-toggle-btn\" aria-expanded=\"false\" aria-controls=\"uf-drawer\">"
+            "<svg class=\"uf-ico\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"/><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"/><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"/><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"/><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"/><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"/><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"/><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"/><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"/></svg>"
+            "<span>Filters</span>"
+            "<span id=\"uf-badge\" class=\"uf-badge noshow\">0</span>"
+            "<span class=\"uf-caret\" aria-hidden=\"true\">▾</span>"
+          "</button>"
+        "</div>"
+        "<div id=\"uf-active\" class=\"uf-active noshow\"></div>"
+        "<div id=\"uf-drawer\" class=\"uf-drawer noshow\">"
+          "<div id=\"uf-drawer-stage\" class=\"uf-drawer-stage\"></div>"
+          "<div class=\"uf-drawer-foot\">"
+            "<span id=\"uf-drawer-count\" class=\"uf-drawer-count\">Filter across all boards</span>"
+            "<div class=\"uf-drawer-actions\">"
+              "<button id=\"uf-reset\" type=\"button\" class=\"uf-btn-ghost\">Reset</button>"
+              "<button id=\"uf-done\" type=\"button\" class=\"uf-btn-primary\">Done</button>"
+            "</div>"
+          "</div>"
+        "</div>"
+        "</div>")))
 
 (newscache newspage (whence) 90
   (w/the listpage-body
@@ -1797,31 +1827,156 @@
 (def moreitem (x)
   (if (isa!table x) x!id x))
 
+(def lucide-triangle-svg ()
+  (pr "<svg class=\"feed-stub-ico\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"/></svg>"))
+
+(def story-favicon-html (url)
+  (let site (sitename url)
+    (let ch (if (and site (> (len site) 0)) (upcase (string (site 0))) "V")
+      (pr "<span class=\"feed-fav vn-row-fav\" aria-hidden=\"true\"><span class=\"feed-fav-fb vn-logo-fallback\">")
+      (presc ch)
+      (pr "</span>")
+      (when site
+        (pr "<img src=\"https://www.google.com/s2/favicons?domain=")
+        (pr (urlencode site))
+        (pr "&sz=64\" alt=\"\" loading=\"lazy\" referrerpolicy=\"no-referrer\" onerror=\"this.style.display='none'\">"))
+      (pr "</span>"))))
+
+(def story-vote-stub (s whence)
+  (let sc (if (cansee-score s) (scoreof s) nil)
+    (if (author s)
+        (tag (span class "feed-stub is-own" title "Your submission")
+          (tag (span class "feed-stub-own") (pr "★"))
+          (when sc (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc))))
+        (and (cansee s) (or (~me) (canvote s 'up t)))
+        (let already (if (me) (voted s) (anon-voted s))
+          (let nextdir (if already 'un 'up)
+            (tag (a id    (string 'up_ s!id)
+                    class (string "clicky vote-btn feed-stub" (if already " is-voted"))
+                    title (if already "Remove upvote" "Upvote")
+                    href  (vote-url s nextdir whence))
+              (lucide-triangle-svg)
+              (when sc (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc))))))
+        (when sc
+          (tag (span class "feed-stub is-static")
+            (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc)))))))
+
+(def story-topic-tags (s)
+  (let tags (or s!tags (and s!url (bound 'backlog-url-tags) (backlog-url-tags s!url)))
+    (firstn 2 (keep [~mem _ '("macro" "opinion" "technical" "company" "podcast" "funding")] (or tags nil)))))
+
+(def story-topic-pills-html (s)
+  (whenlet topics (story-topic-tags s)
+    (pr "<span class=\"feed-topic-row\">")
+    (each tname topics
+      (pr "<button type=\"button\" class=\"feed-topic-pill\" data-uf-tag=\"")
+      (presc tname)
+      (pr "\" title=\"Filter by #")
+      (presc tname)
+      (pr "\">")
+      (presc tname)
+      (pr "</button>"))
+    (pr "</span>")))
+
+(def story-meta-col (s)
+  (let tags (or s!tags (and s!url (bound 'backlog-url-tags) (backlog-url-tags s!url)))
+    (let src (and s!url (bound 'backlog-url-source) (backlog-url-source s!url))
+      (let site (sitename s!url)
+        (let clean-src (and src (~is (downcase src) (downcase (or site ""))) src)
+          (tag (div class "feed-meta-col")
+            (if (mem "podcast" tags)
+                (pr "<button type=\"button\" class=\"feed-pill vn-feed-pill is-podcast is-clickable\" data-uf-board=\"podcasts\" title=\"View Podcasts board\">Podcast</button>")
+                (mem "funding" tags)
+                (pr "<button type=\"button\" class=\"feed-pill vn-feed-pill is-funding is-clickable\" data-uf-board=\"funding\" title=\"View Funding board\">Funding</button>")
+                (mem "technical" tags)
+                (pr "<button type=\"button\" class=\"feed-pill vn-feed-pill is-technical is-clickable\" data-uf-board=\"technical\" title=\"View Technical board\">Technical</button>")
+                (mem "opinion" tags)
+                (pr "<button type=\"button\" class=\"feed-pill vn-feed-pill is-opinion is-clickable\" data-uf-board=\"opinions\" title=\"View Opinions board\">Opinion</button>")
+                (tag (span class "feed-pill is-venture") (pr "Venture")))
+            (tag (div class "feed-meta-bot")
+              (if (mem "funding" tags)
+                  (tag (span class "feed-meta-sub") (pr "Startup"))
+                  clean-src
+                  (do (pr "<button type=\"button\" class=\"feed-meta-sub is-clickable\" data-uf-source=\"")
+                      (presc clean-src)
+                      (pr "\" title=\"Filter by ")
+                      (presc clean-src)
+                      (pr "\">")
+                      (presc clean-src)
+                      (pr "</button>"))
+                  (mem "podcast" tags)
+                  (tag (span class "feed-meta-sub") (pr "Episode"))
+                  (mem "technical" tags)
+                  (tag (span class "feed-meta-sub") (pr "Deep Dive"))
+                  (mem "opinion" tags)
+                  (tag (span class "feed-meta-sub") (pr "Essay"))
+                  (and (cansee s) (~is (by s) "venturebot"))
+                  (tag (span class "feed-meta-sub") (userlink (by s)))
+                  (tag (span class "feed-meta-sub") (pr "Venture")))
+              (tag (span class "age feed-meta-age" title (text-time s!time))
+                (link (short-age:item-age s) (item-or-hn-url s!id))))))))))
+
+(def story-comment-link (s)
+  (when (and (cansee s) (in s!type 'story 'poll))
+    (tag (a class "feed-foot-link" href (item-or-hn-url s!id))
+      (let n (w/loading-items (- (visible-family s) 1))
+        (if (> n 0)
+            (do (pr (plural n "comment" "s" " "))
+                (awhen (and show-threadavg* (admin) (threadavg s))
+                  (pr " (avg: @(num it 2 t t))"))
+                (awhen (and show-threadavg* (admin) (threadstd s))
+                  (pr " (std: @(num it 2 t t))")))
+            (pr "comments"))))))
+
 (def display-story (i s whence)
   (w/the story s
     (when (cansee|!kids s)
       (tag (tr class "athing submission" id s!id)
-        (display-item-number i)
-        (tag (td valign 'top class 'votelinks) (votelinks s whence))
-        (titleline s s!url whence))
-      (tr (tag (td colspan 2))
-          (tag (td class 'subtext)
-            (spanclass subline
-              (hook 'itemline s)
-              (itemline s whence)
-              (unless i (editlink s))
-              (flaglink s whence)
-              (hidelink s whence)
-              (ranklink s whence)
-              (favelink s)
-              (when (in s!type 'story 'poll) (commentlink s))
-              (when (apoll s) (addoptlink s))
-              (killlink s whence)
-              (blastlink s whence)
-              (blastlink s whence t)
-              (deletelink s whence)
-              (unless (blank s!text) (linkslink s whence))
-              (if (admin) (fromlink s))))))))
+        (tag (td colspan 3 class "feed-card-cell")
+          (tag (article class "feed-card")
+            (story-vote-stub s whence)
+            (tag (div class "feed-card-inner")
+              (story-meta-col s)
+              (tag (div class "feed-body")
+                (story-favicon-html s!url)
+                (tag (div class "feed-content")
+                  (tag (div class "feed-hl titleline")
+                    (if (cansee s)
+                        (do (deadmark s) (titlelink s s!url))
+                        (pr (pseudo-text s))))
+                  (tag (div class "feed-foot subline")
+                    (hook 'itemline s)
+                    (let site (sitename s!url)
+                      (when site
+                        (tag (span class "feed-foot-domain")
+                          (if (admin)
+                              (w/rlink (do (set-site-ban site
+                                                         (case (car (banned-sites* site))
+                                                           nil    'ignore
+                                                           ignore 'kill
+                                                           kill   nil))
+                                           whence)
+                                (let ban (car (banned-sites* site))
+                                  (tag-if ban (font color (case ban
+                                                            ignore darkred
+                                                            kill   darkblue))
+                                    (presc site))))
+                              (fromlink s)))
+                        (tag (span class "feed-dot feed-foot-domain-dot") (pr " · "))))
+                    (story-comment-link s)
+                    (story-topic-pills-html s)
+                    (unvotelink s whence)
+                    (unless i (editlink s))
+                    (flaglink s whence)
+                    (hidelink s whence)
+                    (ranklink s whence)
+                    (favelink s)
+                    (when (apoll s) (addoptlink s))
+                    (killlink s whence)
+                    (blastlink s whence)
+                    (blastlink s whence t)
+                    (deletelink s whence)
+                    (unless (blank s!text) (linkslink s whence))))))))))))
 
 (def fromlink (s)
   (unless (blank s!url)
@@ -1834,15 +1989,6 @@
   (tag (td class "rank-cell")))
 
 (= follow-threshold* 5)
-
-(def story-favicon-html (url)
-  (awhen (sitename url)
-    (let ch (upcase (string (it 0)))
-      (pr "<span class=\"vn-logo is-sm vn-row-fav\" aria-hidden=\"true\"><span class=\"vn-logo-fallback\">")
-      (presc ch)
-      (pr "</span><img src=\"https://www.google.com/s2/favicons?domain=")
-      (pr (urlencode it))
-      (pr "&sz=64\" alt=\"\" loading=\"lazy\" referrerpolicy=\"no-referrer\" onerror=\"this.style.display='none'\"></span>"))))
 
 (def titleline (s url whence)
   (tag (td class 'title)
@@ -1878,13 +2024,17 @@
 
 (def titlelink (s url)
   (let toself (blank url)
-    (tag (a href (if toself
-                      (item-url s!id)
-                     (or (live s) (author s) (editor))
-                      url
-                      nil)
-            rel  (unless (or toself (> (realscore s) follow-threshold*))
-                   'nofollow)) 
+    (tag (a href   (if toself
+                        (item-url s!id)
+                       (or (live s) (author s) (editor))
+                        url
+                        nil)
+            target (unless toself "_blank")
+            rel    (if toself
+                        nil
+                       (> (realscore s) follow-threshold*)
+                        "noopener noreferrer"
+                        "nofollow noopener noreferrer"))
       (presc s!title))))
       
 (def pseudo-text (i)
@@ -2307,7 +2457,7 @@
                   (pr " (avg: @(num it 2 t t))"))
                 (awhen (and show-threadavg* (admin) (threadstd i))
                   (pr " (std: @(num it 2 t t))")))
-            (pr "discuss"))))))
+            (pr "comments"))))))
 
 (def visible-family (i (t user me))
   (+ (if (deleted i) 0 (~cansee i user) 0 1)
@@ -2520,6 +2670,14 @@
           (>= secs hour*) (pr (plural (trunc:/ secs hour*) "hour")   " ago")
                           (pr (plural (trunc:/ secs min*)  "minute") " ago")))))
 
+(def short-age (mins)
+  (let secs (* min* mins)
+    (tostring
+      (if (>= secs year*) (pr (trunc:/ secs year*) "y")
+          (>= secs day*)  (pr (trunc:/ secs day*)  "d")
+          (>= secs hour*) (pr (trunc:/ secs hour*) "h")
+                          (pr (max 1 (trunc:/ secs min*)) "m")))))
+
 
 ; Voting
 
@@ -2654,18 +2812,206 @@
               {do (newslog 'submit-login)
                   (submit-page url title text)}))
 
-(def submit-page ((o url "") (o title "") (o text "") (o msg))
-  (minipage "Submit"
-    (pagemessage msg)
-    (urform (w/lock submit-lock*
-              (process-story arg!url arg!title arg!text))
-      (tab
-        (row "title"  (input "title" title 50))
-        (row "url"    (input "url" url 50))
-        (row "text"   (textarea "text" 4 50 (only&pr text)))
-        (row ""       (submit))
-        (spacerow 20)
-        (row "" submit-instructions*)))))
+(def submit-parse-csv (raw (o up nil))
+  (dedup
+    (keep [~blank _]
+          (map (fn (tok)
+                 (let s (trim tok)
+                   (if up (upcase s) (downcase s))))
+               (tokens (or raw "") #\,)))))
+
+(def submit-slug (s)
+  (let raw (downcase (trim (or s "")))
+    (tostring
+      (let prev-dash t
+        (each c raw
+          (if (alphadig c)
+              (do (writec c) (= prev-dash nil))
+              (unless prev-dash
+                (writec #\-)
+                (= prev-dash t))))))))
+
+(def submit-select-opts (selected options)
+  (each pair options
+    (let (val lbl) pair
+      (pr "<option value=\"" (tostring (presc val)) "\""
+          (if (is selected val) " selected" "")
+          ">" (tostring (presc lbl)) "</option>"))))
+
+(def submit-meta-from-args ()
+  (obj kind     (downcase (trim (or arg!kind "opinion")))
+       company  (trim (or arg!company ""))
+       stage    (trim (or arg!stage ""))
+       sector   (trim (or arg!sector ""))
+       amount   (trim (or arg!amount ""))
+       geo      (trim (or arg!geo ""))
+       hq       (trim (or arg!hq ""))
+       leads    (trim (or arg!leads ""))
+       website  (trim (or arg!website ""))
+       source   (trim (or arg!source ""))
+       duration (trim (or arg!duration ""))
+       tags     (trim (or arg!tags ""))))
+
+(def submit-kind-btn (cur val label sub)
+  (pr "<button type=\"button\" class=\"submit-kind-pill"
+      (if (is cur val) " is-active" "")
+      "\" data-submit-kind=\"" val "\" aria-pressed=\"" (if (is cur val) "true" "false") "\">"
+      "<span class=\"submit-kind-name\">" label "</span>"
+      "<span class=\"submit-kind-sub\">" sub "</span></button>"))
+
+(def submit-page ((o url "") (o title "") (o text "") (o msg) (o meta nil))
+  (withs (m        (or meta (obj kind "opinion" company "" stage "" sector "" amount "" geo "" hq "" leads "" website "" source "" duration "" tags ""))
+          kind     (let k (downcase (trim (or m!kind "opinion")))
+                     (if (in k "opinion" "funding" "technical" "podcast") k "opinion"))
+          company  (or m!company "")
+          stage    (or m!stage "")
+          sector   (or m!sector "")
+          amount   (or m!amount "")
+          geo      (or m!geo "")
+          hq       (or m!hq "")
+          leads    (or m!leads "")
+          website  (or m!website "")
+          source   (or m!source "")
+          duration (or m!duration "")
+          tags     (or m!tags ""))
+    (minipage "Submit"
+      (tag (div class "submit-shell")
+        (tag (div class "submit-card")
+          (tag (div class "submit-head")
+            (tag (h1 class "submit-title") (pr "Submit a story"))
+            (tag (p class "submit-sub")
+              (pr "Pick the post type first — required metadata (funding round details, geography, show name, or tags) adapts automatically.")))
+          (when msg
+            (tag (div class "auth-alert") (pr msg)))
+          (urform (w/lock submit-lock*
+                    (process-story arg!url arg!title arg!text (submit-meta-from-args)))
+            (pr "<div id=\"submit-meta-form\" data-submit-site=\"venture\">")
+            (tag (div class "form-field")
+              (pr "<label class=\"form-label\">Post type <span class=\"form-req\">*</span></label>")
+              (pr "<input type=\"hidden\" id=\"submit-kind\" name=\"kind\" value=\"" kind "\">")
+              (tag (div class "submit-kind-grid is-4")
+                (submit-kind-btn kind "opinion"   "Opinion"   "Essays & markets")
+                (submit-kind-btn kind "funding"   "Funding"   "Startup rounds")
+                (submit-kind-btn kind "technical" "Technical" "AI, bio & systems")
+                (submit-kind-btn kind "podcast"   "Podcast"   "Audio episodes")))
+            (tag (div class "form-field")
+              (tag (div class "form-label-row")
+                (pr "<label class=\"form-label\" for=\"submit-title\">Title <span class=\"form-req\">*</span></label>")
+                (tag (span id "submit-title-count" class "form-counter")
+                  (pr (len (or title "")) " / " title-limit*)))
+              (pr "<input id=\"submit-title\" class=\"form-input\" type=\"text\" name=\"title\" maxlength=\""
+                  title-limit*
+                  "\" placeholder=\"Clear, factual headline (e.g. Stripe acquires Bridge for $1.1B)\" value=\""
+                  (tostring (presc (or title "")))
+                  "\" required autofocus>"))
+            (tag (div class "form-field")
+              (pr "<label class=\"form-label\" for=\"submit-url\">URL <span id=\"submit-url-req\" class=\"form-opt\">(optional for discussion)</span></label>")
+              (pr "<input id=\"submit-url\" class=\"form-input\" type=\"url\" name=\"url\" placeholder=\"https://...\" value=\""
+                  (tostring (presc (or url "")))
+                  "\">"))
+            (tag (div class "submit-meta-grid")
+              (pr "<div class=\"form-field\" data-for-types=\"funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-company\">Startup / Company Name <span class=\"form-req\">*</span></label>")
+                (pr "<input id=\"submit-company\" class=\"form-input\" type=\"text\" name=\"company\" maxlength=\"60\" placeholder=\"e.g. Eon, Embo, Stripe\" value=\""
+                    (tostring (presc company))
+                    "\">")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-stage\">Funding Stage <span class=\"form-req\">*</span></label>")
+                (pr "<select id=\"submit-stage\" class=\"form-input\" name=\"stage\">")
+                (submit-select-opts stage
+                  '(("" "Select stage…")
+                    ("Pre-Seed" "Pre-Seed") ("Seed" "Seed") ("Series A" "Series A")
+                    ("Series B" "Series B") ("Series C" "Series C") ("Series D+" "Series D+")
+                    ("Growth" "Growth")))
+                (pr "</select>")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-sector\">Sector <span class=\"form-req\">*</span></label>")
+                (pr "<select id=\"submit-sector\" class=\"form-input\" name=\"sector\">")
+                (submit-select-opts sector
+                  '(("" "Select sector…")
+                    ("AI Infrastructure" "AI Infrastructure") ("AI & Software" "AI & Software")
+                    ("Robotics" "Robotics") ("Fintech" "Fintech") ("Bio & Health" "Bio & Health")
+                    ("Developer Tools" "Developer Tools") ("Defense Tech" "Defense Tech")
+                    ("Cybersecurity" "Cybersecurity") ("Climate & Energy" "Climate & Energy")
+                    ("Enterprise SaaS" "Enterprise SaaS") ("Consumer" "Consumer") ("Commerce" "Commerce")))
+                (pr "</select>")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-amount\">Amount Raised <span class=\"form-opt\">(optional)</span></label>")
+                (pr "<input id=\"submit-amount\" class=\"form-input\" type=\"text\" name=\"amount\" maxlength=\"24\" placeholder=\"e.g. $25M, $150M\" value=\""
+                    (tostring (presc amount))
+                    "\">")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"funding,opinion,technical,podcast\">")
+                (pr "<label class=\"form-label\" for=\"submit-geo\">Geography / Region <span id=\"submit-geo-req\" class=\"form-opt\">(optional)</span></label>")
+                (pr "<select id=\"submit-geo\" class=\"form-input\" name=\"geo\">")
+                (submit-select-opts geo
+                  '(("" "Select region…")
+                    ("US — Bay Area" "US — Bay Area") ("US — NYC" "US — NYC") ("US — Other" "US — Other")
+                    ("UK" "UK") ("Europe" "Europe") ("India" "India") ("Israel" "Israel")
+                    ("Asia-Pacific" "Asia-Pacific") ("Canada" "Canada") ("LATAM" "LATAM")
+                    ("Middle East & Africa" "Middle East & Africa") ("Global" "Global")))
+                (pr "</select>")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-hq\">HQ City <span class=\"form-opt\">(optional)</span></label>")
+                (pr "<input id=\"submit-hq\" class=\"form-input\" type=\"text\" name=\"hq\" maxlength=\"60\" placeholder=\"e.g. San Francisco, CA or Paris, France\" value=\""
+                    (tostring (presc hq))
+                    "\">")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-leads\">Lead Investor(s) <span class=\"form-opt\">(optional)</span></label>")
+                (pr "<input id=\"submit-leads\" class=\"form-input\" type=\"text\" name=\"leads\" maxlength=\"100\" placeholder=\"e.g. Sequoia Capital, Benchmark\" value=\""
+                    (tostring (presc leads))
+                    "\">")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-website\">Company Website <span class=\"form-opt\">(optional)</span></label>")
+                (pr "<input id=\"submit-website\" class=\"form-input\" type=\"url\" name=\"website\" placeholder=\"https://company.com\" value=\""
+                    (tostring (presc website))
+                    "\">")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"opinion,technical,podcast,funding\">")
+                (pr "<label class=\"form-label\" for=\"submit-source\"><span id=\"submit-source-label\">Author / Publication</span> <span id=\"submit-source-req\" class=\"form-opt\">(optional)</span></label>")
+                (pr "<input id=\"submit-source\" class=\"form-input\" type=\"text\" name=\"source\" maxlength=\"60\" placeholder=\"e.g. Elad Gil, Not Boring, SemiAnalysis, Acquired\" value=\""
+                    (tostring (presc source))
+                    "\">")
+              (pr "</div>")
+              (pr "<div class=\"form-field\" data-for-types=\"podcast\">")
+                (pr "<label class=\"form-label\" for=\"submit-duration\">Episode Duration <span class=\"form-opt\">(optional)</span></label>")
+                (pr "<input id=\"submit-duration\" class=\"form-input\" type=\"text\" name=\"duration\" maxlength=\"16\" placeholder=\"e.g. 58m or 1h15m\" value=\""
+                    (tostring (presc duration))
+                    "\">")
+              (pr "</div>"))
+            (tag (div class "form-field")
+              (pr "<label class=\"form-label\" for=\"submit-tags\">Topic Tags <span id=\"submit-tags-req\" class=\"form-opt\">(comma-separated, up to 4)</span></label>")
+              (pr "<input id=\"submit-tags\" class=\"form-input\" type=\"text\" name=\"tags\" maxlength=\"120\" placeholder=\"e.g. ai-agents, ai-infra, robotics, saas, company-building\" value=\""
+                  (tostring (presc tags))
+                  "\">")
+              (pr "<div class=\"submit-tag-suggestions\" aria-label=\"Quick topic tags\">"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"ai-agents\">+ ai-agents</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"ai-infra\">+ ai-infra</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"robotics\">+ robotics</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"saas\">+ saas</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"company-building\">+ company-building</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"venture-markets\">+ venture-markets</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"fintech\">+ fintech</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"biotech\">+ biotech</button>"
+                  "<button type=\"button\" class=\"submit-tag-chip\" data-add-tag=\"dev-tools\">+ dev-tools</button>"
+                  "</div>"))
+            (tag (div class "form-field")
+              (pr "<label class=\"form-label\" for=\"submit-text\"><span id=\"submit-text-label\">Notes or discussion prompt</span> <span class=\"form-opt\">(optional)</span></label>")
+              (pr "<textarea id=\"submit-text\" class=\"form-textarea\" name=\"text\" rows=\"4\" placeholder=\"Add key takeaways, a 1-sentence startup summary, or a question for the community…\">")
+              (only&presc text)
+              (pr "</textarea>"))
+            (tag (div class "form-actions")
+              (pr "<button class=\"btn-primary\" type=\"submit\">Submit story</button>")
+              (tag (a class "btn-ghost" href "/") (pr "Cancel")))
+            (pr "</div>"))
+          (tag (div class "submit-guide")
+            (pr submit-instructions*)))))))
 
 (= submit-instructions*
    "Leave url blank to submit a question for discussion. If there is
@@ -2692,7 +3038,47 @@
 
 (disktable big-spamsites* (+ newsdir* "big-spamsites"))
 
-(def process-story (url title text)
+(def validate-submit-meta (url meta)
+  (when meta
+    (withs (kind    (let k (downcase (trim (or meta!kind "opinion")))
+                      (if (in k "opinion" "funding" "technical" "podcast") k "opinion"))
+            company (trim (or meta!company ""))
+            stage   (trim (or meta!stage ""))
+            sector  (trim (or meta!sector ""))
+            geo     (trim (or meta!geo ""))
+            website (trim (or meta!website ""))
+            src     (trim (or meta!source ""))
+            tags    (submit-parse-csv meta!tags nil))
+      (if (and (is kind "funding") (blank url))
+           "Funding round submissions require an announcement or press URL."
+          (and (is kind "funding") (blank company))
+           "Funding round submissions require the startup / company name."
+          (and (is kind "funding") (blank stage))
+           "Funding round submissions require a funding stage (Seed, Series A, etc.)."
+          (and (is kind "funding") (blank sector))
+           "Funding round submissions require a sector."
+          (and (is kind "funding") (blank geo))
+           "Funding round submissions require a geography / region."
+          (and (~blank website) (no (valid-url website)))
+           "Company website must be a valid http:// or https:// URL."
+          (and (is kind "podcast") (blank url))
+           "Podcast submissions require an episode URL."
+          (and (is kind "podcast") (blank src))
+           "Podcast submissions require the podcast show name (e.g. Acquired, 20VC, No Priors)."
+          (and (is kind "opinion") (~blank url) (blank src))
+           "Opinion links require the author or publication name (e.g. Elad Gil, Not Boring)."
+          (and (is kind "technical") (no tags))
+           "Technical deep dives require at least one topic tag (e.g. ai-infra, robotics, biotech)."
+          nil))))
+
+(def submit-stage-group (stage)
+  (let s (downcase (trim (or stage "")))
+    (if (or (is s "pre-seed") (is s "seed")) "seed"
+        (is s "series a") "series-a"
+        (is s "series b") "series-b"
+        "growth")))
+
+(def process-story (url title text (o meta nil))
   (aif (and (~blank url) (live-story-w/url url))
        (do (vote-for it)
            (item-url it!id))
@@ -2700,9 +3086,11 @@
             (flink {submit-login-warning url title text})
            (no (and (blank|valid-url url)
                     (~blank title)))
-            (flink {submit-page url title text retry*})
+            (flink {submit-page url title text retry* meta})
            (unless (admin) (len> title title-limit*))
-            (flink {submit-page url title text toolong*})
+            (flink {submit-page url title text toolong* meta})
+           (validate-submit-meta url meta)
+            (flink {submit-page url title text it meta})
            ; could also match (recent-spam:sitename url)
            (big-spamsites*:sitename url)
             (flink {msgpage spammage*})
@@ -2712,6 +3100,46 @@
                    s (create-story url (process-title title)
                                    (unless septext text))
                    c (if septext (create-comment s text)))
+             (when meta
+               (withs (kind    (let k (downcase (trim (or meta!kind "opinion")))
+                                 (if (in k "opinion" "funding" "technical" "podcast") k "opinion"))
+                       company (trim (or meta!company ""))
+                       stage   (trim (or meta!stage ""))
+                       sector  (trim (or meta!sector ""))
+                       amount  (trim (or meta!amount ""))
+                       geo     (trim (or meta!geo ""))
+                       hq      (trim (or meta!hq ""))
+                       leads   (submit-parse-csv meta!leads nil)
+                       website (trim (or meta!website ""))
+                       src     (trim (or meta!source ""))
+                       dur     (trim (or meta!duration ""))
+                       full-src (if (and (is kind "podcast") (~blank src) (~blank dur))
+                                    (string src " (" dur ")")
+                                    (if (and (is kind "funding") (blank src) (~blank company))
+                                        company
+                                        src))
+                       syms    (if (and (is kind "funding") (~blank company))
+                                   (list (upcase (submit-slug company)))
+                                   nil)
+                       geo-tag (if (~blank geo) (list (string "geo:" (submit-slug geo))) nil)
+                       stg-tag (if (and (is kind "funding") (~blank stage))
+                                   (list (submit-stage-group stage))
+                                   nil)
+                       sec-tag (if (and (is kind "funding") (~blank sector))
+                                   (list (submit-slug sector))
+                                   nil)
+                       extra-tags (firstn 4 (submit-parse-csv meta!tags nil))
+                       all-tags (dedup (+ (list kind) stg-tag sec-tag geo-tag extra-tags)))
+                 (backlog-register-submitted-story s full-src syms all-tags)
+                 (when (and (is kind "funding") (~blank company) (bound 'venture-upsert-submitted-round))
+                   (venture-upsert-submitted-round
+                     company website sector stage amount
+                     (if (~blank hq) hq geo)
+                     (keep [~blank _] (map trim (tokens (or meta!leads "") #\,)))
+                     (or text "")
+                     (process-title title)
+                     url
+                     full-src))))
              (story-ban-test s url)
              (when (ignored (me)) (kill s 'ignored))
              (submit-item s)
@@ -4206,20 +4634,93 @@ brackets&gt; and it should work.<br><br>")
 (= forgot-msg* "Password reset email sent. If you don't see it, 
                 you might want to check your spam folder.")
 
+(def auth-fields (mode button-label acct pw (o show-forgot nil))
+  (let prefix (if (is mode 'login) "login" "register")
+    (tag (div class "form-field")
+      (pr "<label class=\"form-label\" for=\"" prefix "-acct\">Username</label>")
+      (pr "<input id=\"" prefix "-acct\" class=\"form-input\" type=\"text\" name=\"acct\" value=\""
+          (tostring (presc (or acct "")))
+          "\" autocorrect=\"off\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"username\" placeholder=\"yourname\""
+          (if (is mode 'login) " autofocus" "")
+          " required>"))
+    (tag (div class "form-field")
+      (tag (div class "form-label-row")
+        (pr "<label class=\"form-label\" for=\"" prefix "-pw\">Password</label>")
+        (when show-forgot
+          (tag (a class "auth-forgot-link" href (forgot-url acct))
+            (pr "Forgot password?"))))
+      (pr "<input id=\"" prefix "-pw\" class=\"form-input\" type=\"password\" name=\"pw\" value=\""
+          (tostring (presc (or pw "")))
+          "\" autocomplete=\"" (if (is mode 'login) "current-password" "new-password")
+          "\" placeholder=\"" (if (is mode 'login) "Enter your password" "At least 8 characters")
+          "\" required>"))
+    (when (is mode 'register)
+      (tag (p class "form-hint")
+        (pr "2–15 characters (letters, digits, dashes, or underscores). Password must be 8–72 characters.")))
+    (tag (div class "form-actions is-full")
+      (pr "<button class=\"" (if (is mode 'login) "btn-primary" "btn-secondary")
+          " is-full\" type=\"submit\">" (tostring (presc button-label)) "</button>"))))
+
+(def login-page (switch (o msg nil) (o afterward hello-page)
+                        (o acct arg!acct) (o pw arg!pw) (o validate))
+  (withs (both      (is switch 'both)
+          err-msg   (or msg (and (bound 'google-oauth-error-msg) (google-oauth-error-msg arg!gerr)))
+          goto-dest (if (acons afterward) (cadr afterward) (safe-goto arg!goto "/")))
+    (minipage (if (is switch 'register) "Create account" "Sign in")
+      (tag (div class (if both "auth-shell" "auth-shell is-narrow"))
+        (tag (div class "auth-head")
+          (tag (h1 class "auth-title")
+            (pr (if (is switch 'register)
+                    (+ "Join " this-site*)
+                    (+ "Welcome to " this-site*))))
+          (tag (p class "auth-sub")
+            (pr "Sign in to upvote stories, submit links, comment, and join live community chat.")))
+        (when err-msg
+          (tag (div class "auth-alert") (pr err-msg)))
+        (when (bound 'google-signin-button)
+          (google-signin-button goto-dest))
+        (tag (div class (if both "auth-grid" "auth-grid is-single"))
+          (when (in switch 'login 'both)
+            (tag (div class "auth-card")
+              (tag (h2 class "auth-card-title") (pr "Sign in"))
+              (tag (p class "auth-card-sub") (pr "Already have an account? Welcome back."))
+              (fnform {login-handler switch afterward}
+                      {auth-fields 'login "Sign in" acct pw t}
+                      (acons afterward))))
+          (when (in switch 'register 'both)
+            (tag (div class "auth-card is-register")
+              (tag (h2 class "auth-card-title") (pr "Create account"))
+              (tag (p class "auth-card-sub") (pr "Takes ten seconds. No email required."))
+              (fnform {create-handler switch afterward}
+                      {do (auth-fields 'register "Create account" acct pw nil)
+                          (when (and validate recaptcha-widget)
+                            (tag (div class "auth-captcha")
+                              (recaptcha-widget)))}
+                      (acons afterward)))))))))
+
 (newsop forgot (id)
-  (prbold "Reset your password")
-  (br2)
-  (aform (forgot-user arg!s)
-    (inputs (s username 20 id))
-    (br)
-    (submit "Send reset email")))
+  (minipage "Reset password"
+    (tag (div class "auth-shell is-narrow")
+      (tag (div class "auth-card")
+        (tag (h1 class "auth-card-title") (pr "Reset your password"))
+        (tag (p class "auth-card-sub")
+          (pr "Enter your username and we'll email a recovery link to the address on your profile."))
+        (aform (forgot-user arg!s)
+          (tag (div class "form-field")
+            (pr "<label class=\"form-label\" for=\"forgot-user\">Username</label>")
+            (pr "<input id=\"forgot-user\" class=\"form-input\" type=\"text\" name=\"s\" value=\""
+                (tostring (presc (or id "")))
+                "\" autocorrect=\"off\" spellcheck=\"false\" autocapitalize=\"off\" placeholder=\"yourname\" autofocus required>"))
+          (tag (div class "form-actions")
+            (pr "<button class=\"btn-primary\" type=\"submit\">Send reset email</button>")
+            (tag (a class "btn-ghost" href "login") (pr "Back to sign in"))))))))
 
 (def forgot-user (user)
   (aif (~profile user)
-        (pr "Unknown user")
+        (msgpage "We couldn't find an account with that username." "Reset password")
        (check (uvar user email) ~blank)
         (do (changepw-email user it)
-            (msgpage forgot-msg*))
+            (msgpage forgot-msg* "Reset password"))
         (msgpage
           (tostring
             (pr "Sorry, there's no email address in the profile so we"
@@ -4227,7 +4728,8 @@ brackets&gt; and it should work.<br><br>")
             (br2)
             (pr "You're welcome to contact us at @{site-email*}."
                 " Assuming you're the account owner, there's usually"
-                " something we can do.")))))
+                " something we can do."))
+          "Reset password")))
 
 (def changepw-email (user email)
   (send-email
@@ -4244,12 +4746,18 @@ brackets&gt; and it should work.<br><br>")
 
 (def changepw-page (user (o msg))
   (minipage "Reset Password for @user"
-    (if msg (pr msg))
-    (br2)
-    (arform (try-changepw user arg!pw)
-      (tab
-        (row "New password: " (gentag input type 'password name 'pw size 20))
-        (row "" (submit "Change"))))))
+    (tag (div class "auth-shell is-narrow")
+      (tag (div class "auth-card")
+        (tag (h1 class "auth-card-title") (pr "Set a new password"))
+        (tag (p class "auth-card-sub") (pr "Account: " (presc user)))
+        (when msg
+          (tag (div class "auth-alert") (pr msg)))
+        (arform (try-changepw user arg!pw)
+          (tag (div class "form-field")
+            (pr "<label class=\"form-label\" for=\"new-pw\">New password</label>")
+            (pr "<input id=\"new-pw\" class=\"form-input\" type=\"password\" name=\"pw\" autocomplete=\"new-password\" placeholder=\"8–72 characters\" autofocus required>"))
+          (tag (div class "form-actions")
+            (pr "<button class=\"btn-primary\" type=\"submit\">Update password</button>")))))))
 
 (def try-changepw (user newpw)
   (if (no (<= 8 (len newpw) 72))

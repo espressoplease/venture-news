@@ -411,6 +411,74 @@ def format_window_label(start_d: datetime.date, end_d: datetime.date, range_key:
     return f"{start_d.strftime('%b')} {start_d.day}, {start_d.year} – {end_d.strftime('%b')} {end_d.day}, {end_d.year}"
 
 
+def normalize_region(hq: str) -> str:
+    """Map an HQ city/state/country string to a clean canonical Venture News geography region."""
+    s = (hq or "").strip().lower()
+    if not s:
+        return ""
+    if any(k in s for k in (
+        "san francisco", "palo alto", "mountain view", "menlo park", "sunnyvale",
+        "redwood city", "san mateo", "berkeley", "oakland", "san jose", "cupertino",
+        "santa clara", "bay area", "silicon valley",
+    )):
+        return "US — Bay Area"
+    if any(k in s for k in ("new york", "nyc", "brooklyn", "manhattan")):
+        return "US — NYC"
+    if any(k in s for k in (
+        "london", "cambridge, uk", "oxford", "manchester", "edinburgh", "bristol",
+        "united kingdom", ", uk", "britain", "england", "scotland",
+    )):
+        return "UK"
+    if any(k in s for k in ("tel aviv", "jerusalem", "herzliya", "haifa", "israel")):
+        return "Israel"
+    if any(k in s for k in (
+        "bengaluru", "bangalore", "mumbai", "delhi", "new delhi", "gurugram",
+        "gurgaon", "hyderabad", "chennai", "pune", "noida", "india",
+    )):
+        return "India"
+    if any(k in s for k in (
+        "paris", "berlin", "munich", "zurich", "stockholm", "amsterdam", "dublin",
+        "madrid", "barcelona", "milan", "lisbon", "helsinki", "copenhagen", "oslo",
+        "warsaw", "prague", "vienna", "brussels", "tallinn", "france", "germany",
+        "switzerland", "sweden", "netherlands", "ireland", "spain", "italy",
+        "portugal", "finland", "denmark", "norway", "poland", "estonia", "slovenia",
+        "ljubljana", "austria", "belgium", "czech", "greece", "hungary", "romania",
+        "croatia", "slovakia", "lithuania", "latvia", "luxembourg", "europe",
+    )):
+        return "Europe"
+    if any(k in s for k in (
+        "singapore", "tokyo", "seoul", "sydney", "melbourne", "hong kong",
+        "shanghai", "beijing", "shenzhen", "jakarta", "taipei", "auckland",
+        "japan", "korea", "australia", "china", "vietnam", "indonesia", "asia",
+    )):
+        return "Asia-Pacific"
+    if any(k in s for k in ("toronto", "vancouver", "montreal", "waterloo", "ottawa", "canada")):
+        return "Canada"
+    if any(k in s for k in (
+        "sao paulo", "são paulo", "mexico city", "bogota", "bogotá", "buenos aires",
+        "santiago", "brazil", "mexico", "colombia", "argentina", "chile", "latam",
+    )):
+        return "LATAM"
+    if any(k in s for k in (
+        "dubai", "abu dhabi", "riyadh", "cairo", "lagos", "nairobi", "cape town",
+        "johannesburg", "uae", "saudi", "egypt", "nigeria", "kenya", "africa",
+    )):
+        return "Middle East & Africa"
+    if any(k in s for k in (
+        "boston", "cambridge, ma", "austin", "seattle", "los angeles", "san diego",
+        "chicago", "miami", "denver", "boulder", "atlanta", "washington", "dallas",
+        "houston", "philadelphia", "pittsburgh", "portland", "salt lake", "phoenix",
+        "united states", "usa", ", us", ", ca", ", tx", ", ma", ", wa", ", ny",
+        ", co", ", fl", ", il", ", pa", ", ga", ", va", ", nc", ", ut", ", az",
+    )):
+        return "US — Other"
+    return "Global"
+
+
+def region_slug(region: str) -> str:
+    return slugify(region or "")
+
+
 def row_to_round_payload(row: sqlite3.Row, history_counts: dict[str, int]) -> dict:
     return {
         "id": row["id"],
@@ -437,6 +505,7 @@ def row_to_round_payload(row: sqlite3.Row, history_counts: dict[str, int]) -> di
             "description": row["description"],
             "sector": row["sector"],
             "hq": row["hq"],
+            "region": normalize_region(row["hq"]),
             "foundedYear": row["founded_year"],
             "faviconUrl": row["favicon_url"] or favicon_for_domain(row["domain"]),
         },
@@ -511,6 +580,7 @@ def query_rounds(
                     r["company"]["description"],
                     r["company"]["sector"],
                     r["company"]["hq"],
+                    r["company"]["region"],
                     r["stage"],
                     r["summary"],
                     " ".join(r["investors"]),
@@ -598,6 +668,7 @@ def query_company(slug: str, db_path: Path = DB_PATH) -> dict:
                 "description": co["description"],
                 "sector": co["sector"],
                 "hq": co["hq"],
+                "region": normalize_region(co["hq"]),
                 "foundedYear": co["founded_year"],
                 "faviconUrl": co["favicon_url"] or favicon_for_domain(co["domain"]),
                 "totalRaisedUsd": total_raised,
@@ -661,6 +732,24 @@ class VentureHandler(BaseHTTPRequestHandler):
                 self.send_json(404, {"ok": False, "error": "Not found"})
         except Exception as exc:
             log.exception("Request failed")
+            self.send_json(500, {"ok": False, "error": str(exc)})
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        try:
+            if parsed.path != "/venture-round-upsert":
+                self.send_json(404, {"ok": False, "error": "Not found"})
+                return
+            length = min(65536, max(0, int(self.headers.get("Content-Length", "0") or 0)))
+            raw = self.rfile.read(length).decode("utf-8", errors="ignore")
+            data = json.loads(raw) if raw else {}
+            if not isinstance(data, dict) or not (data.get("company") or "").strip():
+                self.send_json(400, {"ok": False, "error": "company is required"})
+                return
+            res = import_rounds_list([data])
+            self.send_json(200, {"ok": True, **res})
+        except Exception as exc:
+            log.exception("POST failed")
             self.send_json(500, {"ok": False, "error": str(exc)})
 
 

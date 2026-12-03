@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Venture News morning deep research daily at 06:40 UTC
+
+[Timer]
+OnCalendar=*-*-* 06:40:00 UTC
+RandomizedDelaySec=5m
+Persistent=true
+Unit=venture-news-daily-research.service
+
+[Install]
+WantedBy=timers.target

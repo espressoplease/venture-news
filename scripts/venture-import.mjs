@@ -1,18 +1,52 @@
 #!/usr/bin/env node
 /**
- * Import VC Opinion and Funding Story entries into Venture News's Sharc backlog
- * (and optionally publish them immediately to the front page with `--publish`).
+ * Queue curated Venture News stories (Opinions, Funding, Technical, Podcasts)
+ * into the live drip-feed inbox (arc/news/inbox/*.json) so the running server
+ * ingests them atomically without restarts, publishes a balanced morning
+ * starter batch (`--publish-now N`), and drips the rest throughout the day.
+ *
+ * Usage:
+ *   node scripts/venture-import.mjs [--publish-now 4] [--publish] [--offline] file1.json [file2.json ...]
  */
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
-const publishNow = args.includes("--publish");
-const files = args.filter((a) => !a.startsWith("--"));
+let publishAll = false;
+let publishNow = 0;
+let offlineMode = false;
+const files = [];
+
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === "--publish") {
+    publishAll = true;
+  } else if (arg === "--offline") {
+    offlineMode = true;
+  } else if (arg === "--publish-now") {
+    const next = Number.parseInt(args[++i] || "", 10);
+    if (!Number.isFinite(next) || next < 0) {
+      console.error("--publish-now expects a non-negative integer.");
+      process.exit(2);
+    }
+    publishNow = next;
+  } else if (arg.startsWith("--publish-now=")) {
+    const next = Number.parseInt(arg.split("=")[1] || "", 10);
+    if (!Number.isFinite(next) || next < 0) {
+      console.error("--publish-now expects a non-negative integer.");
+      process.exit(2);
+    }
+    publishNow = next;
+  } else if (!arg.startsWith("--")) {
+    files.push(arg);
+  }
+}
 
 if (!files.length) {
-  console.error("Usage: node scripts/venture-import.mjs [--publish] file1.json [file2.json ...]");
+  console.error(
+    "Usage: node scripts/venture-import.mjs [--publish-now N] [--publish] [--offline] file1.json [file2.json ...]",
+  );
   process.exit(2);
 }
 
@@ -21,13 +55,18 @@ const cleanEntries = [];
 
 for (const file of files) {
   const parsed = JSON.parse(readFileSync(file, "utf8"));
-  const list = Array.isArray(parsed) ? parsed : (parsed.stories || []);
+  const list = Array.isArray(parsed) ? parsed : (parsed.articles || parsed.stories || []);
   for (const entry of list) {
+    if (!entry || typeof entry !== "object") continue;
     const title = String(entry.title || "").trim();
     const url = String(entry.url || "").trim();
     const source = String(entry.source || "").trim();
-    const symbols = [...new Set((entry.symbols || []).map((v) => String(v).trim().toUpperCase()).filter(Boolean))];
-    const tags = [...new Set((entry.tags || []).map((v) => String(v).trim().toLowerCase()).filter(Boolean))];
+    const symbols = [
+      ...new Set((Array.isArray(entry.symbols) ? entry.symbols : []).map((v) => String(v).trim().toUpperCase()).filter(Boolean)),
+    ];
+    const tags = [
+      ...new Set((Array.isArray(entry.tags) ? entry.tags : []).map((v) => String(v).trim().toLowerCase()).filter(Boolean)),
+    ];
     if (!title || !url || !/^https?:\/\//i.test(url)) continue;
     const key = url.toLowerCase();
     if (seen.has(key)) continue;
@@ -41,23 +80,81 @@ if (!cleanEntries.length) {
   process.exit(0);
 }
 
+// Round-robin interleave by category so the queued order itself is balanced.
+function entryCategory(e) {
+  if (e.tags.includes("podcast")) return "podcast";
+  if (e.tags.includes("funding")) return "funding";
+  if (e.tags.includes("technical")) return "technical";
+  return "opinion";
+}
+
+const buckets = new Map();
+for (const entry of cleanEntries) {
+  const cat = entryCategory(entry);
+  if (!buckets.has(cat)) buckets.set(cat, []);
+  buckets.get(cat).push(entry);
+}
+const interleaved = [];
+const catOrder = ["funding", "opinion", "technical", "podcast"];
+const keys = [...catOrder.filter((k) => buckets.has(k)), ...[...buckets.keys()].filter((k) => !catOrder.includes(k))];
+let addedInRound = true;
+while (addedInRound) {
+  addedInRound = false;
+  for (const k of keys) {
+    const q = buckets.get(k);
+    if (q && q.length) {
+      interleaved.push(q.shift());
+      addedInRound = true;
+    }
+  }
+}
+
+const effectivePublishNow = publishAll ? interleaved.length : publishNow;
+const root = resolve(import.meta.dirname, "..");
+
+if (!offlineMode) {
+  const inboxDir = resolve(root, "arc/news/inbox");
+  mkdirSync(inboxDir, { recursive: true });
+  const stamp = `${Date.now()}-${process.pid}`;
+  const tmpPath = resolve(inboxDir, `.batch-${stamp}.tmp`);
+  const finalPath = resolve(inboxDir, `batch-${stamp}.json`);
+  const payload = {
+    createdAt: new Date().toISOString(),
+    publishNow: effectivePublishNow,
+    articles: interleaved,
+  };
+  writeFileSync(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  renameSync(tmpPath, finalPath);
+  const byCat = {};
+  for (const e of interleaved) {
+    const c = entryCategory(e);
+    byCat[c] = (byCat[c] || 0) + 1;
+  }
+  const summary = Object.entries(byCat)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(", ");
+  console.log(
+    `Queued ${interleaved.length} stories to live inbox (${summary}); publishNow=${effectivePublishNow}, dripRemaining=${Math.max(0, interleaved.length - effectivePublishNow)}.`,
+  );
+  process.exit(0);
+}
+
+// Offline fallback when server is stopped.
 const arcString = (v) => JSON.stringify(v).replace(/@/g, "@@");
 const arcList = (vals) => (vals.length ? `(list ${vals.map(arcString).join(" ")})` : "nil");
-
 const program = [
   '(load "news.arc")',
-  ...(publishNow ? ["(load-news)"] : ["(ensure-newsdirs)", "(ensure-market-backlog)"]),
+  ...(effectivePublishNow > 0 ? ["(load-news)"] : ["(ensure-newsdirs)", "(ensure-market-backlog)"]),
   '(prn (+ "stored-before=" (len market-backlog*)))',
-  ...cleanEntries.map(
+  ...interleaved.map(
     ({ title, url, source, symbols, tags }) =>
       `(backlog-add ${arcString(title)} ${arcString(url)} ${arcString(source)} ${arcList(symbols)} ${arcList(tags)})`,
   ),
-  ...(publishNow ? [`(backlog-publish-latest ${cleanEntries.length})`] : []),
+  ...(effectivePublishNow > 0 ? [`(backlog-publish-balanced ${effectivePublishNow})`] : []),
   '(prn (+ "stored-after=" (len market-backlog*)))',
   '(prn (+ "pending=" (len:backlog-pending)))',
 ].join("\n");
 
-const root = resolve(import.meta.dirname, "..");
 const result = spawnSync("./sharc", [], {
   cwd: root,
   input: `${program}\n`,
@@ -74,5 +171,5 @@ const before = Number(result.stdout.match(/stored-before=(\d+)/)?.[1]);
 const after = Number(result.stdout.match(/stored-after=(\d+)/)?.[1]);
 const pending = result.stdout.match(/pending=(\d+)/)?.[1] || "unknown";
 console.log(
-  `Imported ${cleanEntries.length} stories (new=${Number.isFinite(after - before) ? after - before : "?"}, pending=${pending}, publishedNow=${publishNow}).`,
+  `Imported ${interleaved.length} offline stories (new=${Number.isFinite(after - before) ? after - before : "?"}, publishNow=${effectivePublishNow}, pending=${pending}).`,
 );

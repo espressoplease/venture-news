@@ -26,21 +26,107 @@
 
   var viewKey = 'venture-news.view.v2';
   var watchKey = 'venture-news.watchlist.v1';
+  var themeStorageKey = 'venture-news.theme.v1';
   var STAGE_META = {
-    'seed': { label: 'Seed', short: 'Seed', color: '#d97706', bg: '#fef3c7', ink: '#92400e', soft: 'rgba(217, 119, 6, 0.13)' },
-    'series-a': { label: 'Series A', short: 'Ser A', color: '#0f766e', bg: '#ccfbf1', ink: '#115e59', soft: 'rgba(15, 118, 110, 0.13)' },
-    'series-b': { label: 'Series B', short: 'Ser B', color: '#3b49b8', bg: '#e0e7ff', ink: '#2d3a9f', soft: 'rgba(59, 73, 184, 0.13)' },
-    'growth': { label: 'Series C+', short: 'Growth', color: '#7c3aed', bg: '#ede9fe', ink: '#5b21b6', soft: 'rgba(124, 58, 237, 0.13)' }
+    'seed': { label: 'Seed', short: 'Seed', mini: 'Seed', color: '#d97706', border: '#e7d6b4', borderDark: '#4d3e20', bg: '#fef3c7', bgDark: 'rgba(251, 191, 36, 0.16)', ink: '#92400e', inkDark: '#fbbf24', soft: 'rgba(217, 119, 6, 0.10)' },
+    'series-a': { label: 'Series A', short: 'Ser A', mini: 'A', color: '#0f766e', border: '#c2dfd9', borderDark: '#1f4946', bg: '#ccfbf1', bgDark: 'rgba(45, 212, 191, 0.16)', ink: '#115e59', inkDark: '#2dd4bf', soft: 'rgba(15, 118, 110, 0.10)' },
+    'series-b': { label: 'Series B', short: 'Ser B', mini: 'B', color: '#3b49b8', border: '#cbd4ef', borderDark: '#303d72', bg: '#e0e7ff', bgDark: 'rgba(147, 164, 255, 0.18)', ink: '#2d3a9f', inkDark: '#93a4ff', soft: 'rgba(59, 73, 184, 0.10)' },
+    'growth': { label: 'Series C+', short: 'C+', mini: 'C+', color: '#7c3aed', border: '#d9ccf3', borderDark: '#483273', bg: '#ede9fe', bgDark: 'rgba(192, 132, 252, 0.18)', ink: '#5b21b6', inkDark: '#c084fc', soft: 'rgba(124, 58, 237, 0.10)' }
+  };
+  var LUCIDE_PATHS = {
+    'cpu': '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+    'bot': '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+    'rocket': '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+    'landmark': '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+    'terminal': '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+    'heart-pulse': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+    'leaf': '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+    'layers': '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    'shield': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+    'package': '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    'briefcase': '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>'
+  };
+  function sectorIconName(sector) {
+    var s = String(sector || '').toLowerCase();
+    if (s.indexOf('robot') >= 0 || s.indexOf('physical') >= 0) return 'bot';
+    if (s.indexOf('infra') >= 0 || s.indexOf('chip') >= 0 || s.indexOf('compute') >= 0) return 'cpu';
+    if (s.indexOf('defense') >= 0 || s.indexOf('space') >= 0 || s.indexOf('aero') >= 0) return 'rocket';
+    if (s.indexOf('fin') >= 0 || s.indexOf('pay') >= 0 || s.indexOf('bank') >= 0 || s.indexOf('insur') >= 0) return 'landmark';
+    if (s.indexOf('dev') >= 0 || s.indexOf('code') >= 0 || s.indexOf('tool') >= 0) return 'terminal';
+    if (s.indexOf('bio') >= 0 || s.indexOf('health') >= 0 || s.indexOf('med') >= 0) return 'heart-pulse';
+    if (s.indexOf('climate') >= 0 || s.indexOf('energy') >= 0 || s.indexOf('clean') >= 0) return 'leaf';
+    if (s.indexOf('cyber') >= 0 || s.indexOf('secur') >= 0) return 'shield';
+    if (s.indexOf('consumer') >= 0 || s.indexOf('media') >= 0 || s.indexOf('social') >= 0) return 'sparkles';
+    if (s.indexOf('commerce') >= 0 || s.indexOf('logist') >= 0 || s.indexOf('supply') >= 0) return 'package';
+    if (s.indexOf('saas') >= 0 || s.indexOf('enterprise') >= 0 || s.indexOf('cloud') >= 0) return 'layers';
+    return 'briefcase';
+  }
+  function shortSectorLabel(sector) {
+    var map = {
+      'Robotics & Physical AI': 'Robotics',
+      'AI Infrastructure': 'AI Infra',
+      'Defense & Space': 'Defense',
+      'Developer Tools': 'DevTools',
+      'Bio & Health': 'Bio',
+      'Climate & Industry': 'Climate',
+      'Enterprise SaaS': 'SaaS',
+      'Cybersecurity': 'Security',
+      'Consumer AI': 'Consumer',
+      'Commerce & Logistics': 'Commerce'
+    };
+    return map[sector] || sector || 'Startup';
+  }
+  function sectorIconSvg(sector, size) {
+    var sz = size || 13;
+    var key = sectorIconName(sector);
+    var paths = LUCIDE_PATHS[key] || LUCIDE_PATHS.briefcase;
+    return '<svg class="vn-sec-ico" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
+  function stageBadgeHtml(stageGroup, labelText, extraClass) {
+    var sm = stageMeta(stageGroup);
+    return '<span class="vn-stage-tag' + (extraClass ? ' ' + extraClass : '') + '" style="--st-bg:' + sm.bg + ';--st-bg-dark:' + sm.bgDark + ';--st-ink:' + sm.ink + ';--st-ink-dark:' + sm.inkDark + '">' + esc(labelText) + '</span>';
+  }
+  var SECTOR_THEMES = {
+    'cpu':         { color: '#3b49b8', border: '#cbd4ef', borderDark: '#303d72', bg: '#e0e7ff', bgDark: 'rgba(147, 164, 255, 0.18)', ink: '#2d3a9f', inkDark: '#a5b4fc', soft: 'rgba(59, 73, 184, 0.10)' },
+    'bot':         { color: '#d97706', border: '#e7d6b4', borderDark: '#4d3e20', bg: '#fef3c7', bgDark: 'rgba(251, 191, 36, 0.16)', ink: '#92400e', inkDark: '#fbbf24', soft: 'rgba(217, 119, 6, 0.10)' },
+    'heart-pulse': { color: '#0f766e', border: '#c2dfd9', borderDark: '#1f4946', bg: '#ccfbf1', bgDark: 'rgba(45, 212, 191, 0.16)', ink: '#115e59', inkDark: '#2dd4bf', soft: 'rgba(15, 118, 110, 0.10)' },
+    'leaf':        { color: '#15803d', border: '#bfe6cd', borderDark: '#1e4a30', bg: '#dcfce7', bgDark: 'rgba(74, 222, 128, 0.16)', ink: '#166534', inkDark: '#4ade80', soft: 'rgba(21, 128, 61, 0.10)' },
+    'landmark':    { color: '#be185d', border: '#ecc9d9', borderDark: '#5b2640', bg: '#fce7f3', bgDark: 'rgba(244, 114, 182, 0.17)', ink: '#9d174d', inkDark: '#f472b6', soft: 'rgba(190, 24, 93, 0.10)' },
+    'shield':      { color: '#0369a1', border: '#c3dced', borderDark: '#1e425e', bg: '#e0f2fe', bgDark: 'rgba(56, 189, 248, 0.17)', ink: '#075985', inkDark: '#38bdf8', soft: 'rgba(3, 105, 161, 0.10)' },
+    'sparkles':    { color: '#7c3aed', border: '#d9ccf3', borderDark: '#483273', bg: '#ede9fe', bgDark: 'rgba(192, 132, 252, 0.18)', ink: '#5b21b6', inkDark: '#c084fc', soft: 'rgba(124, 58, 237, 0.10)' },
+    'terminal':    { color: '#0e7490', border: '#bce5ec', borderDark: '#1c4754', bg: '#cffafe', bgDark: 'rgba(34, 211, 238, 0.16)', ink: '#155e75', inkDark: '#22d3ee', soft: 'rgba(14, 116, 144, 0.10)' },
+    'rocket':      { color: '#b91c1c', border: '#efc9c9', borderDark: '#572828', bg: '#fee2e2', bgDark: 'rgba(248, 113, 113, 0.17)', ink: '#991b1b', inkDark: '#f87171', soft: 'rgba(185, 28, 28, 0.10)' },
+    'layers':      { color: '#475569', border: '#cbd5e1', borderDark: '#334155', bg: '#e2e8f0', bgDark: 'rgba(148, 163, 184, 0.18)', ink: '#334155', inkDark: '#cbd5e1', soft: 'rgba(71, 85, 105, 0.10)' },
+    'package':     { color: '#c2410c', border: '#f0d2b6', borderDark: '#57331a', bg: '#ffedd5', bgDark: 'rgba(251, 146, 60, 0.17)', ink: '#9a3412', inkDark: '#fb923c', soft: 'rgba(194, 65, 12, 0.10)' }
   };
   var SECTOR_PALETTE = [
-    { color: '#3b49b8', bg: '#e0e7ff', ink: '#273287', soft: 'rgba(59, 73, 184, 0.13)' },
-    { color: '#0f766e', bg: '#ccfbf1', ink: '#115e59', soft: 'rgba(15, 118, 110, 0.13)' },
-    { color: '#d97706', bg: '#fef3c7', ink: '#92400e', soft: 'rgba(217, 119, 6, 0.13)' },
-    { color: '#7c3aed', bg: '#ede9fe', ink: '#5b21b6', soft: 'rgba(124, 58, 237, 0.13)' },
-    { color: '#be185d', bg: '#fce7f3', ink: '#9d174d', soft: 'rgba(190, 24, 93, 0.12)' },
-    { color: '#0369a1', bg: '#e0f2fe', ink: '#075985', soft: 'rgba(3, 105, 161, 0.12)' },
-    { color: '#4d7c0f', bg: '#ecfccb', ink: '#3f6212', soft: 'rgba(77, 124, 15, 0.12)' }
+    SECTOR_THEMES.cpu,
+    SECTOR_THEMES['heart-pulse'],
+    SECTOR_THEMES.bot,
+    SECTOR_THEMES.sparkles,
+    SECTOR_THEMES.landmark,
+    SECTOR_THEMES.shield,
+    SECTOR_THEMES.leaf
   ];
+  function sectorStyleAttr(sector) {
+    var th = sectorTheme(sector);
+    return '--sec-bg:' + th.bg + ';--sec-bg-dark:' + (th.bgDark || 'rgba(147, 164, 255, 0.18)') + ';--sec-ink:' + th.ink + ';--sec-ink-dark:' + (th.inkDark || '#93a4ff');
+  }
+  function sectorBadgeHtml(sector, labelText, extraClass, iconSize) {
+    var full = sector || 'Startup';
+    var txt = labelText || full;
+    return '<span class="vn-sector-tag' + (extraClass ? ' ' + extraClass : '') + '" style="' + sectorStyleAttr(full) + '" title="' + esc(full) + '">' +
+      sectorIconSvg(full, iconSize || 12) +
+      '<span class="vn-sector-tag-txt">' + esc(txt) + '</span>' +
+    '</span>';
+  }
+  function sectorIconBadgeHtml(sector, iconSize, extraClass) {
+    var full = sector || 'Startup';
+    return '<span class="vn-sector-tag is-icon' + (extraClass ? ' ' + extraClass : '') + '" style="' + sectorStyleAttr(full) + '" title="' + esc(full) + '">' +
+      sectorIconSvg(full, iconSize || 12) +
+    '</span>';
+  }
 
   function el(id) { return document.getElementById(id); }
   function text(id, value) { var n = el(id); if (n) n.textContent = value; }
@@ -122,6 +208,21 @@
     var m = parseInt(parts[1], 10) - 1, d = parseInt(parts[2], 10);
     return (months[m] || parts[1]) + ' ' + d;
   }
+  function formatRelativeAge(epochOrIso) {
+    if (!epochOrIso) return '';
+    var ts = typeof epochOrIso === 'number'
+      ? epochOrIso
+      : (/^\d+$/.test(String(epochOrIso)) ? Number(epochOrIso) : Math.floor(Date.parse(String(epochOrIso)) / 1000));
+    if (!isFinite(ts) || ts <= 0) return '';
+    var diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+    if (diff < 3600) return Math.max(1, Math.floor(diff / 60)) + 'm';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h';
+    var days = Math.floor(diff / 86400);
+    if (days < 14) return days + 'd';
+    if (days < 60) return Math.floor(days / 7) + 'w';
+    if (days < 365) return Math.floor(days / 30) + 'mo';
+    return Math.floor(days / 365) + 'y';
+  }
   function formatAmount(usd, fallback) {
     if (fallback && fallback !== 'Undisclosed') return fallback;
     if (!usd || !isFinite(usd) || usd <= 0) return 'Undisclosed';
@@ -140,6 +241,32 @@
     return '<span class="' + cls + '" aria-hidden="true"><span class="vn-logo-fallback">' + letter + '</span>' + img + '</span>';
   }
 
+  function isDarkTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark';
+  }
+  function updateThemeToggle(btn) {
+    if (!btn) btn = el('theme-toggle');
+    if (!btn) return;
+    var dark = isDarkTheme();
+    btn.textContent = dark ? '☀ Light' : '☾ Night';
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    btn.title = dark ? 'Switch to light mode' : 'Switch to night mode';
+  }
+  function setTheme(dark) {
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem(themeStorageKey, dark ? 'dark' : 'light'); } catch (_) {}
+    updateThemeToggle();
+  }
+
+  var NAV_ICONS = {
+    home: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    new: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    threads: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></svg>',
+    chat: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
+    submit: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>'
+  };
+  var NAV_LABELS = { home: 'Home', new: 'New', threads: 'Threads', chat: 'Chat', submit: 'Submit' };
   function setupTopBar() {
     var headerRow = document.querySelector('#hnmain .hn-header-row');
     if (!headerRow || document.querySelector('.trader-topbar')) return;
@@ -152,31 +279,89 @@
     var brandSpan = headerRow.querySelector('.hn-brand-cell .pagetop');
     var accountSpan = headerRow.querySelector('.hn-account-cell .pagetop');
     if (logoLink) left.appendChild(logoLink);
+    var path = (window.location && window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    var rawLinks = [];
     if (brandSpan) {
       var hnName = brandSpan.querySelector('.hnname');
       if (hnName) left.appendChild(hnName);
-      while (brandSpan.firstChild) navWrap.appendChild(brandSpan.firstChild);
+      var anchors = brandSpan.querySelectorAll('a');
+      for (var i = 0; i < anchors.length; i++) rawLinks.push(anchors[i]);
     } else {
       var fb = document.createElement('b'); fb.className = 'hnname';
       var fa = document.createElement('a'); fa.href = '/'; fa.textContent = 'Venture News';
       fb.appendChild(fa); left.appendChild(fb);
-      var hl = document.createElement('a'); hl.href = '/'; hl.textContent = 'home';
-      navWrap.appendChild(hl);
-      var miniLabel = headerRow.querySelector('td:nth-child(2) .pagetop');
-      if (miniLabel && miniLabel.textContent.trim()) {
-        navWrap.appendChild(document.createTextNode(' | '));
-        while (miniLabel.firstChild) navWrap.appendChild(miniLabel.firstChild);
-      }
+      [['Home', '/'], ['New', 'newest'], ['Chat', 'chat'], ['Submit', 'submit']].forEach(function (pair) {
+        var a = document.createElement('a'); a.href = pair[1]; a.textContent = pair[0];
+        rawLinks.push(a);
+      });
     }
+    rawLinks.forEach(function (a) {
+      var key = (a.textContent || '').trim().toLowerCase();
+      var href = a.getAttribute('href') || '';
+      var isTopSel = !!(a.parentNode && a.parentNode.classList && a.parentNode.classList.contains('topsel'));
+      var isActive = isTopSel
+        || (key === 'home' && (path === '/' || path === '/news'))
+        || (key === 'new' && path === '/newest')
+        || (key === 'chat' && path === '/chat')
+        || (key === 'submit' && (path === '/submit' || path === '/submitlink'))
+        || (key === 'threads' && path === '/threads');
+      var link = document.createElement('a');
+      link.href = href;
+      link.className = 'topbar-nav-link' + (isActive ? ' is-active' : '') + (key === 'submit' ? ' is-submit' : '');
+      if (isActive) link.setAttribute('aria-current', 'page');
+      var labelText = NAV_LABELS[key] || a.textContent.trim();
+      var icon = NAV_ICONS[key] || '';
+      link.innerHTML = icon + '<span>' + labelText.replace(/</g, '&lt;') + '</span>';
+      navWrap.appendChild(link);
+    });
+    left.appendChild(navWrap);
     inner.appendChild(left);
-    inner.appendChild(navWrap);
+    var right = document.createElement('div'); right.className = 'trader-topbar-right';
+    var themeBtn = document.createElement('button');
+    themeBtn.id = 'theme-toggle';
+    themeBtn.type = 'button';
+    themeBtn.className = 'theme-toggle-btn';
+    updateThemeToggle(themeBtn);
+    themeBtn.addEventListener('click', function () { setTheme(!isDarkTheme()); });
+    right.appendChild(themeBtn);
     if (accountSpan) {
-      var sep = document.createElement('span'); sep.className = 'trader-topbar-sep'; sep.textContent = '|'; sep.setAttribute('aria-hidden', 'true');
-      var acctWrap = document.createElement('span'); acctWrap.className = 'trader-topbar-account';
-      while (accountSpan.firstChild) acctWrap.appendChild(accountSpan.firstChild);
-      inner.appendChild(sep);
-      inner.appendChild(acctWrap);
+      var acctWrap = document.createElement('div'); acctWrap.className = 'trader-topbar-account';
+      var meLink = accountSpan.querySelector('#me');
+      var karmaEl = accountSpan.querySelector('#karma');
+      var logoutLink = accountSpan.querySelector('#logout');
+      var loginLink = accountSpan.querySelector('#login') || accountSpan.querySelector('a[href^="login"]');
+      if (meLink) {
+        var userPill = document.createElement('a');
+        userPill.href = meLink.getAttribute('href') || '#';
+        userPill.id = 'me';
+        userPill.className = 'topbar-user-pill';
+        var initial = (meLink.textContent || 'U').trim().charAt(0).toUpperCase();
+        var karmaTxt = karmaEl ? karmaEl.textContent.trim() : '';
+        userPill.innerHTML = '<span class="topbar-user-avatar">' + initial + '</span><span class="topbar-user-name">'
+          + (meLink.textContent || '').trim().replace(/</g, '&lt;') + '</span>'
+          + (karmaTxt ? '<span id="karma" class="topbar-user-karma">' + karmaTxt.replace(/</g, '&lt;') + '</span>' : '');
+        acctWrap.appendChild(userPill);
+        if (logoutLink) {
+          var out = document.createElement('a');
+          out.href = logoutLink.getAttribute('href') || 'logout';
+          out.id = 'logout';
+          out.className = 'topbar-auth-btn is-logout';
+          out.textContent = 'Sign out';
+          acctWrap.appendChild(out);
+        }
+      } else if (loginLink) {
+        var sin = document.createElement('a');
+        sin.href = loginLink.getAttribute('href') || 'login';
+        sin.id = 'login';
+        sin.className = 'topbar-auth-btn is-login' + (path === '/login' ? ' is-active' : '');
+        sin.textContent = 'Sign in';
+        acctWrap.appendChild(sin);
+      } else {
+        while (accountSpan.firstChild) acctWrap.appendChild(accountSpan.firstChild);
+      }
+      right.appendChild(acctWrap);
     }
+    inner.appendChild(right);
     bar.appendChild(inner);
     document.body.insertBefore(bar, document.body.firstChild);
     document.body.classList.add('has-trader-topbar');
@@ -266,7 +451,20 @@
     return null;
   }
 
-  /* Enrich funding rows on the main "All" feed with company favicons, stage pills, Website ↗ & On radar → */
+  function compactStageText(stage) {
+    if (!stage) return '';
+    return String(stage)
+      .replace(/^Series\s+/i, 'Ser ')
+      .replace(/^Growth\s+Equity$/i, 'Growth');
+  }
+  function feedFaviconHtml(url, name) {
+    var letter = esc((name || 'V').trim().charAt(0).toUpperCase());
+    var img = url ? '<img src="' + esc(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
+    return '<span class="feed-fav" aria-hidden="true"><span class="feed-fav-fb">' + letter + '</span>' + img + '</span>';
+  }
+  var LUCIDE_TRIANGLE_SVG = '<svg class="feed-stub-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>';
+
+  /* Enrich funding rows on the main "All" feed with company favicons, stage pills, sector, Website ↗ & On radar → */
   function enhanceAllFeedRows() {
     var rounds = state.allRoundsCache || [];
     if (!rounds.length) return;
@@ -279,10 +477,30 @@
       if (!round) return;
       tr.dataset.vnEnhanced = '1';
       var sm = stageMeta(round.stageGroup);
-      pill.textContent = round.amountDisplay + ' · ' + round.stage;
-      pill.style.background = sm.bg;
-      pill.style.color = sm.ink;
-      pill.style.borderColor = sm.color;
+      var fullLabel = round.amountDisplay + ' · ' + round.stage;
+      var compactLabel = fullLabel.length > 13 ? (round.amountDisplay + ' · ' + compactStageText(round.stage)) : fullLabel;
+      pill.textContent = compactLabel;
+      pill.title = fullLabel + ' — click to filter by stage';
+      pill.classList.add('is-stage-colored', 'is-clickable');
+      pill.dataset.ufStage = round.stageGroup;
+      delete pill.dataset.ufBoard;
+      pill.style.setProperty('--st-bg', sm.bg);
+      pill.style.setProperty('--st-bg-dark', sm.bgDark);
+      pill.style.setProperty('--st-ink', sm.ink);
+      pill.style.setProperty('--st-ink-dark', sm.inkDark);
+
+      // Update separated meta-col sector sub-label as a clickable sector filter
+      var metaSub = tr.querySelector('.feed-meta-sub');
+      if (metaSub && round.company.sector) {
+        var secBtn = document.createElement('button');
+        secBtn.type = 'button';
+        secBtn.className = 'feed-meta-sub is-clickable';
+        secBtn.dataset.ufSector = round.company.sector;
+        secBtn.textContent = shortSectorLabel(round.company.sector);
+        secBtn.title = 'Filter by ' + round.company.sector;
+        metaSub.replaceWith(secBtn);
+      }
+
       // Swap favicon to the company's own favicon if available
       var favImg = tr.querySelector('.vn-row-fav img');
       var favFb = tr.querySelector('.vn-row-fav .vn-logo-fallback');
@@ -291,21 +509,29 @@
         favImg.src = round.company.faviconUrl;
       }
       if (favFb && round.company.name) favFb.textContent = round.company.name.charAt(0).toUpperCase();
-      // Add Website ↗ + On radar → links into the subline directly below
-      var subTr = tr.nextElementSibling;
-      var subline = subTr && subTr.querySelector('.subline');
+
+      // Add Website ↗ + On radar → into footer, suppressing duplicate bare domain
+      var subline = tr.querySelector('.feed-foot') || (tr.nextElementSibling && tr.nextElementSibling.querySelector('.subline'));
       if (subline && !subline.querySelector('.vn-inline-actions')) {
+        var domEl = subline.querySelector('.feed-foot-domain');
+        var domDot = subline.querySelector('.feed-foot-domain-dot');
+        var rowDom = domEl ? (domEl.dataset.domain || domEl.textContent || '').trim().toLowerCase() : '';
+        var coDom = (round.company.domain || hostname(round.company.website) || '').trim().toLowerCase();
+        if (round.company.website && rowDom && coDom && rowDom === coDom) {
+          if (domEl) domEl.style.display = 'none';
+          if (domDot) domDot.style.display = 'none';
+        }
         var wrap = document.createElement('span');
         wrap.className = 'vn-inline-actions';
         var html = '';
         if (round.company.website) {
-          html += ' | <a class="vn-sub-link" href="' + esc(round.company.website) + '" target="_blank" rel="noopener noreferrer">Visit ' + esc(round.company.domain || 'site') + ' ↗</a>';
+          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(round.company.website) + '" target="_blank" rel="noopener noreferrer">Visit ' + esc(round.company.domain || 'site') + ' ↗</a>';
         }
         var press = round.newsLinks && round.newsLinks[0];
         if (press && press.url && press.url !== link.getAttribute('href')) {
-          html += ' | <a class="vn-sub-link" href="' + esc(press.url) + '" target="_blank" rel="noopener noreferrer">' + esc(press.source || 'Funding info') + ' ↗</a>';
+          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(press.url) + '" target="_blank" rel="noopener noreferrer">' + esc(press.source || 'Funding info') + ' ↗</a>';
         }
-        html += ' | <button type="button" class="vn-sub-radar-btn">On radar →</button>';
+        html += '<span class="feed-dot"> · </span><button type="button" class="vn-sub-radar-btn">On radar →</button>';
         wrap.innerHTML = html;
         var radarBtn = wrap.querySelector('.vn-sub-radar-btn');
         if (radarBtn) radarBtn.addEventListener('click', function () { focusRoundInRadar(round); });
@@ -341,47 +567,126 @@
     }
   }
 
-  function upvoteControlHtml(storyId) {
-    if (!storyId) {
-      return '<span class="vn-u-vote-spacer" aria-hidden="true"></span>';
-    }
-    var voted = false;
+  var VN_URL_VOTE_KEY = 'venture-news.url-votes.v1';
+  var VN_ID_VOTE_KEY = 'venture-news.anon-votes.v1';
+  function readVnVotes(key) {
     try {
-      var map = JSON.parse(localStorage.getItem('venture-news.anon-votes.v1') || '{}');
-      voted = !!map[String(storyId)];
-    } catch (_) {}
-    return '<a class="vote-btn vn-u-vote' + (voted ? ' is-voted' : '') + '" data-vn-vote-id="' + esc(storyId) + '" href="/vote?id=' + encodeURIComponent(storyId) + '&how=up" title="' + (voted ? 'Remove upvote' : 'Upvote') + '" aria-label="Upvote"><div class="votearrow"></div></a>';
+      var raw = JSON.parse(localStorage.getItem(key) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (_) { return {}; }
+  }
+  function writeVnVotes(key, map) {
+    try { localStorage.setItem(key, JSON.stringify(map)); } catch (_) {}
+  }
+  function formatCommentsLabel(n) {
+    n = Number(n) || 0;
+    if (n <= 0) return 'comments';
+    return n === 1 ? '1 comment' : (n + ' comments');
+  }
+  function upvoteControlHtml(opts) {
+    opts = opts || {};
+    var storyId = opts.id || null;
+    var url = opts.url || '';
+    var urlKey = url.toLowerCase();
+    var idMap = readVnVotes(VN_ID_VOTE_KEY);
+    var urlMap = readVnVotes(VN_URL_VOTE_KEY);
+    if (!storyId && urlMap[urlKey] && urlMap[urlKey].id) storyId = urlMap[urlKey].id;
+    var voted = opts.voted === true || (storyId && !!idMap[String(storyId)]) || !!(urlMap[urlKey] && urlMap[urlKey].voted);
+    var score = (typeof opts.score === 'number' && isFinite(opts.score)) ? opts.score : 1;
+    if (urlMap[urlKey] && typeof urlMap[urlKey].score === 'number' && urlMap[urlKey].score > score) {
+      score = urlMap[urlKey].score;
+    }
+    var href = storyId ? ('/vote?id=' + encodeURIComponent(storyId) + '&how=' + (voted ? 'un' : 'up')) : '#vote';
+    return '<a class="vote-btn feed-stub' + (voted ? ' is-voted' : '') + '"' +
+      ' data-vn-vote-id="' + esc(storyId || '') + '"' +
+      ' data-vn-vote-url="' + esc(url) + '"' +
+      ' data-vn-vote-title="' + esc(opts.title || '') + '"' +
+      ' data-vn-vote-source="' + esc(opts.source || '') + '"' +
+      ' data-vn-vote-tags="' + esc((opts.tags || []).join(',')) + '"' +
+      ' href="' + href + '" title="' + (voted ? 'Remove upvote' : 'Upvote') + '" aria-label="' + (voted ? 'Remove upvote' : 'Upvote') + '">' +
+      LUCIDE_TRIANGLE_SVG + '<span class="score feed-vote-count">' + score + '</span></a>';
   }
 
   function wireUnifiedVotes(container) {
-    container.querySelectorAll('[data-vn-vote-id]').forEach(function (a) {
+    container.querySelectorAll('.feed-stub[data-vn-vote-url]').forEach(function (a) {
       a.addEventListener('click', function (ev) {
         ev.preventDefault();
-        var id = a.dataset.vnVoteId;
+        var id = a.dataset.vnVoteId || '';
+        var url = a.dataset.vnVoteUrl || '';
+        var urlKey = url.toLowerCase();
         var isVoted = a.classList.contains('is-voted');
         var how = isVoted ? 'un' : 'up';
-        fetch('/vote?id=' + encodeURIComponent(id) + '&how=' + how, { credentials: 'same-origin' })
-          .then(function () {
-            a.classList.toggle('is-voted', !isVoted);
-            try {
-              var map = JSON.parse(localStorage.getItem('venture-news.anon-votes.v1') || '{}');
-              if (!isVoted) map[String(id)] = 1;
-              else delete map[String(id)];
-              localStorage.setItem('venture-news.anon-votes.v1', JSON.stringify(map));
-            } catch (_) {}
+        var cnt = a.querySelector('.feed-vote-count');
+        var curScore = cnt ? parseInt(cnt.textContent, 10) : 1;
+        if (isNaN(curScore)) curScore = 1;
+        var nextScore = Math.max(0, curScore + (how === 'up' ? 1 : -1));
+        a.classList.toggle('is-voted', how === 'up');
+        a.title = how === 'up' ? 'Remove upvote' : 'Upvote';
+        if (cnt) cnt.textContent = String(nextScore);
+
+        var reqUrl = id
+          ? ('/vote?id=' + encodeURIComponent(id) + '&how=' + how + '&js=t')
+          : ('/vote-url?url=' + encodeURIComponent(url) +
+             '&title=' + encodeURIComponent(a.dataset.vnVoteTitle || '') +
+             '&source=' + encodeURIComponent(a.dataset.vnVoteSource || '') +
+             '&tags=' + encodeURIComponent(a.dataset.vnVoteTags || '') +
+             '&how=' + how);
+
+        fetch(reqUrl, { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
+          .then(function (data) {
+            if (data && data.ok) {
+              if (data.id) {
+                id = String(data.id);
+                a.dataset.vnVoteId = id;
+                var card = a.closest('.feed-card');
+                var foot = card && card.querySelector('.feed-foot');
+                if (foot && !foot.querySelector('.feed-foot-link')) {
+                  var dot = document.createElement('span'); dot.className = 'feed-dot'; dot.textContent = ' · ';
+                  var cLink = document.createElement('a'); cLink.className = 'feed-foot-link'; cLink.href = '/item?id=' + encodeURIComponent(id); cLink.textContent = 'comments';
+                  var insertBefore = foot.querySelector('.vn-sub-link, .vn-sub-radar-btn');
+                  if (insertBefore && insertBefore.previousSibling && insertBefore.previousSibling.classList && insertBefore.previousSibling.classList.contains('feed-dot')) {
+                    foot.insertBefore(dot, insertBefore.previousSibling);
+                    foot.insertBefore(cLink, insertBefore.previousSibling);
+                  } else {
+                    foot.appendChild(dot);
+                    foot.appendChild(cLink);
+                  }
+                }
+              }
+              if (cnt && typeof data.score === 'number') {
+                cnt.textContent = String(data.score);
+                nextScore = data.score;
+              }
+              var uMap = readVnVotes(VN_URL_VOTE_KEY);
+              if (how === 'up') uMap[urlKey] = { voted: true, id: id || null, score: nextScore, at: Date.now() };
+              else delete uMap[urlKey];
+              writeVnVotes(VN_URL_VOTE_KEY, uMap);
+              if (id) {
+                var iMap = readVnVotes(VN_ID_VOTE_KEY);
+                if (how === 'up') iMap[id] = { voted: true, score: nextScore, at: Date.now() };
+                else delete iMap[id];
+                writeVnVotes(VN_ID_VOTE_KEY, iMap);
+              }
+            }
           }).catch(function () {});
       });
     });
   }
 
-  function fetchOpinionsCache() {
-    if (state.opinionsCache) return Promise.resolve(state.opinionsCache);
-    return fetch('/articles.json?only=opinion&limit=200', { credentials: 'same-origin' })
+  var boardCaches = {};
+  function fetchBoardCache(only) {
+    if (boardCaches[only]) return Promise.resolve(boardCaches[only]);
+    return fetch('/articles.json?only=' + encodeURIComponent(only) + '&limit=250', { credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
-        state.opinionsCache = data.articles || [];
-        return state.opinionsCache;
+        boardCaches[only] = Array.isArray(data.articles) ? data.articles : [];
+        if (only === 'opinion') state.opinionsCache = boardCaches[only];
+        return boardCaches[only];
       });
+  }
+  function fetchOpinionsCache() {
+    return fetchBoardCache('opinion');
   }
 
   function watchedRoundsList() {
@@ -470,6 +775,8 @@
      Poppable Bubble Explorer (Level 0: Stage/Sector -> Level 1: Companies)
      ======================================================================== */
   function sectorTheme(sector, index) {
+    var iconKey = sectorIconName(sector);
+    if (SECTOR_THEMES[iconKey]) return SECTOR_THEMES[iconKey];
     var h = 0, s = String(sector || '');
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return SECTOR_PALETTE[(typeof index === 'number' ? index : h) % SECTOR_PALETTE.length];
@@ -486,74 +793,73 @@
     });
   }
 
-  function packCircles(nodes, W, H, options) {
-    options = options || {};
-    var padL = options.padL != null ? options.padL : (options.padX || 12);
-    var padR = options.padR != null ? options.padR : (options.padX || 12);
-    var padTop = options.padTop || 14, padBot = options.padBot || 24;
-    var usableW = Math.max(150, W - padL - padR);
-    var usableH = Math.max(140, H - padTop - padBot);
-    var cx = padL + usableW / 2;
-    var cy = padTop + usableH / 2;
+  function layoutTreemap(items, x, y, w, h, gap) {
+    gap = gap == null ? 8 : gap;
+    var list = (items || []).slice().sort(function (a, b) { return b.weight - a.weight; });
+    var rects = [];
+    if (!list.length || w <= 0 || h <= 0) return rects;
 
-    // Auto-scale radii if total area exceeds ~46% of available area so circles never crowd
-    var rawArea = nodes.reduce(function (s, n) { return s + Math.PI * n.r * n.r; }, 0);
-    var maxArea = usableW * usableH * (options.fillRatio || 0.46);
-    if (rawArea > maxArea && rawArea > 0) {
-      var scale = Math.sqrt(maxArea / rawArea);
-      nodes.forEach(function (n) { n.r = Math.max(options.minR || 20, n.r * scale); });
+    function worstAspect(row, side) {
+      var sum = row.reduce(function (s, it) { return s + it.area; }, 0);
+      if (sum <= 0 || side <= 0) return Infinity;
+      var s2 = sum * sum;
+      var side2 = side * side;
+      var maxA = row[0].area;
+      var minA = row[row.length - 1].area;
+      return Math.max((side2 * maxA) / s2, s2 / (side2 * minA));
     }
 
-    // Initial placement
-    nodes.forEach(function (n, i) {
-      if (options.moneyX) {
-        n.x = n.tx;
-        var rowJitter = ((i % 3) - 1) * 32;
-        n.y = cy + rowJitter;
-      } else {
-        var angle = i * 2.3999632; // golden angle
-        var rad = 28 + Math.sqrt(i + 0.5) * 34;
-        n.x = cx + Math.cos(angle) * rad * 1.3;
-        n.y = cy + Math.sin(angle) * rad * 0.85;
-      }
+    var totalW = list.reduce(function (s, it) { return s + Math.max(0.001, it.weight); }, 0);
+    var totalArea = w * h;
+    var remaining = list.map(function (it) {
+      return { item: it, area: (Math.max(0.001, it.weight) / totalW) * totalArea };
     });
 
-    var gap = options.gap || 7;
-    var totalIters = 95;
-    for (var iter = 0; iter < totalIters; iter++) {
-      // Gravity tapers smoothly to 0 in the final 35 iterations so collision separation wins cleanly
-      var grav = iter < 60 ? (1 - iter / 60) : 0;
-      for (var i = 0; i < nodes.length; i++) {
-        if (grav > 0) {
-          if (options.moneyX) {
-            nodes[i].x += (nodes[i].tx - nodes[i].x) * (0.14 * grav);
-            nodes[i].y += (cy - nodes[i].y) * (0.06 * grav);
-          } else {
-            nodes[i].x += (cx - nodes[i].x) * (0.06 * grav);
-            nodes[i].y += (cy - nodes[i].y) * (0.07 * grav);
-          }
+    var rx = x, ry = y, rw = w, rh = h;
+    while (remaining.length > 0) {
+      var vertical = rw >= rh;
+      var side = vertical ? rh : rw;
+      var row = [remaining.shift()];
+      while (remaining.length > 0) {
+        var cand = row.concat([remaining[0]]);
+        if (worstAspect(cand, side) <= worstAspect(row, side)) {
+          row = cand;
+          remaining.shift();
+        } else {
+          break;
         }
-        for (var j = i + 1; j < nodes.length; j++) {
-          var a = nodes[i], b = nodes[j];
-          var dx = b.x - a.x, dy = b.y - a.y;
-          var dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
-          var minDist = a.r + b.r + gap;
-          if (dist < minDist) {
-            var push = (minDist - dist) * 0.54;
-            var ux = dx / dist, uy = dy / dist;
-            if (Math.abs(dx) < 0.2 && Math.abs(dy) < 0.2) {
-              ux = ((i + j) % 2 === 0 ? 1 : -1) * 0.85;
-              uy = (i % 2 === 0 ? -1 : 1) * 0.52;
-            }
-            a.x -= ux * push; a.y -= uy * push;
-            b.x += ux * push; b.y += uy * push;
-          }
-        }
-        nodes[i].x = Math.max(padL + nodes[i].r, Math.min(W - padR - nodes[i].r, nodes[i].x));
-        nodes[i].y = Math.max(padTop + nodes[i].r, Math.min(H - padBot - nodes[i].r, nodes[i].y));
+      }
+      var rowArea = row.reduce(function (s, it) { return s + it.area; }, 0);
+      var thick = side > 0 ? rowArea / side : 0;
+      var offset = 0;
+      row.forEach(function (entry) {
+        var len = thick > 0 ? entry.area / thick : 0;
+        var bx = vertical ? rx : rx + offset;
+        var by = vertical ? ry + offset : ry;
+        var bw = vertical ? thick : len;
+        var bh = vertical ? len : thick;
+        var tx = bx + gap / 2;
+        var ty = by + gap / 2;
+        var tw = Math.max(24, Math.min(bw - gap, (x + w) - tx - 2));
+        var th = Math.max(24, Math.min(bh - gap, (y + h) - ty - 2));
+        rects.push({
+          item: entry.item,
+          x: tx,
+          y: ty,
+          w: tw,
+          h: th
+        });
+        offset += len;
+      });
+      if (vertical) {
+        rx += thick;
+        rw = Math.max(0, rw - thick);
+      } else {
+        ry += thick;
+        rh = Math.max(0, rh - thick);
       }
     }
-    return nodes;
+    return rects;
   }
 
   function updateBubbleBreadcrumbs(rounds) {
@@ -562,12 +868,12 @@
     var hint = el('venture-bubble-hint');
     var allRounds = state.groupBy === 'watchlist' ? watchedRoundsList() : ((state.payload && state.payload.rounds) || []);
     var allTotal = allRounds.reduce(function (s, r) { return s + (r.amountUsd || 0); }, 0);
-    var rootLabel = state.groupBy === 'watchlist' ? '★ Watchlist' : state.groupBy === 'sector' ? 'All Sectors' : state.groupBy === 'all' ? 'All Bubbles' : 'All Stages';
+    var rootLabel = state.groupBy === 'watchlist' ? '★ Watchlist' : state.groupBy === 'sector' ? 'All Sectors' : state.groupBy === 'all' ? 'All Deals' : 'All Stages';
 
     if (crumbs) {
       if (state.focusedRound) {
         var r = state.focusedRound;
-        var hasMid = !!(state.activeGroup && !state.query && state.groupBy !== 'all');
+        var hasMid = !!(state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist');
         crumbs.innerHTML =
           '<button type="button" class="vn-crumb-root" id="vn-crumb-root">' + esc(rootLabel) + '</button>' +
           (hasMid
@@ -579,7 +885,7 @@
         if (rb) rb.addEventListener('click', popOutToOverview);
         var gb = el('vn-crumb-group');
         if (gb) gb.addEventListener('click', popBackOneLevel);
-      } else if (state.activeGroup && !state.query && state.groupBy !== 'all') {
+      } else if (state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist') {
         var grpTotal = rounds.reduce(function (s, r) { return s + (r.amountUsd || 0); }, 0);
         crumbs.innerHTML =
           '<button type="button" class="vn-crumb-root" id="vn-crumb-root">' + esc(rootLabel) + '</button>' +
@@ -593,15 +899,15 @@
         crumbs.innerHTML = '<span class="vn-crumb-current">' + esc(rootLabel) + ' <em>' + esc(formatAmount(allTotal) + ' · ' + allRounds.length + ' round' + (allRounds.length === 1 ? '' : 's')) + '</em></span>';
       }
     }
-    var isNested = !!(state.focusedRound || (state.activeGroup && !state.query && state.groupBy !== 'all'));
+    var isNested = !!(state.focusedRound || (state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist'));
     if (backBtn) backBtn.classList.toggle('noshow', !isNested);
     if (hint) {
       if (state.focusedRound) {
-        hint.textContent = 'Click the Back circle or press Esc to return to bubbles';
-      } else if (state.activeGroup || state.query || state.groupBy === 'all') {
-        hint.textContent = 'Click any company bubble to pop open its full card';
+        hint.textContent = 'Click Back or press Esc to return to tiles';
+      } else if (state.activeGroup || state.query || state.groupBy === 'all' || state.groupBy === 'watchlist') {
+        hint.textContent = 'Tile size = round size · click any company for dossier';
       } else {
-        hint.textContent = 'Click any bubble to pop it open';
+        hint.textContent = 'Tile size = total funding volume · click to drill in';
       }
     }
   }
@@ -632,78 +938,100 @@
     }
   }
 
-  function popIntoGroup(groupObj, originX, originY, color) {
-    var host = el('venture-graph');
-    if (host && typeof originX === 'number' && typeof originY === 'number') {
-      var ring = document.createElement('span');
-      ring.className = 'vn-pop-ring';
-      ring.style.left = originX + 'px';
-      ring.style.top = originY + 'px';
-      ring.style.borderColor = color || '#3b49b8';
-      host.appendChild(ring);
-    }
+  function popIntoGroup(groupObj) {
     state.focusedRound = null;
     state.focusedHistory = null;
     state.activeGroup = groupObj;
-    state.popOrigin = typeof originX === 'number' ? { x: originX, y: originY } : null;
-    window.setTimeout(function () {
-      if (!state.payload) return;
-      var subset = activeWindowRounds();
-      drawFundingGraph(state.payload, true);
-      renderRoundsTable(subset);
-    }, 95);
+    if (!state.payload) return;
+    var subset = activeWindowRounds();
+    drawFundingGraph(state.payload, true);
+    renderRoundsTable(subset);
   }
 
   function popIntoCompany(round, originX, originY, color, immediate) {
     if (!round) return;
-    var host = el('venture-graph');
-    if (!immediate && host && typeof originX === 'number' && typeof originY === 'number') {
-      var ring = document.createElement('span');
-      ring.className = 'vn-pop-ring';
-      ring.style.left = originX + 'px';
-      ring.style.top = originY + 'px';
-      ring.style.borderColor = color || stageMeta(round.stageGroup).color;
-      host.appendChild(ring);
-    }
     state.selectedRoundId = round.id;
     state.selectedSlug = round.companySlug;
     state.focusedRound = round;
     state.focusedHistory = null;
-    var open = function () {
-      drawFundingGraph(state.payload || { rounds: [round] }, !immediate);
-      document.querySelectorAll('.vn-round-row').forEach(function (row) {
-        row.classList.toggle('is-selected', row.dataset.roundId === round.id);
-      });
-      if (round.historyCount > 1) {
-        fetchCompanyDossier(round.companySlug).then(function (data) {
-          if (data && data.ok && state.focusedRound && state.focusedRound.id === round.id) {
-            state.focusedHistory = data.rounds || [];
-            drawFundingGraph(state.payload || { rounds: [round] }, false);
-          }
-        }).catch(function () {});
-      }
-    };
-    if (immediate) open();
-    else window.setTimeout(open, 95);
-  }
-
-  function showBubbleTooltip(host, tip, htmlContent, targetEl) {
-    if (!tip || !host || !targetEl) return;
-    tip.innerHTML = htmlContent;
-    tip.classList.remove('noshow');
-    var hRect = host.getBoundingClientRect();
-    var tRect = targetEl.getBoundingClientRect();
-    var cx = tRect.left - hRect.left + tRect.width / 2;
-    var topY = tRect.top - hRect.top;
-    var tipW = Math.min(260, hRect.width - 16);
-    var left = Math.max(8, Math.min(hRect.width - tipW - 8, cx - tipW / 2));
-    var placeAbove = topY > 105;
-    tip.style.width = tipW + 'px';
-    tip.style.left = left + 'px';
-    tip.style.top = placeAbove ? Math.max(6, topY - tip.offsetHeight - 8) + 'px' : Math.min(hRect.height - tip.offsetHeight - 6, topY + tRect.height + 8) + 'px';
+    drawFundingGraph(state.payload || { rounds: [round] }, !immediate);
+    document.querySelectorAll('.vn-round-row').forEach(function (row) {
+      row.classList.toggle('is-selected', row.dataset.roundId === round.id);
+    });
+    if (round.historyCount > 1) {
+      fetchCompanyDossier(round.companySlug).then(function (data) {
+        if (data && data.ok && state.focusedRound && state.focusedRound.id === round.id) {
+          state.focusedHistory = data.rounds || [];
+          drawFundingGraph(state.payload || { rounds: [round] }, false);
+        }
+      }).catch(function () {});
+    }
   }
 
   function clampNum(lo, hi, v) { return Math.max(lo, Math.min(hi, v)); }
+
+  function buildCompanyTileContent(r, w, h) {
+    var sm = stageMeta(r.stageGroup);
+    var watched = isWatched(r.companySlug);
+    var isCompact = w < 128 || h < 92;
+    var logoSz = w >= 185 && h >= 135 ? 22 : 20;
+    var nameFs = isCompact ? 13 : (w >= 190 && h >= 145 ? 15 : 14);
+    var amtFs = isCompact ? 13 : (w >= 190 && h >= 145 ? 15.5 : 14);
+    var lead = r.leadInvestors && r.leadInvestors[0] ? r.leadInvestors[0] : (r.investors && r.investors[0] ? r.investors[0] : '');
+    var desc = r.company.description || r.summary || '';
+    var showSub = h >= 88;
+    var descLines = Math.max(0, Math.min(4, Math.floor((h - 102) / 18.5)));
+    var showDesc = descLines > 0 && w >= 92 && !!desc;
+    var inSectorView = !!(state.activeGroup && state.activeGroup.kind === 'sector');
+    var inStageView = !!(state.activeGroup && state.activeGroup.kind === 'stage');
+    var showStagePill = inSectorView || (!inStageView && w >= 145);
+    var botLeft = lead || (inSectorView ? r.stage : shortSectorLabel(r.company.sector));
+
+    var topRow =
+      '<div class="vn-tile-head">' +
+        '<span class="vn-tile-ident">' +
+          faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-tile') +
+          '<span class="vn-tile-name">' + esc(r.company.name) + '</span>' +
+        '</span>' +
+        (watched
+          ? '<span class="vn-tile-star" title="On Watchlist">★</span>'
+          : (!showSub && !inSectorView && r.company.sector
+              ? sectorIconBadgeHtml(r.company.sector, 12, 'vn-sec-ico-pill')
+              : (w >= 115 ? '<span class="vn-tile-arrow" aria-hidden="true">↗</span>' : ''))) +
+      '</div>';
+
+    var subLeftHtml = inSectorView
+      ? stageBadgeHtml(r.stageGroup, w >= 145 ? sm.label : sm.short)
+      : sectorBadgeHtml(r.company.sector || r.stage, w >= 150 ? (r.company.sector || r.stage) : shortSectorLabel(r.company.sector), 'is-tile', 12);
+
+    var subRow = showSub
+      ? '<div class="vn-tile-sub">' +
+          subLeftHtml +
+          '<span class="vn-tile-date">' + esc(formatShortDate(r.announcedDate)) + '</span>' +
+        '</div>'
+      : '';
+
+    var descRow = showDesc
+      ? '<div class="vn-tile-desc" style="-webkit-line-clamp:' + descLines + '">' + esc(desc) + '</div>'
+      : '';
+
+    var botRow =
+      '<div class="vn-tile-bot">' +
+        '<span class="vn-tile-lead">' + esc(botLeft) + '</span>' +
+        '<span class="vn-tile-amt-wrap">' +
+          (showStagePill && !inSectorView ? stageBadgeHtml(r.stageGroup, sm.short, 'is-xs') : '') +
+          '<span class="vn-tile-amt">' + esc(r.amountDisplay) + '</span>' +
+        '</span>' +
+      '</div>';
+
+    return {
+      html: '<div class="vn-tile-topblock">' + topRow + subRow + '</div>' + descRow + botRow,
+      logoSz: logoSz,
+      nameFs: nameFs,
+      amtFs: amtFs,
+      compact: isCompact
+    };
+  }
 
   function drawFundingGraph(payload, animate) {
     var host = el('venture-graph'); if (!host) return;
@@ -712,12 +1040,11 @@
 
     updateBubbleBreadcrumbs(rounds);
 
-    // Always hide the legacy standalone dossier box below; Level 2 lives in-canvas!
     var legacyDossier = el('venture-dossier');
     if (legacyDossier) legacyDossier.classList.add('noshow');
 
     if (!allRounds.length && !state.focusedRound) {
-      host.style.height = '220px';
+      host.style.height = 'auto';
       host.innerHTML =
         '<div class="vn-graph-empty">' +
           '<div class="vn-graph-empty-title">No funding rounds logged in ' + esc((payload && payload.windowLabel) || 'this window') + '</div>' +
@@ -726,17 +1053,18 @@
       return;
     }
 
-    // LEVEL 2: Popped into a specific Company Card with circular ← Back bubble on the left!
+    // LEVEL 2: In-canvas Rounded-Square Company Dossier beside contrasting dark-slate ← Back rectangle
     if (state.focusedRound) {
       var fr = state.focusedRound;
       var smFocus = stageMeta(fr.stageGroup);
       var backSub = (state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist')
         ? state.activeGroup.label
-        : (state.groupBy === 'watchlist' ? 'Watchlist' : state.groupBy === 'sector' ? 'Sectors' : state.groupBy === 'all' ? 'Bubbles' : 'Stages');
+        : (state.groupBy === 'watchlist' ? 'Watchlist' : state.groupBy === 'sector' ? 'Sectors' : state.groupBy === 'all' ? 'All Deals' : 'Stages');
+      host.style.minHeight = '';
       host.style.height = 'auto';
       host.innerHTML =
         '<div class="vn-focus-layout' + (animate ? ' is-entering' : '') + '">' +
-          '<button type="button" class="vn-bubble-back-circle" id="vn-canvas-back-btn" title="Back to ' + esc(backSub) + '">' +
+          '<button type="button" class="vn-back-tile is-focus-rail" id="vn-canvas-back-btn" title="Back to ' + esc(backSub) + '">' +
             '<span class="vn-back-arrow">←</span>' +
             '<span class="vn-back-word">Back</span>' +
             '<span class="vn-back-parent">' + esc(backSub) + '</span>' +
@@ -752,13 +1080,11 @@
       return;
     }
 
-    var W = Math.max(300, Math.round(host.clientWidth || 540));
-    var H = W < 420 ? 380 : Math.round(clampNum(450, 540, (window.innerHeight || 900) * 0.56));
-    host.style.height = H + 'px';
-
-    // Determine whether to show Level 0 (Stage/Sector Overview Bubbles) or Level 1 (Company Bubbles)
+    var W = Math.max(280, Math.round(host.clientWidth || 540));
+    var isNarrow = W < 420;
     var showOverview = !state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist';
 
+    // LEVEL 0: Proportional Stage / Sector Rounded-Rectangle Treemap
     if (showOverview) {
       var groupsMap = {};
       var orderKeys = state.groupBy === 'stage' ? ['seed', 'series-a', 'series-b', 'growth'] : [];
@@ -787,195 +1113,353 @@
         groupList.forEach(function (g, idx) { g.theme = sectorTheme(g.key, idx); });
       }
 
-      var maxScore = Math.max.apply(null, [1].concat(groupList.map(function (g) {
-        return Math.sqrt(Math.max(1e6, g.totalUsd)) * 0.6 + Math.sqrt(g.rounds.length) * 4500;
-      })));
-
-      var nodes = groupList.map(function (g) {
-        var score = Math.sqrt(Math.max(1e6, g.totalUsd)) * 0.6 + Math.sqrt(g.rounds.length) * 4500;
-        var ratio = score / maxScore;
-        var minR = groupList.length <= 4 ? 68 : 50;
-        var maxR = groupList.length <= 4 ? 104 : 84;
-        return { group: g, r: minR + ratio * (maxR - minR) };
+      var windowTotal = groupList.reduce(function (s, g) { return s + (g.totalUsd || 0); }, 0) || 1;
+      var rawWeights = groupList.map(function (g) { return Math.pow(Math.max(5e6, g.totalUsd), 0.34); });
+      var maxW = Math.max.apply(null, [1].concat(rawWeights));
+      var weighted = groupList.map(function (g, i) {
+        return { group: g, weight: Math.max(rawWeights[i], maxW * 0.42) };
       });
 
-      packCircles(nodes, W, H, { padX: 14, padTop: 14, padBot: 14, gap: 11, fillRatio: 0.48, minR: 40 });
+      var H = Math.round(groupList.length <= 4
+        ? (allRounds.length > 14 ? 640 : 580)
+        : Math.max(600, Math.ceil(groupList.length / 2) * 220));
 
-      host.innerHTML = '<div class="vn-bubble-stage"></div><div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>';
-      var stageEl = host.querySelector('.vn-bubble-stage');
-      var tip = el('vn-graph-tooltip');
-
-      nodes.forEach(function (n, idx) {
-        var g = n.group, th = g.theme;
-        var topCos = g.rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); }).slice(0, 4);
-        var diam = Math.round(n.r * 2);
-        var longScale = g.label.length > 17 ? 0.80 : g.label.length > 11 ? 0.90 : 1;
-        var longestWord = Math.max.apply(null, g.label.split(/\s+/).map(function (w) { return w.length; }));
-        var maxWordFs = longestWord > 0 ? (diam * 0.80) / (longestWord * 0.62) : 16.5;
-        var titleFs = clampNum(8.2, Math.min(16.5, maxWordFs), diam * 0.094 * longScale);
-        var amtFs = clampNum(9.5, 16, diam * 0.095);
-        var subFs = clampNum(8, 12, diam * 0.070);
-        var favSz = Math.round(clampNum(14, 24, diam * 0.14));
-        var padPx = Math.round(clampNum(6, 16, diam * 0.085));
-        var favLimit = diam >= 148 ? 4 : diam >= 106 ? 3 : 2;
-
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'vn-bubble vn-bubble-group' + (animate ? ' is-entering' : '');
-        btn.style.width = diam + 'px';
-        btn.style.height = diam + 'px';
-        btn.style.left = Math.round(n.x - n.r) + 'px';
-        btn.style.top = Math.round(n.y - n.r) + 'px';
-        btn.style.padding = padPx + 'px';
-        btn.style.setProperty('--b-color', th.color);
-        btn.style.setProperty('--b-bg', th.bg);
-        btn.style.setProperty('--b-ink', th.ink);
-        btn.style.setProperty('--b-soft', th.soft || th.bg);
-        btn.style.setProperty('--b-title-fs', titleFs.toFixed(1) + 'px');
-        btn.style.setProperty('--b-amt-fs', amtFs.toFixed(1) + 'px');
-        btn.style.setProperty('--b-sub-fs', subFs.toFixed(1) + 'px');
-        btn.style.setProperty('--b-fav-sz', favSz + 'px');
-        btn.style.animationDelay = Math.min(70, idx * 14) + 'ms';
-        btn.dataset.groupKey = g.key;
-
-        var favStack = topCos.slice(0, favLimit).map(function (r) {
-          return faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-dyn');
-        }).join('');
-
-        btn.innerHTML =
-          '<span class="vn-bg-favicons">' + favStack + '</span>' +
-          '<span class="vn-bg-title">' + esc(g.label) + '</span>' +
-          '<span class="vn-bg-amt">' + esc(formatAmount(g.totalUsd)) + '</span>' +
-          '<span class="vn-bg-count">' + g.rounds.length + ' round' + (g.rounds.length === 1 ? '' : 's') + '</span>';
-
-        var previewList = topCos.slice(0, 3).map(function (r) {
-          return '<div class="vn-tip-row">' + faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs') + '<span><strong>' + esc(r.company.name) + '</strong> · ' + esc(r.amountDisplay) + '</span></div>';
-        }).join('');
-        var tipHtml =
-          '<div class="vn-tip-head"><strong>' + esc(g.label) + '</strong><span class="vn-stage-pill" style="background:' + th.bg + ';color:' + th.ink + '">' + esc(formatAmount(g.totalUsd)) + '</span></div>' +
-          '<div class="vn-tip-list">' + previewList + '</div>' +
-          '<div class="vn-tip-cta">Click to pop open ' + g.rounds.length + ' compan' + (g.rounds.length === 1 ? 'y' : 'ies') + ' →</div>';
-
-        btn.addEventListener('mouseenter', function () { showBubbleTooltip(host, tip, tipHtml, btn); });
-        btn.addEventListener('mouseleave', function () { if (tip) tip.classList.add('noshow'); });
-        btn.addEventListener('click', function () {
-          if (tip) tip.classList.add('noshow');
-          btn.classList.add('is-popping');
-          popIntoGroup({ kind: g.kind, key: g.key, label: g.label }, n.x, n.y, th.color);
+      if (isNarrow) {
+        host.style.minHeight = '';
+        host.style.height = 'auto';
+        host.innerHTML = '<div class="vn-bento-grid' + (animate ? ' is-entering' : '') + '"></div>';
+        var bento = host.querySelector('.vn-bento-grid');
+        weighted.slice().sort(function (a, b) { return b.weight - a.weight; }).forEach(function (entry) {
+          var g = entry.group, th = g.theme;
+          var sharePct = Math.round((g.totalUsd / windowTotal) * 100);
+          var topCos = g.rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); }).slice(0, 3);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'vn-tile vn-tile-group' + (entry.weight >= maxW * 0.72 ? ' is-wide' : '');
+          btn.style.setProperty('--b-color', th.color);
+          btn.style.setProperty('--b-border', th.border || '#dfe2ee');
+          btn.style.setProperty('--b-border-dark', th.borderDark || '#303952');
+          btn.style.setProperty('--b-bg', th.bg);
+          btn.style.setProperty('--b-ink', th.ink);
+          btn.style.setProperty('--b-ink-dark', th.inkDark || '#93a4ff');
+          btn.style.setProperty('--b-soft', th.soft || th.bg);
+          btn.innerHTML =
+            '<div class="vn-tg-top">' +
+              '<span class="vn-tg-title">' + esc(g.label) + '</span>' +
+            '</div>' +
+            '<div class="vn-tg-amt">' + esc(formatAmount(g.totalUsd)) + ' <span class="vn-tg-share">' + g.rounds.length + 'r · ' + sharePct + '%</span></div>' +
+            '<div class="vn-tg-favicons">' + topCos.map(function (r) { return faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs'); }).join('') + '</div>';
+          btn.addEventListener('click', function () { popIntoGroup({ kind: g.kind, key: g.key, label: g.label }); });
+          bento.appendChild(btn);
         });
-        stageEl.appendChild(btn);
+        return;
+      }
+
+      var rects = layoutTreemap(weighted, 0, 0, W, H, 8);
+      host.style.minHeight = H + 'px';
+      host.style.height = H + 'px';
+      host.innerHTML = '<div class="vn-treemap-stage' + (animate ? ' is-entering' : '') + '" style="height:' + H + 'px"></div>';
+      var stageEl = host.querySelector('.vn-treemap-stage');
+
+      rects.forEach(function (rect) {
+        var g = rect.item.group, th = g.theme;
+        var w = Math.round(rect.w), h = Math.round(rect.h);
+        var topCos = g.rounds.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); });
+
+        var box = document.createElement('div');
+        box.className = 'vn-group-box';
+        box.style.left = Math.round(rect.x) + 'px';
+        box.style.top = Math.round(rect.y) + 'px';
+        box.style.width = w + 'px';
+        box.style.height = h + 'px';
+        box.style.setProperty('--b-color', th.color);
+        box.style.setProperty('--b-border', th.border || '#dfe2ee');
+        box.style.setProperty('--b-border-dark', th.borderDark || '#303952');
+        box.style.setProperty('--b-bg', th.bg);
+        box.style.setProperty('--b-ink', th.ink);
+        box.style.setProperty('--b-ink-dark', th.inkDark || '#93a4ff');
+        box.style.setProperty('--b-more-bg', th.key === 'seed' || g.key === 'seed' ? '#c25e00' : (th.color || '#3b49b8'));
+        box.dataset.groupKey = g.key;
+
+        var headH = 30;
+        var headBtn = document.createElement('button');
+        headBtn.type = 'button';
+        headBtn.className = 'vn-group-box-head';
+        headBtn.title = 'Expand ' + g.label + ' (' + g.rounds.length + ' rounds · ' + formatAmount(g.totalUsd) + ')';
+        var headMarker = g.kind === 'sector'
+          ? '<span class="vn-gb-sec-ico" style="color:' + th.color + '">' + sectorIconSvg(g.label, 14) + '</span>'
+          : '<span class="vn-tg-dot" style="background:' + th.color + '"></span>';
+        headBtn.innerHTML =
+          '<span class="vn-gb-left">' +
+            headMarker +
+            '<span class="vn-gb-title">' + esc(g.label) + '</span>' +
+            (w >= 145 ? '<span class="vn-gb-cnt">' + g.rounds.length + '</span>' : '') +
+          '</span>' +
+          '<span class="vn-gb-right">' +
+            '<span class="vn-gb-amt">' + esc(formatAmount(g.totalUsd)) + '</span>' +
+            '<span class="vn-gb-arrow" aria-hidden="true">↗</span>' +
+          '</span>';
+        headBtn.addEventListener('click', function () {
+          popIntoGroup({ kind: g.kind, key: g.key, label: g.label });
+        });
+        box.appendChild(headBtn);
+
+        var pad = 5;
+        var innerW = Math.max(40, w - pad * 2);
+        var fullInnerH = Math.max(48, h - headH - pad - 4);
+
+        // Subdivide this Stage/Sector box into readable proportional company tiles,
+        // guaranteeing every rendered tile meets strict minimum width & height so
+        // no card ever gets squeezed into a tiny sliver. Overflow goes to the
+        // dedicated full-width "+N more →" button below the sub-tiles.
+        var MIN_SUB_W = 92;
+        var MIN_SUB_H = 70;
+        function buildSubRects(slice, availH) {
+          var raw = slice.map(function (r) { return Math.pow(Math.max(4e6, r.amountUsd || 4e6), 0.34); });
+          var maxWLocal = Math.max.apply(null, [1].concat(raw));
+          var floorLocal = maxWLocal * 0.45;
+          var items = slice.map(function (r, idx) {
+            return { kind: 'round', round: r, weight: Math.max(raw[idx], floorLocal) };
+          });
+          return layoutTreemap(items, 0, 0, innerW, availH, 5);
+        }
+        function allTilesComfortable(listRects) {
+          if (!listRects.length) return true;
+          for (var ri = 0; ri < listRects.length; ri++) {
+            if (listRects[ri].w < MIN_SUB_W || listRects[ri].h < MIN_SUB_H) return false;
+          }
+          return true;
+        }
+
+        var innerH = fullInnerH;
+        var shownCos = topCos;
+        var subRects = buildSubRects(topCos, fullInnerH);
+        if (!allTilesComfortable(subRects) && topCos.length > 1) {
+          var moreBarH = 35;
+          innerH = Math.max(48, fullInnerH - moreBarH);
+          var maxByArea = Math.max(1, Math.min(topCos.length - 1, Math.floor((innerW * innerH) / (MIN_SUB_W * MIN_SUB_H * 0.85)) + 1));
+          shownCos = topCos.slice(0, 1);
+          subRects = buildSubRects(shownCos, innerH);
+          for (var k = maxByArea; k >= 1; k--) {
+            var candSlice = topCos.slice(0, k);
+            var candRects = buildSubRects(candSlice, innerH);
+            if (allTilesComfortable(candRects) || k === 1) {
+              shownCos = candSlice;
+              subRects = candRects;
+              break;
+            }
+          }
+        }
+        var hiddenCount = topCos.length - shownCos.length;
+
+        var subStage = document.createElement('div');
+        subStage.className = 'vn-group-substage';
+        subStage.style.width = innerW + 'px';
+        subStage.style.height = innerH + 'px';
+        subRects.forEach(function (sr) {
+          var sw = Math.round(sr.w), sh = Math.round(sr.h);
+          var r = sr.item.round;
+          var rsm = stageMeta(r.stageGroup);
+          var isTiny = sw < 92 || sh < 66;
+          var isNarrowSub = sw < 84 && sh >= 92;
+          var showFav = sw >= 78 && sh >= 56;
+          var lead = r.leadInvestors && r.leadInvestors[0] ? r.leadInvestors[0] : (r.investors && r.investors[0] ? r.investors[0] : '');
+          var desc = r.company.description || r.summary || '';
+          var descLines = (sw >= 122 && sh >= 122) ? Math.max(1, Math.min(3, Math.floor((sh - 94) / 17))) : 0;
+          var showLead = sw >= 132 && sh >= 84 && !!lead;
+          var sectorLabel = r.company.sector || 'Startup';
+
+          // Context-aware cross-dimension hint:
+          // - Inside By Stage -> show Sector pill (colored Lucide icon + text on roomy cards, colored Lucide icon pill on compact cards)
+          // - Inside By Sector -> show Stage badge (Seed / Ser A / Ser B / C+ or Seed / A / B / C+)
+          var metaHintHtml = '';
+          var botLeftHtml = '';
+          if (g.kind === 'sector') {
+            var stageText = sw >= 120 ? rsm.short : rsm.mini;
+            botLeftHtml = sh >= 58 ? stageBadgeHtml(r.stageGroup, stageText, 'is-xs') : '<span></span>';
+            if (showLead) {
+              metaHintHtml = '<div class="vn-sub-meta"><span class="vn-sub-lead">' + esc(lead) + '</span></div>';
+            }
+          } else {
+            var showSecRow = sw >= 108 && sh >= 78;
+            if (showSecRow) {
+              var secTxt = sw >= 148 ? sectorLabel : shortSectorLabel(sectorLabel);
+              metaHintHtml = '<div class="vn-sub-meta-row">' + sectorBadgeHtml(sectorLabel, secTxt, 'is-sub', 12) + '</div>';
+              botLeftHtml = showLead ? '<span class="vn-sub-lead">' + esc(lead) + '</span>' : '<span></span>';
+            } else if (sh >= 62 && sw >= 68) {
+              botLeftHtml = sectorIconBadgeHtml(sectorLabel, 12, 'vn-sub-sec-ico');
+            } else {
+              botLeftHtml = '<span></span>';
+            }
+          }
+
+          var subBtn = document.createElement('button');
+          subBtn.type = 'button';
+          subBtn.className = 'vn-subtile' + (isTiny ? ' is-tiny' : '') + (isNarrowSub ? ' is-narrow' : '') + (r.id === state.selectedRoundId ? ' is-selected' : '');
+          subBtn.dataset.roundId = r.id;
+          subBtn.title = r.company.name + ' · ' + r.amountDisplay + ' ' + r.stage + ' · ' + sectorLabel;
+          subBtn.style.left = Math.round(sr.x) + 'px';
+          subBtn.style.top = Math.round(sr.y) + 'px';
+          subBtn.style.width = sw + 'px';
+          subBtn.style.height = sh + 'px';
+          subBtn.style.setProperty('--b-color', rsm.color);
+          subBtn.style.setProperty('--b-border', rsm.border || '#dfe2ee');
+          subBtn.style.setProperty('--b-border-dark', rsm.borderDark || '#303952');
+          subBtn.style.setProperty('--b-ink', rsm.ink);
+          subBtn.style.setProperty('--b-ink-dark', rsm.inkDark || '#93a4ff');
+
+          subBtn.innerHTML =
+            '<div class="vn-sub-top">' +
+              '<div class="vn-sub-head">' +
+                (showFav ? faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs') : '') +
+                '<span class="vn-sub-name">' + esc(r.company.name) + '</span>' +
+              '</div>' +
+              metaHintHtml +
+            '</div>' +
+            (descLines > 0 && desc ? '<div class="vn-sub-desc" style="-webkit-line-clamp:' + descLines + '">' + esc(desc) + '</div>' : '') +
+            '<div class="vn-sub-bot">' +
+              botLeftHtml +
+              '<span class="vn-sub-amt">' + esc(r.amountDisplay) + '</span>' +
+            '</div>';
+
+          subBtn.addEventListener('click', function () {
+            popIntoCompany(r, null, null, rsm.color, false);
+          });
+          subStage.appendChild(subBtn);
+        });
+
+        box.appendChild(subStage);
+        if (hiddenCount > 0) {
+          var moreBar = document.createElement('button');
+          moreBar.type = 'button';
+          moreBar.className = 'vn-group-more-btn';
+          moreBar.title = 'View all ' + g.rounds.length + ' rounds in ' + g.label;
+          var moreText = w >= 210 ? ('+' + hiddenCount + ' more in ' + g.label) : ('+' + hiddenCount + ' more');
+          moreBar.innerHTML =
+            '<span class="vn-group-more-label">' + esc(moreText) + '</span>' +
+            '<span class="vn-group-more-arr" aria-hidden="true">→</span>';
+          moreBar.addEventListener('click', function () {
+            popIntoGroup({ kind: g.kind, key: g.key, label: g.label });
+          });
+          box.appendChild(moreBar);
+        }
+        stageEl.appendChild(box);
       });
       return;
     }
 
-    // LEVEL 1: Popped Company Bubbles distributed horizontally by round size!
+    // LEVEL 1 / ALL DEALS / WATCHLIST: Proportional Company Rounded-Rectangle Treemap
     if (!rounds.length) {
+      host.style.height = 'auto';
       host.innerHTML =
         '<div class="vn-graph-empty">' +
           '<div class="vn-graph-empty-title">No rounds match this filter</div>' +
-          '<div class="vn-graph-empty-sub">Click ← Back or clear your search filter to see all bubbles.</div>' +
+          '<div class="vn-graph-empty-sub">Click ← Back or clear your search filter to see all deals.</div>' +
         '</div>';
       return;
     }
 
-    var hasBackCircle = !!(state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist');
-    var backDiam = W < 420 ? 64 : 84;
-    var leftReserve = hasBackCircle ? (backDiam + 20) : 14;
-    var rightPad = 14;
-
-    var capped = rounds.slice(0, 48);
-    var amts = capped.map(function (r) { return r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6; });
-    var minA = Math.min.apply(null, amts), maxA = Math.max.apply(null, amts);
-    var logMin = Math.log10(Math.max(500000, minA));
-    var logMax = Math.log10(Math.max(minA * 2, maxA));
-
-    var nodes = capped.map(function (r) {
-      var val = r.amountUsd && r.amountUsd > 0 ? r.amountUsd : 4e6;
-      var lv = Math.log10(Math.max(500000, val));
-      var frac = logMax > logMin ? (lv - logMin) / (logMax - logMin) : 0.5;
-      var baseR = capped.length <= 6 ? (46 + frac * 34) : capped.length <= 16 ? (38 + frac * 30) : (29 + frac * 25);
-      return {
-        round: r,
-        r: baseR,
-        tx: leftReserve + baseR + frac * Math.max(40, W - leftReserve - rightPad - baseR * 2)
-      };
+    var hasBackTile = !!(state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist');
+    var parentLabel = state.groupBy === 'sector' ? 'Sectors' : 'Stages';
+    var visibleRounds = rounds.slice();
+    var rawCoWeights = visibleRounds.map(function (r) { return Math.pow(Math.max(4e6, r.amountUsd || 4e6), 0.32); });
+    var maxCoW = Math.max.apply(null, [1].concat(rawCoWeights));
+    var floorRatio = visibleRounds.length > 18 ? 0.45 : 0.36;
+    var weightedCos = visibleRounds.map(function (r, i) {
+      return { round: r, weight: Math.max(rawCoWeights[i], maxCoW * floorRatio) };
     });
 
-    packCircles(nodes, W, H, { padL: leftReserve, padR: rightPad, padTop: 14, padBot: 30, gap: 8, fillRatio: 0.48, minR: 25, moneyX: true });
+    if (isNarrow) {
+      host.style.minHeight = '';
+      host.style.height = 'auto';
+      var backBarHtml = hasBackTile
+        ? '<button type="button" class="vn-back-tile is-mobile-bar" id="vn-canvas-back-btn"><span class="vn-back-arrow">←</span><span class="vn-back-word">Back to ' + esc(parentLabel) + '</span></button>'
+        : '';
+      host.innerHTML = backBarHtml + '<div class="vn-bento-grid' + (animate ? ' is-entering' : '') + '"></div>';
+      var mBack = el('vn-canvas-back-btn');
+      if (mBack) mBack.addEventListener('click', popBackOneLevel);
+      var bentoEl = host.querySelector('.vn-bento-grid');
+      weightedCos.slice().sort(function (a, b) { return b.weight - a.weight; }).forEach(function (entry) {
+        var r = entry.round, sm = stageMeta(r.stageGroup);
+        var isWide = entry.weight >= maxCoW * 0.72 && visibleRounds.length > 2;
+        var built = buildCompanyTileContent(r, isWide ? 300 : 155, isWide ? 132 : 104);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'vn-tile vn-tile-company' + (isWide ? ' is-wide' : '') + (r.id === state.selectedRoundId ? ' is-selected' : '');
+        btn.dataset.roundId = r.id;
+        btn.style.setProperty('--b-color', sm.color);
+        btn.style.setProperty('--b-bg', sm.bg);
+        btn.style.setProperty('--b-ink', sm.ink);
+        btn.style.setProperty('--t-logo-sz', built.logoSz + 'px');
+        btn.style.setProperty('--t-name-fs', built.nameFs.toFixed(1) + 'px');
+        btn.style.setProperty('--t-amt-fs', built.amtFs.toFixed(1) + 'px');
+        btn.innerHTML = built.html;
+        btn.addEventListener('click', function () { popIntoCompany(r, null, null, sm.color, false); });
+        bentoEl.appendChild(btn);
+      });
+      return;
+    }
 
-    // Money distribution axis labels along bottom (aligned under the company bubbles)
-    var axisHtml =
-      '<div class="vn-money-axis" style="left:' + leftReserve + 'px">' +
-        '<span>' + esc(formatAmount(minA)) + '</span>' +
-        '<span class="vn-money-axis-mid">← Round Size Distribution →</span>' +
-        '<span>' + esc(formatAmount(maxA)) + '</span>' +
-      '</div>';
+    var backW = hasBackTile ? 78 : 0;
+    var backGap = hasBackTile ? 8 : 0;
+    var mapW = Math.max(220, W - backW - backGap);
+    var cols = Math.max(2, Math.floor(mapW / 148));
+    var H = Math.round(visibleRounds.length <= 6
+      ? 460
+      : visibleRounds.length <= 16
+        ? Math.max(480, Math.ceil(visibleRounds.length / cols) * 116)
+        : Math.ceil(visibleRounds.length / cols) * 112);
 
-    var parentLabel = state.groupBy === 'sector' ? 'Sectors' : 'Stages';
-    var backCircleHtml = hasBackCircle
-      ? '<button type="button" class="vn-bubble-back-circle is-nested-left' + (animate ? ' is-entering' : '') + '" id="vn-canvas-back-btn" style="width:' + backDiam + 'px;height:' + backDiam + 'px;margin-top:-' + Math.round(backDiam / 2) + 'px" title="Back to All ' + esc(parentLabel) + '">' +
+    var rects = layoutTreemap(weightedCos, 0, 0, mapW, H, 7);
+    host.style.minHeight = H + 'px';
+    host.style.height = H + 'px';
+
+    var railH = Math.min(H - 8, 380);
+    var backTileHtml = hasBackTile
+      ? '<button type="button" class="vn-back-tile is-map-rail" id="vn-canvas-back-btn" style="width:' + backW + 'px;height:' + railH + 'px" title="Back to All ' + esc(parentLabel) + '">' +
           '<span class="vn-back-arrow">←</span>' +
           '<span class="vn-back-word">Back</span>' +
           '<span class="vn-back-parent">' + esc(parentLabel) + '</span>' +
         '</button>'
       : '';
 
-    host.innerHTML = '<div class="vn-bubble-stage">' + backCircleHtml + '</div>' + axisHtml + '<div id="vn-graph-tooltip" class="vn-graph-tooltip noshow"></div>';
-    var stageEl = host.querySelector('.vn-bubble-stage');
-    var tip = el('vn-graph-tooltip');
+    host.innerHTML =
+      '<div class="vn-level1-shell' + (animate ? ' is-entering' : '') + '" style="min-height:' + H + 'px">' +
+        backTileHtml +
+        '<div class="vn-treemap-stage" style="width:' + mapW + 'px;height:' + H + 'px"></div>' +
+      '</div>';
+
+    var stageEl = host.querySelector('.vn-treemap-stage');
     var canvasBack = el('vn-canvas-back-btn');
     if (canvasBack) canvasBack.addEventListener('click', popBackOneLevel);
 
-    nodes.forEach(function (n, idx) {
-      var r = n.round, sm = stageMeta(r.stageGroup);
-      var diam = Math.round(n.r * 2);
+    rects.forEach(function (rect) {
+      var r = rect.item.round, sm = stageMeta(r.stageGroup);
+      var w = rect.w, h = rect.h;
+      var built = buildCompanyTileContent(r, w, h);
       var selected = r.id === state.selectedRoundId;
-      var nameScale = r.company.name.length > 14 ? 0.84 : r.company.name.length > 9 ? 0.92 : 1;
-      var logoSz = Math.round(clampNum(16, 38, diam * 0.28));
-      var nameFs = clampNum(8.5, 13.5, diam * 0.105 * nameScale);
-      var amtFs = clampNum(8.5, 14, diam * 0.112);
-      var padPx = Math.round(clampNum(4, 12, diam * 0.075));
 
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'vn-bubble vn-bubble-company' + (selected ? ' is-selected' : '') + (animate ? ' is-entering' : '');
+      btn.className = 'vn-tile vn-tile-company' + (built.compact ? ' is-compact' : '') + (selected ? ' is-selected' : '');
       btn.dataset.roundId = r.id;
-      btn.style.width = diam + 'px';
-      btn.style.height = diam + 'px';
-      btn.style.left = Math.round(n.x - n.r) + 'px';
-      btn.style.top = Math.round(n.y - n.r) + 'px';
-      btn.style.padding = padPx + 'px';
+      btn.style.left = Math.round(rect.x) + 'px';
+      btn.style.top = Math.round(rect.y) + 'px';
+      btn.style.width = Math.round(w) + 'px';
+      btn.style.height = Math.round(h) + 'px';
       btn.style.setProperty('--b-color', sm.color);
+      btn.style.setProperty('--b-border', sm.border || '#dfe2ee');
+      btn.style.setProperty('--b-border-dark', sm.borderDark || '#303952');
       btn.style.setProperty('--b-bg', sm.bg);
       btn.style.setProperty('--b-ink', sm.ink);
-      btn.style.setProperty('--b-logo-sz', logoSz + 'px');
-      btn.style.setProperty('--b-name-fs', nameFs.toFixed(1) + 'px');
-      btn.style.setProperty('--b-amt-fs', amtFs.toFixed(1) + 'px');
-      btn.style.animationDelay = Math.min(90, idx * 10) + 'ms';
+      btn.style.setProperty('--b-ink-dark', sm.inkDark || '#93a4ff');
+      btn.style.setProperty('--t-logo-sz', built.logoSz + 'px');
+      btn.style.setProperty('--t-name-fs', built.nameFs.toFixed(1) + 'px');
+      btn.style.setProperty('--t-amt-fs', built.amtFs.toFixed(1) + 'px');
+      btn.innerHTML = built.html;
 
-      var showName = diam >= 58;
-      btn.innerHTML =
-        faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-co-dyn') +
-        (showName ? '<span class="vn-bc-name">' + esc(r.company.name) + '</span>' : '') +
-        '<span class="vn-bc-amt">' + esc(r.amountDisplay) + '</span>';
-
-      var descShort = r.company.description ? (r.company.description.length > 115 ? r.company.description.slice(0, 112) + '…' : r.company.description) : '';
-      var tipHtml =
-        '<div class="vn-tip-head">' +
-          faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-xs') +
-          '<strong>' + esc(r.company.name) + '</strong>' +
-          '<span class="vn-stage-pill" style="background:' + sm.bg + ';color:' + sm.ink + '">' + esc(r.amountDisplay + ' · ' + r.stage) + '</span>' +
-        '</div>' +
-        (descShort ? '<div class="vn-tip-desc">' + esc(descShort) + '</div>' : '') +
-        '<div class="vn-tip-sub">' + esc((r.leadInvestors[0] ? 'Led by ' + r.leadInvestors[0] + ' · ' : '') + r.company.sector + ' · ' + formatShortDate(r.announcedDate)) + '</div>' +
-        '<div class="vn-tip-cta">Click to open company card →</div>';
-
-      btn.addEventListener('mouseenter', function () { showBubbleTooltip(host, tip, tipHtml, btn); });
-      btn.addEventListener('mouseleave', function () { if (tip) tip.classList.add('noshow'); });
       btn.addEventListener('click', function () {
-        if (tip) tip.classList.add('noshow');
-        btn.classList.add('is-popping');
-        popIntoCompany(r, n.x, n.y, sm.color, false);
+        popIntoCompany(r, rect.x + w / 2, rect.y + h / 2, sm.color, false);
       });
       stageEl.appendChild(btn);
     });
@@ -1032,7 +1516,9 @@
               (round.valuationDisplay ? '<span class="vn-val-pill">' + esc(round.valuationDisplay) + ' val</span>' : '') +
             '</div>' +
             '<div class="vn-dossier-meta">' +
-              esc([co.sector, co.hq, formatShortDate(round.announcedDate)].filter(Boolean).join(' · ')) +
+              (co.sector ? sectorBadgeHtml(co.sector, co.sector, 'is-dossier', 12) : '') +
+              (co.sector && (co.hq || round.announcedDate) ? ' · ' : '') +
+              esc([co.hq, formatShortDate(round.announcedDate)].filter(Boolean).join(' · ')) +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1067,10 +1553,6 @@
 
   function selectRound(round, ensureVisible) {
     if (!round) return;
-    if (!state.activeGroup && state.groupBy === 'stage') {
-      var sm = stageMeta(round.stageGroup);
-      state.activeGroup = { kind: 'stage', key: round.stageGroup, label: sm.label };
-    }
     popIntoCompany(round, null, null, stageMeta(round.stageGroup).color, true);
     if (state.payload) renderRoundsTable(activeWindowRounds());
     if (ensureVisible) {
@@ -1152,7 +1634,7 @@
     if (latestBtn) latestBtn.classList.toggle('noshow', !(payload && payload.hasNext));
     if (payload) {
       updateStageBreadth(payload.stageCounts);
-      text('venture-source-foot', 'Tracking ' + payload.totalTrackedRounds + ' verified rounds · pop any stage or sector bubble to explore companies');
+      text('venture-source-foot', 'Tracking ' + payload.totalTrackedRounds + ' verified rounds · tile size reflects funding volume');
     }
   }
 
@@ -1184,9 +1666,481 @@
       });
   }
 
-  /* Left Pane Dual-Feed Views: All | VC Opinions | Funding Stories */
+  /* Left Pane Unified Boards: All | Opinions | Funding | Technical | Podcasts */
+  var VN_BOARD_CFG = {
+    opinions:  { only: 'opinion',   pill: 'Opinion',   pillCls: 'is-opinion',   fallbackSub: 'Essay',     title: 'Opinions & Company Building', sub: 'Deep essays on markets, product, strategy, and company building from founders, operators, VCs, and independent writers.' },
+    technical: { only: 'technical', pill: 'Technical', pillCls: 'is-technical', fallbackSub: 'Deep Dive', title: 'Technical Deep Dives',        sub: 'AI systems, chips, infrastructure, biotech, robotics, and engineering postmortems behind category-defining startups.' },
+    podcasts:  { only: 'podcast',   pill: 'Podcast',   pillCls: 'is-podcast',   fallbackSub: 'Episode',   title: 'Venture & Founder Podcasts',  sub: 'High-signal interviews and deep dives with builders, operators, and investors.' }
+  };
+
+  var vnCorpusCache = { articles: null, promise: null, savedAt: 0 };
+  var uf = { q: '', date: 'all', sector: 'all', geo: 'all', stage: 'all', entity: '', source: 'all', tag: 'all', sort: 'default', open: false };
+
+  function inferGeoRegion(hq, tags) {
+    var s = String(hq || '').trim().toLowerCase();
+    if (!s && Array.isArray(tags)) {
+      for (var i = 0; i < tags.length; i++) {
+        var t = String(tags[i] || '').toLowerCase();
+        if (t.indexOf('geo:') === 0) {
+          var slug = t.slice(4);
+          var map = {
+            'us-bay-area': 'US — Bay Area', 'us-nyc': 'US — NYC', 'us-other': 'US — Other',
+            'uk': 'UK', 'europe': 'Europe', 'india': 'India', 'israel': 'Israel',
+            'asia-pacific': 'Asia-Pacific', 'canada': 'Canada', 'latam': 'LATAM',
+            'middle-east-africa': 'Middle East & Africa', 'global': 'Global'
+          };
+          if (map[slug]) return map[slug];
+        }
+      }
+    }
+    if (!s) return '';
+    if (/san francisco|palo alto|mountain view|menlo park|sunnyvale|redwood city|san mateo|berkeley|oakland|san jose|cupertino|santa clara|bay area|silicon valley/.test(s)) return 'US — Bay Area';
+    if (/new york|nyc|brooklyn|manhattan/.test(s)) return 'US — NYC';
+    if (/london|cambridge, uk|oxford|manchester|edinburgh|bristol|united kingdom|, uk|britain|england|scotland/.test(s)) return 'UK';
+    if (/tel aviv|jerusalem|herzliya|haifa|israel/.test(s)) return 'Israel';
+    if (/bengaluru|bangalore|mumbai|delhi|gurugram|gurgaon|hyderabad|chennai|pune|noida|india/.test(s)) return 'India';
+    if (/paris|berlin|munich|zurich|stockholm|amsterdam|dublin|madrid|barcelona|milan|lisbon|helsinki|copenhagen|oslo|warsaw|prague|vienna|brussels|tallinn|ljubljana|france|germany|switzerland|sweden|netherlands|ireland|spain|italy|portugal|finland|denmark|norway|poland|estonia|slovenia|austria|belgium|czech|greece|hungary|romania|croatia|slovakia|lithuania|latvia|luxembourg|europe/.test(s)) return 'Europe';
+    if (/singapore|tokyo|seoul|sydney|melbourne|hong kong|shanghai|beijing|shenzhen|jakarta|taipei|auckland|japan|korea|australia|china|vietnam|indonesia|asia/.test(s)) return 'Asia-Pacific';
+    if (/toronto|vancouver|montreal|waterloo|ottawa|canada/.test(s)) return 'Canada';
+    if (/sao paulo|são paulo|mexico city|bogota|bogotá|buenos aires|santiago|brazil|mexico|colombia|argentina|chile|latam/.test(s)) return 'LATAM';
+    if (/dubai|abu dhabi|riyadh|cairo|lagos|nairobi|cape town|johannesburg|uae|saudi|egypt|nigeria|kenya|africa/.test(s)) return 'Middle East & Africa';
+    if (/boston|cambridge, ma|austin|seattle|los angeles|san diego|chicago|miami|denver|boulder|atlanta|washington|dallas|houston|philadelphia|pittsburgh|portland|salt lake|phoenix|united states|usa|, us|, ca|, tx|, ma|, wa|, ny|, co|, fl|, il|, pa|, ga|, va|, nc|, ut|, az/.test(s)) return 'US — Other';
+    return 'Global';
+  }
+
+  function vnDateCutoffEpoch(dateKey) {
+    var days = dateKey === '1d' ? 1 : dateKey === '7d' ? 7 : dateKey === '30d' ? 30 : dateKey === '90d' ? 90 : 0;
+    return days ? Math.floor(Date.now() / 1000) - days * 86400 : 0;
+  }
+  function vnActiveFilterCount() {
+    var n = 0;
+    if (uf.date !== 'all') n++;
+    if (uf.sector !== 'all') n++;
+    if (uf.geo !== 'all') n++;
+    if (uf.stage !== 'all') n++;
+    if (uf.entity.trim()) n++;
+    if (uf.source !== 'all') n++;
+    if (uf.tag !== 'all') n++;
+    if (uf.sort !== 'default') n++;
+    return n;
+  }
+  function vnHasAnyFilter() {
+    return !!uf.q.trim() || vnActiveFilterCount() > 0;
+  }
+  function ensureVnCorpus(force) {
+    if (!force && vnCorpusCache.articles && (Date.now() - vnCorpusCache.savedAt) < 180000) {
+      return Promise.resolve(vnCorpusCache.articles);
+    }
+    if (vnCorpusCache.promise) return vnCorpusCache.promise;
+    vnCorpusCache.promise = fetch('/articles.json?limit=500', { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        var list = Array.isArray(data.articles) ? data.articles : [];
+        vnCorpusCache.articles = list;
+        vnCorpusCache.savedAt = Date.now();
+        vnCorpusCache.promise = null;
+        populateVnFilterOptions();
+        return list;
+      })
+      .catch(function (err) { vnCorpusCache.promise = null; throw err; });
+    return vnCorpusCache.promise;
+  }
+  var ufOptions = { sectors: [], geos: [], sources: [], tags: [], entities: [] };
+  var ufController = null;
+  var VN_DATE_LABELS = { 'all': 'Any time', '1d': 'Today (24h)', '7d': 'Past 7 days', '30d': 'Past 30 days', '90d': 'Past 90 days' };
+  var VN_SORT_LABELS = { 'default': 'Ranked / Default', 'newest': 'Newest first', 'votes': 'Most upvoted', 'amount': 'Largest round' };
+  var VN_BOARD_LABELS = { 'all': 'All content', 'opinions': 'Opinions', 'funding': 'Funding', 'technical': 'Technical', 'podcasts': 'Podcasts' };
+
+  function populateVnFilterOptions() {
+    var sectors = {}, geos = {}, sources = {}, tags = {}, entities = {}, entCounts = {};
+    (state.allRoundsCache || []).forEach(function (r) {
+      if (r.company && r.company.sector) sectors[r.company.sector] = (sectors[r.company.sector] || 0) + 1;
+      var reg = (r.company && (r.company.region || inferGeoRegion(r.company.hq))) || '';
+      if (reg) geos[reg] = (geos[reg] || 0) + 1;
+      if (r.company && r.company.name) {
+        entities[r.company.name] = r.company.name;
+        entCounts[r.company.name] = (entCounts[r.company.name] || 0) + 1;
+      }
+      (r.leadInvestors || []).forEach(function (inv) {
+        if (inv) {
+          entities[inv] = inv;
+          entCounts[inv] = (entCounts[inv] || 0) + 1;
+        }
+      });
+    });
+    (vnCorpusCache.articles || []).forEach(function (a) {
+      var src = (a.source || '').trim();
+      if (src) sources[src] = (sources[src] || 0) + 1;
+      var aReg = inferGeoRegion('', a.tags);
+      if (aReg && !geos[aReg]) geos[aReg] = (geos[aReg] || 0) + 1;
+      (a.tags || []).forEach(function (t) {
+        if (String(t).indexOf('geo:') === 0) return;
+        if (['opinion','funding','technical','podcast','macro','company'].indexOf(t) < 0) {
+          tags[t] = (tags[t] || 0) + 1;
+        }
+      });
+    });
+    ufOptions.sectors = Object.keys(sectors)
+      .sort(function (a, b) { return (sectors[b] - sectors[a]) || a.localeCompare(b); })
+      .map(function (s) { return { value: s, label: s, count: sectors[s] }; });
+    ufOptions.geos = Object.keys(geos)
+      .sort(function (a, b) { return (geos[b] - geos[a]) || a.localeCompare(b); })
+      .map(function (g) { return { value: g, label: g, count: geos[g] }; });
+    ufOptions.sources = Object.keys(sources)
+      .sort(function (a, b) { return (sources[b] - sources[a]) || a.localeCompare(b); })
+      .map(function (s) { return { value: s, label: s, count: sources[s] }; });
+    ufOptions.tags = Object.keys(tags)
+      .sort(function (a, b) { return (tags[b] - tags[a]) || a.localeCompare(b); })
+      .map(function (t) { return { value: t, label: '#' + t, count: tags[t] }; });
+    ufOptions.entities = Object.keys(entities)
+      .sort(function (a, b) { return ((entCounts[b] || 0) - (entCounts[a] || 0)) || a.localeCompare(b); })
+      .map(function (e) { return { value: e, label: e, count: entCounts[e] || 0 }; });
+    if (ufController) ufController.refreshStage();
+  }
+  function vnArticleMatchesFilters(a) {
+    var q = uf.q.trim().toLowerCase();
+    var src = (a.source || hostname(a.url) || '').trim();
+    var round = matchRoundForRow(a.title, a.url);
+    var rowGeo = (round && round.company && (round.company.region || inferGeoRegion(round.company.hq))) || inferGeoRegion('', a.tags);
+    var rowHq = (round && round.company && round.company.hq) || '';
+    if (q) {
+      var hay = [a.title || '', src, a.url || '', (a.tags || []).join(' '), rowGeo, rowHq, round ? (round.company.name + ' ' + round.company.sector + ' ' + round.stage + ' ' + (round.investors || []).join(' ')) : ''].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    var cutoff = vnDateCutoffEpoch(uf.date);
+    if (cutoff && a.time && Number(a.time) < cutoff) return false;
+    if (uf.sector !== 'all') {
+      var secLow = uf.sector.toLowerCase();
+      var rSec = round && round.company && round.company.sector ? round.company.sector.toLowerCase() : '';
+      var tagMatch = (a.tags || []).some(function (t) { return secLow.indexOf(String(t).toLowerCase()) >= 0; });
+      if (rSec !== secLow && !tagMatch && (a.title || '').toLowerCase().indexOf(shortSectorLabel(uf.sector).toLowerCase()) < 0) return false;
+    }
+    if (uf.geo !== 'all') {
+      if (rowGeo !== uf.geo) return false;
+    }
+    if (uf.stage !== 'all') {
+      if (!round || round.stageGroup !== uf.stage) return false;
+    }
+    var ent = uf.entity.trim().toLowerCase();
+    if (ent) {
+      var eHay = [a.title || '', src, round ? (round.company.name + ' ' + (round.investors || []).join(' ')) : ''].join(' ').toLowerCase();
+      if (eHay.indexOf(ent) < 0) return false;
+    }
+    if (uf.source !== 'all' && src !== uf.source) return false;
+    if (uf.tag !== 'all' && (!Array.isArray(a.tags) || a.tags.indexOf(uf.tag) < 0)) return false;
+    return true;
+  }
+  function vnRoundMatchesFilters(r) {
+    var q = uf.q.trim().toLowerCase();
+    var rGeo = (r.company && (r.company.region || inferGeoRegion(r.company.hq))) || '';
+    if (q) {
+      var hay = (r.company.name + ' ' + (r.company.description || '') + ' ' + (r.company.sector || '') + ' ' + (r.company.hq || '') + ' ' + rGeo + ' ' + r.stage + ' ' + (r.investors || []).join(' ') + ' ' + (r.founders || []).map(function (f) { return f.name; }).join(' ')).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    var cutoff = vnDateCutoffEpoch(uf.date);
+    if (cutoff && r.announcedDate) {
+      var ts = Date.parse(r.announcedDate) / 1000;
+      if (isFinite(ts) && ts < cutoff) return false;
+    }
+    if (uf.sector !== 'all' && (r.company.sector || '') !== uf.sector) return false;
+    if (uf.geo !== 'all' && rGeo !== uf.geo) return false;
+    if (uf.stage !== 'all' && r.stageGroup !== uf.stage) return false;
+    var ent = uf.entity.trim().toLowerCase();
+    if (ent) {
+      var eHay = (r.company.name + ' ' + (r.investors || []).join(' ') + ' ' + (r.founders || []).map(function (f) { return f.name; }).join(' ')).toLowerCase();
+      if (eHay.indexOf(ent) < 0) return false;
+    }
+    if (uf.source !== 'all') {
+      var src = (r.newsLinks && r.newsLinks[0] && r.newsLinks[0].source) || r.company.name || '';
+      if (src !== uf.source) return false;
+    }
+    if (uf.tag !== 'all') {
+      var tHay = ((r.company.sector || '') + ' ' + (r.company.description || '')).toLowerCase();
+      if (tHay.indexOf(uf.tag.toLowerCase()) < 0) return false;
+    }
+    return true;
+  }
+  function vnSortArticles(list) {
+    var out = (list || []).slice();
+    if (uf.sort === 'newest') out.sort(function (a, b) { return (Number(b.time) || 0) - (Number(a.time) || 0); });
+    else if (uf.sort === 'votes') out.sort(function (a, b) { return (Number(b.score) || 1) - (Number(a.score) || 1) || (Number(b.time) || 0) - (Number(a.time) || 0); });
+    return out;
+  }
+  function getVnFilterDimensions() {
+    var entDisp = uf.entity.trim();
+    return [
+      {
+        id: 'sector', label: 'Sector', tokenLabel: 'Sector', emptyLabel: 'All sectors',
+        value: uf.sector, defaultValue: 'all', showCountInRoot: true,
+        displayValue: uf.sector !== 'all' ? uf.sector : 'All sectors',
+        tokenDisplay: uf.sector !== 'all' ? shortSectorLabel(uf.sector) : '',
+        placeholder: 'Filter sectors…', options: ufOptions.sectors
+      },
+      {
+        id: 'geo', label: 'Geography', tokenLabel: 'Geo', emptyLabel: 'All regions',
+        value: uf.geo, defaultValue: 'all', showCountInRoot: true,
+        placeholder: 'Filter regions…', options: ufOptions.geos
+      },
+      {
+        id: 'stage', label: 'Stage', tokenLabel: 'Stage', emptyLabel: 'All stages',
+        value: uf.stage, defaultValue: 'all',
+        displayValue: uf.stage !== 'all' ? stageMeta(uf.stage).label : 'All stages',
+        tokenDisplay: uf.stage !== 'all' ? stageMeta(uf.stage).label : '',
+        options: [
+          { value: 'seed', label: 'Seed' },
+          { value: 'series-a', label: 'Series A' },
+          { value: 'series-b', label: 'Series B' },
+          { value: 'growth', label: 'Series C+' }
+        ]
+      },
+      {
+        id: 'date', label: 'Date', tokenLabel: 'Date', emptyLabel: 'Any time',
+        value: uf.date, defaultValue: 'all', displayValue: VN_DATE_LABELS[uf.date] || uf.date,
+        tokenDisplay: uf.date === '1d' ? 'Today' : uf.date,
+        options: [
+          { value: '1d', label: 'Today (24h)' },
+          { value: '7d', label: 'Past 7 days' },
+          { value: '30d', label: 'Past 30 days' },
+          { value: '90d', label: 'Past 90 days' }
+        ]
+      },
+      {
+        id: 'entity', label: 'Company / Investor', tokenLabel: 'Entity', emptyLabel: 'Any company or VC',
+        value: uf.entity, defaultValue: '', displayValue: entDisp, tokenDisplay: entDisp,
+        freeText: true, placeholder: 'Type startup or investor (e.g. Embo, a16z)…',
+        options: ufOptions.entities
+      },
+      {
+        id: 'source', label: 'Source', tokenLabel: 'Source', emptyLabel: 'All sources',
+        value: uf.source, defaultValue: 'all', showCountInRoot: true,
+        placeholder: 'Filter sources…', options: ufOptions.sources
+      },
+      {
+        id: 'tag', label: 'Topic Tag', tokenLabel: 'Tag', tokenPrefix: '', emptyLabel: 'All tags',
+        value: uf.tag, defaultValue: 'all', showCountInRoot: true, compactOptions: true,
+        displayValue: uf.tag !== 'all' ? ('#' + uf.tag) : 'All tags',
+        tokenDisplay: '#' + uf.tag,
+        placeholder: 'Filter tags…', options: ufOptions.tags
+      },
+      {
+        id: 'type', label: 'Content', tokenLabel: 'Board', emptyLabel: 'All content',
+        value: state.feedMode, defaultValue: 'all', omitToken: true,
+        displayValue: VN_BOARD_LABELS[state.feedMode] || 'All content',
+        options: [
+          { value: 'all', label: 'All content' },
+          { value: 'opinions', label: 'Opinions' },
+          { value: 'funding', label: 'Funding' },
+          { value: 'technical', label: 'Technical' },
+          { value: 'podcasts', label: 'Podcasts' }
+        ]
+      },
+      {
+        id: 'sort', label: 'Sort', tokenLabel: 'Sort', emptyLabel: 'Ranked / Default',
+        value: uf.sort, defaultValue: 'default', displayValue: VN_SORT_LABELS[uf.sort] || uf.sort,
+        options: [
+          { value: 'default', label: 'Ranked / Default' },
+          { value: 'newest', label: 'Newest first' },
+          { value: 'votes', label: 'Most upvoted' },
+          { value: 'amount', label: 'Largest round' }
+        ]
+      }
+    ];
+  }
+  function syncVnFilterChrome(matchCount) {
+    if (ufController) ufController.sync(matchCount, 'items');
+  }
+  function renderVnArticleCardHtml(a, overrideCfg) {
+    var cat = (a.category || '').toLowerCase();
+    var cfg = overrideCfg || (cat === 'podcast' ? VN_BOARD_CFG.podcasts : cat === 'technical' ? VN_BOARD_CFG.technical : VN_BOARD_CFG.opinions);
+    var round = matchRoundForRow(a.title, a.url);
+    var dom = hostname(a.url);
+    var fav = (round && round.company && round.company.faviconUrl) || (dom ? 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(dom) + '&sz=64' : '');
+    var ageStr = formatRelativeAge(a.time);
+    var exactDate = a.time ? new Date(a.time * 1000).toLocaleString() : '';
+    var rawSrc = (a.source || '').trim();
+    var cleanSrc = rawSrc && rawSrc.toLowerCase() !== (dom || '').toLowerCase() ? rawSrc : cfg.fallbackSub;
+    var liveScore = (typeof a.score === 'number' && isFinite(a.score)) ? a.score : 1;
+    if (a.id) {
+      var scNode = document.getElementById('score_' + a.id);
+      if (scNode) {
+        var parsed = parseInt(scNode.textContent, 10);
+        if (!isNaN(parsed)) liveScore = parsed;
+      }
+    }
+    var boardKey = cfg.only === 'podcast' ? 'podcasts' : cfg.only === 'technical' ? 'technical' : 'opinions';
+    var pillHtml = '<button type="button" class="feed-pill vn-feed-pill ' + cfg.pillCls + ' is-clickable" data-uf-board="' + boardKey + '" title="View ' + esc(cfg.pill) + ' board">' + esc(cfg.pill) + '</button>';
+    var subHtml = rawSrc && rawSrc.toLowerCase() !== (dom || '').toLowerCase()
+      ? '<button type="button" class="feed-meta-sub is-clickable" data-uf-source="' + esc(rawSrc) + '" title="Filter by ' + esc(rawSrc) + '">' + esc(rawSrc) + '</button>'
+      : '<span class="feed-meta-sub">' + esc(cleanSrc) + '</span>';
+    if (round && !overrideCfg) {
+      var sm = stageMeta(round.stageGroup);
+      var fullLabel = round.amountDisplay + ' · ' + round.stage;
+      var compactLabel = fullLabel.length > 13 ? (round.amountDisplay + ' · ' + compactStageText(round.stage)) : fullLabel;
+      pillHtml = '<button type="button" class="feed-pill is-stage-colored is-clickable" data-uf-stage="' + esc(round.stageGroup) + '" style="--st-bg:' + sm.bg + ';--st-bg-dark:' + sm.bgDark + ';--st-ink:' + sm.ink + ';--st-ink-dark:' + sm.inkDark + '" title="' + esc(fullLabel) + ' — click to filter by stage">' + esc(compactLabel) + '</button>';
+      subHtml = round.company.sector
+        ? '<button type="button" class="feed-meta-sub is-clickable" data-uf-sector="' + esc(round.company.sector) + '" title="Filter by ' + esc(round.company.sector) + '">' + esc(shortSectorLabel(round.company.sector)) + '</button>'
+        : '<span class="feed-meta-sub">Startup</span>';
+    }
+    var topicTags = (a.tags || []).filter(function (t) {
+      return String(t).indexOf('geo:') !== 0 && ['opinion','funding','technical','podcast','macro','company'].indexOf(t) < 0;
+    }).slice(0, 2);
+    var topicsHtml = topicTags.length
+      ? '<span class="feed-topic-row">' + topicTags.map(function (t) {
+          return '<button type="button" class="feed-topic-pill" data-uf-tag="' + esc(t) + '" title="Filter by #' + esc(t) + '">' + esc(t) + '</button>';
+        }).join('') + '</span>'
+      : '';
+    return '<article class="feed-card vn-feed-card">' +
+      upvoteControlHtml({ id: a.id, url: a.url, title: a.title, source: a.source || dom, tags: a.tags || [cfg.only], score: liveScore, voted: a.voted === true }) +
+      '<div class="feed-card-inner">' +
+        '<div class="feed-meta-col">' +
+          pillHtml +
+          '<div class="feed-meta-bot">' +
+            subHtml +
+            (ageStr ? '<span class="feed-meta-age" title="' + esc(exactDate) + '">' + esc(ageStr) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="feed-body">' +
+          feedFaviconHtml(fav, cleanSrc || dom) +
+          '<div class="feed-content">' +
+            '<div class="feed-hl"><a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.title) + '</a></div>' +
+            '<div class="feed-foot">' +
+              (dom ? '<span class="feed-foot-domain">' + esc(dom) + '</span>' : '') +
+              (a.id ? (dom ? '<span class="feed-dot"> · </span>' : '') + '<a class="feed-foot-link" href="/item?id=' + encodeURIComponent(a.id) + '">' + esc(formatCommentsLabel(a.comments)) + '</a>' : '') +
+              topicsHtml +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+  function renderVnFilteredAll() {
+    var panel = el('venture-feed-panel'), box = el('bigbox'); if (!panel || !box) return;
+    if (!vnHasAnyFilter()) {
+      box.classList.remove('is-company-filtered');
+      updateFeedTabs('Ranked blend of essays, funding, technical & podcasts');
+      syncVnFilterChrome();
+      return;
+    }
+    box.classList.add('is-company-filtered');
+    if (!vnCorpusCache.articles) {
+      panel.innerHTML = '<div class="company-articles-loading">Searching all stories…</div>';
+      ensureVnCorpus(false).then(function () { if (state.feedMode === 'all') renderVnFilteredAll(); }).catch(function () {});
+      return;
+    }
+    var filtered = vnSortArticles(vnCorpusCache.articles.filter(vnArticleMatchesFilters));
+    updateFeedTabs(filtered.length + ' matching ' + (filtered.length === 1 ? 'item' : 'items'));
+    syncVnFilterChrome(filtered.length);
+    var filteredHtml = '';
+    if (filtered.length) {
+      var adAt = filtered.length >= 5 ? 4 : (filtered.length >= 3 ? 2 : -1);
+      filteredHtml = filtered.map(function (a, idx) {
+        var h = renderVnArticleCardHtml(a, null);
+        if (idx === adAt && typeof window.createSmallDocsInlineSlotHtml === 'function') {
+          h += window.createSmallDocsInlineSlotHtml('venture', 0);
+        }
+        return h;
+      }).join('');
+    } else {
+      filteredHtml = '<div class="vn-table-empty">No matching stories found. Try widening or resetting your filters.</div>';
+    }
+    panel.innerHTML =
+      '<div class="vn-feed-head"><div><h2>Filtered results (' + filtered.length + ')</h2></div></div>' +
+      '<div class="vn-unified-list">' + filteredHtml + '</div>';
+    wireUnifiedVotes(panel);
+    if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
+  }
+  function applyVnUniversalFilters() {
+    syncVnFilterChrome();
+    if (state.feedMode === 'all') renderVnFilteredAll();
+    else if (state.feedMode === 'funding') renderFundingFeed();
+    else renderArticleBoard(state.feedMode);
+  }
+  function resetVnUniversalFilters() {
+    uf.q = ''; uf.date = 'all'; uf.sector = 'all'; uf.geo = 'all'; uf.stage = 'all'; uf.entity = ''; uf.source = 'all'; uf.tag = 'all'; uf.sort = 'default';
+    var searchEl = el('uf-search'); if (searchEl) searchEl.value = '';
+    applyVnUniversalFilters();
+  }
+  function bindVnUniversalFilterBar() {
+    if (typeof window.createNativeFilterController === 'function') {
+      ufController = window.createNativeFilterController({
+        getDimensions: getVnFilterDimensions,
+        isOpen: function () { return uf.open; },
+        setOpen: function (v) { uf.open = !!v; },
+        onBeforeOpen: function () {
+          if (!vnCorpusCache.articles) ensureVnCorpus(false).catch(function () {});
+        },
+        setSearchValue: function (v) {
+          uf.q = v || '';
+          applyVnUniversalFilters();
+        },
+        onSelect: function (dimId, val) {
+          if (dimId === 'type') {
+            if (val === 'all') showAllStoriesFeed();
+            else if (val === 'funding') showFundingFeed();
+            else showArticleBoard(val);
+            return;
+          }
+          if (dimId === 'date') uf.date = val;
+          else if (dimId === 'sector') uf.sector = val;
+          else if (dimId === 'geo') uf.geo = val;
+          else if (dimId === 'stage') uf.stage = val;
+          else if (dimId === 'entity') uf.entity = val;
+          else if (dimId === 'source') uf.source = val;
+          else if (dimId === 'tag') uf.tag = val;
+          else if (dimId === 'sort') uf.sort = val;
+          applyVnUniversalFilters();
+        },
+        onReset: resetVnUniversalFilters
+      });
+    }
+    document.addEventListener('click', function (ev) {
+      var geoBtn = ev.target && ev.target.closest ? ev.target.closest('[data-uf-geo]') : null;
+      if (geoBtn) {
+        var g = geoBtn.getAttribute('data-uf-geo') || '';
+        uf.geo = (uf.geo === g) ? 'all' : g;
+        applyVnUniversalFilters();
+        return;
+      }
+      var tagBtn = ev.target && ev.target.closest ? ev.target.closest('[data-uf-tag]') : null;
+      if (tagBtn) {
+        var t = tagBtn.getAttribute('data-uf-tag') || '';
+        uf.tag = (uf.tag === t) ? 'all' : t;
+        applyVnUniversalFilters();
+        return;
+      }
+      var srcBtn = ev.target && ev.target.closest ? ev.target.closest('[data-uf-source]') : null;
+      if (srcBtn) {
+        var s = srcBtn.getAttribute('data-uf-source') || '';
+        uf.source = (uf.source === s) ? 'all' : s;
+        applyVnUniversalFilters();
+        return;
+      }
+      var secBtn = ev.target && ev.target.closest ? ev.target.closest('[data-uf-sector]') : null;
+      if (secBtn) {
+        var sec = secBtn.getAttribute('data-uf-sector') || '';
+        uf.sector = (uf.sector === sec) ? 'all' : sec;
+        applyVnUniversalFilters();
+        return;
+      }
+      var stgBtn = ev.target && ev.target.closest ? ev.target.closest('[data-uf-stage]') : null;
+      if (stgBtn) {
+        var stg = stgBtn.getAttribute('data-uf-stage') || '';
+        uf.stage = (uf.stage === stg) ? 'all' : stg;
+        applyVnUniversalFilters();
+        return;
+      }
+      var boardBtn = ev.target && ev.target.closest ? ev.target.closest('[data-uf-board]') : null;
+      if (boardBtn) {
+        var b = boardBtn.getAttribute('data-uf-board');
+        if (b === 'all') showAllStoriesFeed();
+        else if (b === 'funding') showFundingFeed();
+        else if (VN_BOARD_CFG[b]) showArticleBoard(b);
+      }
+    });
+  }
+
   function updateFeedTabs(statusText) {
-    ['all', 'opinions', 'funding'].forEach(function (mode) {
+    ['all', 'opinions', 'funding', 'technical', 'podcasts'].forEach(function (mode) {
       var btn = el('feed-mode-' + mode);
       if (btn) {
         btn.classList.toggle('is-active', state.feedMode === mode);
@@ -1195,130 +2149,85 @@
     });
     if (statusText) text('feed-mode-status', statusText);
     var box = el('bigbox');
-    if (box) box.classList.toggle('is-company-filtered', state.feedMode !== 'all');
+    if (box) box.classList.toggle('is-company-filtered', state.feedMode !== 'all' || vnHasAnyFilter());
   }
 
   function showAllStoriesFeed() {
     state.feedMode = 'all';
     saveView();
-    updateFeedTabs('Ranked blend of VC essays & funding rounds');
+    if (vnHasAnyFilter()) {
+      renderVnFilteredAll();
+    } else {
+      updateFeedTabs('Ranked blend of essays, funding, technical & podcasts');
+      syncVnFilterChrome();
+    }
   }
 
-  function renderOpinionsFeed() {
+  function renderArticleBoard(mode) {
     var panel = el('venture-feed-panel'); if (!panel) return;
-    var items = state.opinionsCache || [];
-    var sources = {};
-    items.forEach(function (a) {
-      var src = (a.source || hostname(a.url) || 'VC Blog').trim();
-      sources[src] = (sources[src] || 0) + 1;
-    });
-    var sourceList = Object.keys(sources).sort(function (a, b) { return sources[b] - sources[a]; });
+    var cfg = VN_BOARD_CFG[mode] || VN_BOARD_CFG.opinions;
+    var items = boardCaches[cfg.only] || [];
+    var filtered = vnSortArticles(items.filter(vnArticleMatchesFilters));
 
-    var q = state.opinionSearch.trim().toLowerCase();
-    var filtered = items.filter(function (a) {
-      var src = (a.source || hostname(a.url) || 'VC Blog').trim();
-      if (state.opinionSource !== 'all' && src !== state.opinionSource) return false;
-      if (q) {
-        var hay = (a.title + ' ' + src + ' ' + a.url + ' ' + (a.tags || []).join(' ')).toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
-      return true;
-    });
+    updateFeedTabs(filtered.length + ' ' + cfg.pill.toLowerCase() + (filtered.length === 1 ? ' item' : ' items'));
+    syncVnFilterChrome(filtered.length);
 
-    updateFeedTabs(filtered.length + ' VC essays & memos');
-
+    var boardHtml = '';
+    if (filtered.length) {
+      var adAt = filtered.length >= 5 ? 4 : (filtered.length >= 3 ? 2 : -1);
+      boardHtml = filtered.map(function (a, idx) {
+        var h = renderVnArticleCardHtml(a, cfg);
+        if (idx === adAt && typeof window.createSmallDocsInlineSlotHtml === 'function') {
+          h += window.createSmallDocsInlineSlotHtml('venture', 0);
+        }
+        return h;
+      }).join('');
+    } else {
+      boardHtml = '<div class="vn-table-empty">' + (items.length ? 'No matching items for these filters. Try resetting filters above.' : 'No items yet — run the daily deep research pipeline to populate this board.') + '</div>';
+    }
     panel.innerHTML =
       '<div class="vn-feed-head">' +
-        '<div><h2>VC Opinions &amp; Essays</h2><p class="vn-feed-sub">Daily partner memos, founder essays, and market commentary from AVC, a16z, Sequoia, Tomasz Tunguz, Benedict Evans &amp; more.</p></div>' +
+        '<div><h2>' + esc(cfg.title) + '</h2><p class="vn-feed-sub">' + esc(cfg.sub) + '</p></div>' +
       '</div>' +
-      '<div class="company-search-bar">' +
-        '<input id="vn-opinion-search" type="search" class="company-search-input" placeholder="Search VC essays by topic, author, or fund…" value="' + esc(state.opinionSearch) + '">' +
-      '</div>' +
-      '<div class="vn-source-chips">' +
-        '<button type="button" class="ticker-chip' + (state.opinionSource === 'all' ? ' is-active' : '') + '" data-op-src="all">All VCs <span class="ticker-chip-count">' + items.length + '</span></button>' +
-        sourceList.slice(0, 14).map(function (src) {
-          return '<button type="button" class="ticker-chip' + (state.opinionSource === src ? ' is-active' : '') + '" data-op-src="' + esc(src) + '">' + esc(src) + ' <span class="ticker-chip-count">' + sources[src] + '</span></button>';
-        }).join('') +
-      '</div>' +
-      '<div class="vn-unified-list">' +
-        (filtered.length ? filtered.map(function (a) {
-          var dom = hostname(a.url);
-          var fav = dom ? 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(dom) + '&sz=64' : '';
-          var dateStr = a.time ? new Date(a.time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
-          var tags = (a.tags || []).filter(function (t) { return t !== 'opinion'; }).slice(0, 3);
-          return '<article class="vn-unified-row">' +
-            '<div class="vn-u-left">' +
-              upvoteControlHtml(a.id) +
-              faviconImgHtml(fav, a.source || dom, 'is-sm') +
-            '</div>' +
-            '<div class="vn-u-body">' +
-              '<div class="vn-u-titleline">' +
-                '<span class="vn-feed-pill is-opinion">VC Opinion</span>' +
-                '<a class="vn-u-title" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.title) + '</a>' +
-                (dom ? ' <span class="vn-u-domain">(' + esc(dom) + ')</span>' : '') +
-              '</div>' +
-              '<div class="vn-u-meta">' +
-                '<span class="vn-opinion-author">' + esc(a.source || dom) + '</span>' +
-                (dateStr ? ' · ' + esc(dateStr) : '') +
-                (a.id ? ' · <a class="vn-u-discuss" href="/item?id=' + encodeURIComponent(a.id) + '">discuss</a>' : '') +
-                tags.map(function (t) { return ' <span class="vn-topic-tag">' + esc(t) + '</span>'; }).join('') +
-              '</div>' +
-            '</div>' +
-          '</article>';
-        }).join('') : '<div class="vn-table-empty">No matching VC essays found.</div>') +
-      '</div>';
+      '<div class="vn-unified-list">' + boardHtml + '</div>';
 
     wireUnifiedVotes(panel);
-
-    var inp = el('vn-opinion-search');
-    if (inp) {
-      inp.addEventListener('input', function () { state.opinionSearch = inp.value; renderOpinionsFeed(); });
-      if (state.opinionSearch) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-    }
-    panel.querySelectorAll('[data-op-src]').forEach(function (btn) {
-      btn.addEventListener('click', function () { state.opinionSource = btn.dataset.opSrc; renderOpinionsFeed(); });
-    });
+    if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
 
-  function showOpinionsFeed() {
-    state.feedMode = 'opinions';
+  function showArticleBoard(mode) {
+    var cfg = VN_BOARD_CFG[mode] || VN_BOARD_CFG.opinions;
+    state.feedMode = mode;
     saveView();
-    updateFeedTabs('Loading VC opinions…');
-    fetchOpinionsCache().then(renderOpinionsFeed).catch(function () {
-      var p = el('venture-feed-panel'); if (p) p.textContent = 'VC opinions are temporarily unavailable.';
+    updateFeedTabs('Loading ' + cfg.pill.toLowerCase() + '…');
+    syncVnFilterChrome();
+    fetchBoardCache(cfg.only).then(function () { renderArticleBoard(mode); }).catch(function () {
+      var p = el('venture-feed-panel'); if (p) p.textContent = cfg.title + ' temporarily unavailable.';
     });
   }
+  function showOpinionsFeed() { showArticleBoard('opinions'); }
 
   function renderFundingFeed() {
     var panel = el('venture-feed-panel'); if (!panel) return;
     var rounds = state.allRoundsCache || [];
-    var q = state.fundingSearch.trim().toLowerCase();
-    var filtered = rounds.filter(function (r) {
-      if (state.fundingStageFilter !== 'all' && r.stageGroup !== state.fundingStageFilter) return false;
-      if (q) {
-        var hay = (r.company.name + ' ' + r.company.description + ' ' + r.company.sector + ' ' + r.stage + ' ' + r.investors.join(' ') + ' ' + r.founders.map(function (f) { return f.name; }).join(' ')).toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
-      return true;
-    });
+    var filtered = rounds.filter(vnRoundMatchesFilters);
+    if (uf.sort === 'amount') {
+      filtered = filtered.slice().sort(function (a, b) { return (b.amountUsd || 0) - (a.amountUsd || 0); });
+    } else if (uf.sort === 'newest') {
+      filtered = filtered.slice().sort(function (a, b) { return String(b.announcedDate || '').localeCompare(String(a.announcedDate || '')); });
+    }
 
     var totalUsd = filtered.reduce(function (sum, r) { return sum + (r.amountUsd || 0); }, 0);
     updateFeedTabs(filtered.length + ' funding rounds · ' + formatAmount(totalUsd));
+    syncVnFilterChrome(filtered.length);
 
+    var fundingAdAt = filtered.length >= 5 ? 4 : (filtered.length >= 3 ? 2 : -1);
     panel.innerHTML =
       '<div class="vn-feed-head">' +
         '<div><h2>Funding Rounds Tracker</h2><p class="vn-feed-sub">Every startup round logged with company description, founders, lead investors, website, and press links.</p></div>' +
       '</div>' +
-      '<div class="company-search-bar">' +
-        '<input id="vn-funding-search" type="search" class="company-search-input" placeholder="Search funded startups, investors, founders, or sectors…" value="' + esc(state.fundingSearch) + '">' +
-      '</div>' +
-      '<div class="vn-source-chips">' +
-        [['all', 'All stages'], ['seed', 'Seed'], ['series-a', 'Series A'], ['series-b', 'Series B'], ['growth', 'Series C+']].map(function (pair) {
-          return '<button type="button" class="ticker-chip' + (state.fundingStageFilter === pair[0] ? ' is-active' : '') + '" data-fs-stage="' + pair[0] + '">' + pair[1] + '</button>';
-        }).join('') +
-      '</div>' +
       '<div class="vn-unified-list">' +
-        (filtered.length ? filtered.map(function (r) {
+        (filtered.length ? filtered.map(function (r, idx) {
           var sm = stageMeta(r.stageGroup);
           var watched = isWatched(r.companySlug);
           var leadStr = r.leadInvestors.length ? 'Led by ' + r.leadInvestors.join(', ') : (r.investors.slice(0, 2).join(', ') || 'Undisclosed backers');
@@ -1327,48 +2236,87 @@
           var primaryUrl = (newsLink && newsLink.url) || r.company.website || '#';
           var pressDom = newsLink ? (newsLink.source || hostname(newsLink.url)) : (r.company.domain || '');
           var storyId = null;
-          // Match story id from All feed if present so upvoting works right inside Funding Rounds too
+          var liveScore = null;
+          // Match story id from All feed or saved URL votes so upvoting & comments persist on Funding too
           document.querySelectorAll('tr.athing').forEach(function (tr) {
             if (storyId) return;
             var a = tr.querySelector('.titleline > a');
             if (a && ((newsLink && a.getAttribute('href') === newsLink.url) || a.textContent.toLowerCase().indexOf(r.company.name.toLowerCase()) >= 0)) {
               storyId = tr.id;
+              var scNode = document.getElementById('score_' + tr.id);
+              if (scNode) {
+                var parsed = parseInt(scNode.textContent, 10);
+                if (!isNaN(parsed)) liveScore = parsed;
+              }
             }
           });
-          return '<article class="vn-unified-row" data-deal-id="' + esc(r.id) + '">' +
-            '<div class="vn-u-left">' +
-              upvoteControlHtml(storyId) +
-              faviconImgHtml(r.company.faviconUrl, r.company.name, 'is-sm') +
-            '</div>' +
-            '<div class="vn-u-body">' +
-              '<div class="vn-u-titleline">' +
-                '<span class="vn-feed-pill" style="background:' + sm.bg + ';color:' + sm.ink + ';border:1px solid ' + sm.color + '">' + esc(r.amountDisplay + ' · ' + r.stage) + '</span>' +
-                '<a class="vn-u-title" href="' + esc(primaryUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(headline) + '</a>' +
-                (pressDom ? ' <span class="vn-u-domain">(' + esc(pressDom) + ')</span>' : '') +
+          if (!storyId && primaryUrl) {
+            var uSaved = readVnVotes(VN_URL_VOTE_KEY)[primaryUrl.toLowerCase()];
+            if (uSaved && uSaved.id) storyId = String(uSaved.id);
+          }
+          var fullLabel = r.amountDisplay + ' · ' + r.stage;
+          var compactLabel = fullLabel.length > 13 ? (r.amountDisplay + ' · ' + compactStageText(r.stage)) : fullLabel;
+          var coDom = r.company.domain || hostname(r.company.website) || '';
+          var showPressDom = pressDom && pressDom.toLowerCase() !== coDom.toLowerCase();
+          var relAge = formatRelativeAge(r.announcedDate) || formatShortDate(r.announcedDate);
+          var rRegion = (r.company && (r.company.region || inferGeoRegion(r.company.hq))) || '';
+          var geoLabel = (r.company && r.company.hq) || rRegion;
+          var hasDetails = !!(r.company.description || leadStr);
+          return '<article class="feed-card vn-feed-card" data-deal-id="' + esc(r.id) + '">' +
+            upvoteControlHtml({ id: storyId, url: primaryUrl, title: headline, source: r.company.name, tags: ['funding', (r.company.sector || '').toLowerCase()].filter(Boolean), score: liveScore == null ? 1 : liveScore }) +
+            '<div class="feed-card-inner">' +
+              '<div class="feed-meta-col">' +
+                '<button type="button" class="feed-pill is-stage-colored is-clickable" data-uf-stage="' + esc(r.stageGroup) + '" style="--st-bg:' + sm.bg + ';--st-bg-dark:' + sm.bgDark + ';--st-ink:' + sm.ink + ';--st-ink-dark:' + sm.inkDark + '" title="' + esc(fullLabel) + ' — click to filter by stage">' + esc(compactLabel) + '</button>' +
+                '<div class="feed-meta-bot">' +
+                  (r.company.sector
+                    ? '<button type="button" class="feed-meta-sub is-clickable" data-uf-sector="' + esc(r.company.sector) + '" title="Filter by ' + esc(r.company.sector) + '">' + esc(shortSectorLabel(r.company.sector)) + '</button>'
+                    : '<span class="feed-meta-sub">Startup</span>') +
+                  '<span class="feed-meta-age" title="' + esc(formatShortDate(r.announcedDate)) + '">' + esc(relAge) + '</span>' +
+                '</div>' +
               '</div>' +
-              (r.company.description ? '<div class="vn-u-desc">' + esc(r.company.description) + '</div>' : '') +
-              '<div class="vn-u-meta">' +
-                '<span>' + esc([leadStr, r.company.sector, formatShortDate(r.announcedDate)].filter(Boolean).join(' · ')) + '</span>' +
-                (r.company.website ? ' · <a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener noreferrer">Website (' + esc(r.company.domain || 'link') + ') ↗</a>' : '') +
-                (newsLink ? ' · <a class="vn-sub-link" href="' + esc(newsLink.url) + '" target="_blank" rel="noopener noreferrer">Funding info ↗</a>' : '') +
-                ' · <button type="button" class="vn-sub-radar-btn" data-focus-round="' + esc(r.id) + '">On radar →</button>' +
-                ' · <button type="button" class="vn-sub-watch-btn' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '">' + (watched ? '★ Watching' : '☆ Watch') + '</button>' +
+              '<div class="feed-body">' +
+                feedFaviconHtml(r.company.faviconUrl, r.company.name) +
+                '<div class="feed-content">' +
+                  '<div class="feed-hl"><a href="' + esc(primaryUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(headline) + '</a></div>' +
+                  '<div class="feed-foot">' +
+                    (showPressDom ? '<span class="feed-foot-domain">' + esc(pressDom) + '</span><span class="feed-dot"> · </span>' : '') +
+                    (storyId ? '<a class="feed-foot-link" href="/item?id=' + encodeURIComponent(storyId) + '">comments</a><span class="feed-dot"> · </span>' : '') +
+                    (r.company.website ? '<a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener noreferrer">Visit ' + esc(coDom || 'site') + ' ↗</a><span class="feed-dot"> · </span>' : '') +
+                    '<button type="button" class="vn-sub-radar-btn" data-focus-round="' + esc(r.id) + '">On radar →</button>' +
+                    (hasDetails ? '<span class="feed-dot"> · </span><button type="button" class="feed-desc-toggle" data-toggle-desc="1" aria-expanded="false">Details ▾</button>' : '') +
+                    '<span class="feed-dot"> · </span><button type="button" class="vn-sub-watch-btn' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '">' + (watched ? '★ Watching' : '☆ Watch') + '</button>' +
+                    (geoLabel && rRegion ? '<span class="feed-topic-row"><button type="button" class="feed-topic-pill is-geo-pill" data-uf-geo="' + esc(rRegion) + '" title="Filter by region: ' + esc(rRegion) + '">📍 ' + esc(geoLabel) + '</button></span>' : '') +
+                  '</div>' +
+                  (hasDetails
+                    ? '<div class="feed-desc-panel noshow">' +
+                        (r.company.description ? '<div class="feed-desc">' + esc(r.company.description) + '</div>' : '') +
+                        (leadStr ? '<div class="feed-desc-meta">' + esc(leadStr) + (r.company.hq ? ' · ' + esc(r.company.hq) : '') + '</div>' : '') +
+                      '</div>'
+                    : '') +
+                '</div>' +
               '</div>' +
             '</div>' +
-          '</article>';
+          '</article>' +
+          (idx === fundingAdAt && typeof window.createSmallDocsInlineSlotHtml === 'function'
+            ? window.createSmallDocsInlineSlotHtml('venture', 0)
+            : '');
         }).join('') : '<div class="vn-table-empty">No matching funding rounds found.</div>') +
       '</div>';
 
     wireUnifiedVotes(panel);
+    if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
 
-    var inp = el('vn-funding-search');
-    if (inp) {
-      inp.addEventListener('input', function () { state.fundingSearch = inp.value; renderFundingFeed(); });
-      if (state.fundingSearch) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-    }
-    panel.querySelectorAll('[data-fs-stage]').forEach(function (btn) {
-      btn.addEventListener('click', function () { state.fundingStageFilter = btn.dataset.fsStage; renderFundingFeed(); });
+    panel.querySelectorAll('[data-toggle-desc]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var content = btn.closest('.feed-content');
+        var box = content && content.querySelector('.feed-desc-panel');
+        if (!box) return;
+        var collapsed = box.classList.toggle('noshow');
+        btn.textContent = collapsed ? 'Details ▾' : 'Hide ▴';
+        btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      });
     });
+
     var byId = {};
     rounds.forEach(function (r) { byId[r.id] = r; });
     panel.querySelectorAll('[data-focus-round]').forEach(function (btn) {
@@ -1476,10 +2424,12 @@
       algoToggle.setAttribute('aria-expanded', closed ? 'false' : 'true');
     });
 
-    var bAll = el('feed-mode-all'), bOp = el('feed-mode-opinions'), bFund = el('feed-mode-funding');
+    var bAll = el('feed-mode-all'), bOp = el('feed-mode-opinions'), bFund = el('feed-mode-funding'), bTech = el('feed-mode-technical'), bPod = el('feed-mode-podcasts');
     if (bAll) bAll.addEventListener('click', showAllStoriesFeed);
     if (bOp) bOp.addEventListener('click', showOpinionsFeed);
     if (bFund) bFund.addEventListener('click', showFundingFeed);
+    if (bTech) bTech.addEventListener('click', function () { showArticleBoard('technical'); });
+    if (bPod) bPod.addEventListener('click', function () { showArticleBoard('podcasts'); });
   }
 
   function init() {
@@ -1495,17 +2445,21 @@
     if (['stage','sector','all','watchlist'].indexOf(saved.groupBy) >= 0) {
       state.groupBy = (saved.groupBy === 'watchlist' && !readWatchlist().length) ? 'stage' : saved.groupBy;
     }
-    if (['all','opinions','funding'].indexOf(saved.feedMode) >= 0) state.feedMode = saved.feedMode;
+    if (['all','opinions','funding','technical','podcasts'].indexOf(saved.feedMode) >= 0) state.feedMode = saved.feedMode;
 
     var startCollapsed = isCompactViewport() ? true : (typeof saved.collapsed === 'boolean' ? saved.collapsed : false);
     setCollapsed(startCollapsed, false);
 
     loadRadarWindow(false);
-    fetchAllRoundsCache().catch(function () {});
+    fetchAllRoundsCache().then(function () { populateVnFilterOptions(); }).catch(function () {});
 
     if (isHomeFeedPage()) {
+      bindVnUniversalFilterBar();
+      ensureVnCorpus(false).catch(function () {});
       if (state.feedMode === 'opinions') showOpinionsFeed();
       else if (state.feedMode === 'funding') showFundingFeed();
+      else if (state.feedMode === 'technical') showArticleBoard('technical');
+      else if (state.feedMode === 'podcasts') showArticleBoard('podcasts');
       else showAllStoriesFeed();
     }
   }
