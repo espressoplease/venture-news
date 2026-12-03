@@ -821,13 +821,19 @@ def _rounds_same_event(a: dict, b: dict) -> bool:
     stem_a, stem_b = _brand_stem(sa), _brand_stem(sb)
     if len(stem_a) >= 4 and (stem_a == stem_b or sa.startswith(sb + "-") or sb.startswith(sa + "-")) and _days_between(a.get("announced_date"), b.get("announced_date")) <= 30:
         return True
-    # 3. Same amount (+-12%) within +-10 days AND overlapping distinctive entity tokens
+    # 3. Same amount (+-12%) within +-10 days ONLY when one company's actual name appears
+    #    in the other's headline/excerpt (prevents merging two unrelated startups in the same city/amount)
     amt_a, amt_b = a.get("amount_usd"), b.get("amount_usd")
     if amt_a and amt_b and _days_between(a.get("announced_date"), b.get("announced_date")) <= 10:
         hi = max(float(amt_a), float(amt_b))
         if hi > 0 and abs(float(amt_a) - float(amt_b)) / hi <= 0.12:
-            overlap = _round_entity_tokens(a) & _round_entity_tokens(b)
-            if len(overlap) >= 2 or any(tok in sa or tok in sb for tok in overlap if len(tok) >= 5):
+            name_a = (a.get("company") or "").strip().lower()
+            name_b = (b.get("company") or "").strip().lower()
+            blob_a = " ".join([a.get("summary") or "", a.get("description") or ""]).lower()
+            blob_b = " ".join([b.get("summary") or "", b.get("description") or ""]).lower()
+            if (len(name_a) >= 4 and re.search(rf"\b{re.escape(name_a)}\b", blob_b)) or (
+                len(name_b) >= 4 and re.search(rf"\b{re.escape(name_b)}\b", blob_a)
+            ):
                 return True
     return False
 

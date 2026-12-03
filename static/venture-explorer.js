@@ -450,8 +450,11 @@
     }
     for (var k = 0; k < rounds.length; k++) {
       var rk = rounds[k];
-      var cname = (rk.company.name || '').toLowerCase();
-      if (cname.length >= 3 && titleLow.indexOf(cname) >= 0) return rk;
+      var cname = (rk.company.name || '').trim().toLowerCase();
+      if (cname.length >= 3) {
+        var re = new RegExp('(^|[^a-z0-9])' + cname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])');
+        if (re.test(titleLow)) return rk;
+      }
     }
     return null;
   }
