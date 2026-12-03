@@ -1992,22 +1992,22 @@
     return '<article class="feed-card vn-feed-card">' +
       upvoteControlHtml({ id: a.id, url: a.url, title: a.title, source: a.source || dom, tags: a.tags || [cfg.only], score: liveScore, voted: a.voted === true }) +
       '<div class="feed-card-inner">' +
+        '<div class="feed-body">' +
+          '<div class="feed-content">' +
+            '<div class="feed-hl"><a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.title) + '</a></div>' +
+            '<div class="feed-foot">' +
+              feedFaviconHtml(fav, cleanSrc || dom) +
+              (dom ? '<span class="feed-foot-domain">' + esc(dom) + '</span>' : '') +
+              (a.id ? (dom ? '<span class="feed-dot"> · </span>' : '') + '<a class="feed-foot-link" href="/item?id=' + encodeURIComponent(a.id) + '">' + esc(formatCommentsLabel(a.comments)) + '</a>' : '') +
+              topicsHtml +
+            '</div>' +
+          '</div>' +
+        '</div>' +
         '<div class="feed-meta-col">' +
           pillHtml +
           '<div class="feed-meta-bot">' +
             subHtml +
             (ageStr ? '<span class="feed-meta-age" title="' + esc(exactDate) + '">' + esc(ageStr) + '</span>' : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="feed-body">' +
-          feedFaviconHtml(fav, cleanSrc || dom) +
-          '<div class="feed-content">' +
-            '<div class="feed-hl"><a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.title) + '</a></div>' +
-            '<div class="feed-foot">' +
-              (dom ? '<span class="feed-foot-domain">' + esc(dom) + '</span>' : '') +
-              (a.id ? (dom ? '<span class="feed-dot"> · </span>' : '') + '<a class="feed-foot-link" href="/item?id=' + encodeURIComponent(a.id) + '">' + esc(formatCommentsLabel(a.comments)) + '</a>' : '') +
-              topicsHtml +
-            '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -2265,20 +2265,11 @@
           return '<article class="feed-card vn-feed-card" data-deal-id="' + esc(r.id) + '">' +
             upvoteControlHtml({ id: storyId, url: primaryUrl, title: headline, source: r.company.name, tags: ['funding', (r.company.sector || '').toLowerCase()].filter(Boolean), score: liveScore == null ? 1 : liveScore }) +
             '<div class="feed-card-inner">' +
-              '<div class="feed-meta-col">' +
-                '<button type="button" class="feed-pill is-stage-colored is-clickable" data-uf-stage="' + esc(r.stageGroup) + '" style="--st-bg:' + sm.bg + ';--st-bg-dark:' + sm.bgDark + ';--st-ink:' + sm.ink + ';--st-ink-dark:' + sm.inkDark + '" title="' + esc(fullLabel) + ' — click to filter by stage">' + esc(compactLabel) + '</button>' +
-                '<div class="feed-meta-bot">' +
-                  (r.company.sector
-                    ? '<button type="button" class="feed-meta-sub is-clickable" data-uf-sector="' + esc(r.company.sector) + '" title="Filter by ' + esc(r.company.sector) + '">' + esc(shortSectorLabel(r.company.sector)) + '</button>'
-                    : '<span class="feed-meta-sub">Startup</span>') +
-                  '<span class="feed-meta-age" title="' + esc(formatShortDate(r.announcedDate)) + '">' + esc(relAge) + '</span>' +
-                '</div>' +
-              '</div>' +
               '<div class="feed-body">' +
-                feedFaviconHtml(r.company.faviconUrl, r.company.name) +
                 '<div class="feed-content">' +
                   '<div class="feed-hl"><a href="' + esc(primaryUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(headline) + '</a></div>' +
                   '<div class="feed-foot">' +
+                    feedFaviconHtml(r.company.faviconUrl, r.company.name) +
                     (showPressDom ? '<span class="feed-foot-domain">' + esc(pressDom) + '</span><span class="feed-dot"> · </span>' : '') +
                     (storyId ? '<a class="feed-foot-link" href="/item?id=' + encodeURIComponent(storyId) + '">comments</a><span class="feed-dot"> · </span>' : '') +
                     (r.company.website ? '<a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener noreferrer">Visit ' + esc(coDom || 'site') + ' ↗</a><span class="feed-dot"> · </span>' : '') +
@@ -2293,6 +2284,15 @@
                         (leadStr ? '<div class="feed-desc-meta">' + esc(leadStr) + (r.company.hq ? ' · ' + esc(r.company.hq) : '') + '</div>' : '') +
                       '</div>'
                     : '') +
+                '</div>' +
+              '</div>' +
+              '<div class="feed-meta-col">' +
+                '<button type="button" class="feed-pill is-stage-colored is-clickable" data-uf-stage="' + esc(r.stageGroup) + '" style="--st-bg:' + sm.bg + ';--st-bg-dark:' + sm.bgDark + ';--st-ink:' + sm.ink + ';--st-ink-dark:' + sm.inkDark + '" title="' + esc(fullLabel) + ' — click to filter by stage">' + esc(compactLabel) + '</button>' +
+                '<div class="feed-meta-bot">' +
+                  (r.company.sector
+                    ? '<button type="button" class="feed-meta-sub is-clickable" data-uf-sector="' + esc(r.company.sector) + '" title="Filter by ' + esc(r.company.sector) + '">' + esc(shortSectorLabel(r.company.sector)) + '</button>'
+                    : '<span class="feed-meta-sub">Startup</span>') +
+                  '<span class="feed-meta-age" title="' + esc(formatShortDate(r.announcedDate)) + '">' + esc(relAge) + '</span>' +
                 '</div>' +
               '</div>' +
             '</div>' +
