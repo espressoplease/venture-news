@@ -5564,7 +5564,7 @@ tr.athing.submission + tr.spacer {
   justify-content: center;
   align-items: flex-end;
   text-align: right;
-  gap: 5px;
+  gap: 4px;
 }
 .feed-pill {
   display: inline-block;
@@ -5655,6 +5655,26 @@ tr.athing.submission + tr.spacer {
   font-weight: 600;
 }
 .feed-meta-age a:hover { text-decoration: underline; }
+.feed-meta-geo {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 11px/1.25 var(--font-sans);
+  color: #7c8299;
+  cursor: pointer;
+  text-align: right;
+}
+.feed-meta-geo:hover {
+  color: var(--vote-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 /* Zone 2: Razor-Straight Headline + Compact Inline-Favicon Footer */
 .feed-body {
@@ -5790,10 +5810,11 @@ tr.athing.submission + tr.spacer {
     max-width: none;
     width: 100%;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     text-align: left;
-    gap: 8px;
+    gap: 5px 8px;
     padding: 0;
     border: 0;
     box-sizing: border-box;
@@ -6230,6 +6251,8 @@ html[data-theme="dark"] .feed-desc-meta {
   color: #8f99b8;
 }
 html[data-theme="dark"] .feed-meta-sub { color: #959eb8; }
+html[data-theme="dark"] .feed-meta-geo { color: #8b95b3; }
+html[data-theme="dark"] .feed-meta-geo:hover { color: #a5b4fc; }
 html[data-theme="dark"] .feed-meta-age,
 html[data-theme="dark"] .feed-meta-age a { color: #7b85a3; }
 html[data-theme="dark"] .feed-fav {

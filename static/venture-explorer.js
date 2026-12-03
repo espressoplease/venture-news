@@ -501,6 +501,20 @@
         metaSub.replaceWith(secBtn);
       }
 
+      // Add subtle right-aligned location filter in the metadata column
+      var metaCol = tr.querySelector('.feed-meta-col');
+      var rRegion = (round.company && (round.company.region || inferGeoRegion(round.company.hq))) || '';
+      var geoLabel = (round.company && round.company.hq) || rRegion;
+      if (metaCol && geoLabel && rRegion && !metaCol.querySelector('.feed-meta-geo')) {
+        var geoBtn = document.createElement('button');
+        geoBtn.type = 'button';
+        geoBtn.className = 'feed-meta-geo';
+        geoBtn.dataset.ufGeo = rRegion;
+        geoBtn.title = 'Filter by region: ' + rRegion;
+        geoBtn.textContent = '📍 ' + geoLabel;
+        metaCol.appendChild(geoBtn);
+      }
+
       // Swap favicon to the company's own favicon if available
       var favImg = tr.querySelector('.vn-row-fav img');
       var favFb = tr.querySelector('.vn-row-fav .vn-logo-fallback');
@@ -1972,6 +1986,7 @@
     var subHtml = rawSrc && rawSrc.toLowerCase() !== (dom || '').toLowerCase()
       ? '<button type="button" class="feed-meta-sub is-clickable" data-uf-source="' + esc(rawSrc) + '" title="Filter by ' + esc(rawSrc) + '">' + esc(rawSrc) + '</button>'
       : '<span class="feed-meta-sub">' + esc(cleanSrc) + '</span>';
+    var geoMetaHtml = '';
     if (round && !overrideCfg) {
       var sm = stageMeta(round.stageGroup);
       var fullLabel = round.amountDisplay + ' · ' + round.stage;
@@ -1980,6 +1995,11 @@
       subHtml = round.company.sector
         ? '<button type="button" class="feed-meta-sub is-clickable" data-uf-sector="' + esc(round.company.sector) + '" title="Filter by ' + esc(round.company.sector) + '">' + esc(shortSectorLabel(round.company.sector)) + '</button>'
         : '<span class="feed-meta-sub">Startup</span>';
+      var rr = (round.company && (round.company.region || inferGeoRegion(round.company.hq))) || '';
+      var gl = (round.company && round.company.hq) || rr;
+      if (gl && rr) {
+        geoMetaHtml = '<button type="button" class="feed-meta-geo" data-uf-geo="' + esc(rr) + '" title="Filter by region: ' + esc(rr) + '">📍 ' + esc(gl) + '</button>';
+      }
     }
     var topicTags = (a.tags || []).filter(function (t) {
       return String(t).indexOf('geo:') !== 0 && ['opinion','funding','technical','podcast','macro','company'].indexOf(t) < 0;
@@ -2009,6 +2029,7 @@
             subHtml +
             (ageStr ? '<span class="feed-meta-age" title="' + esc(exactDate) + '">' + esc(ageStr) + '</span>' : '') +
           '</div>' +
+          geoMetaHtml +
         '</div>' +
       '</div>' +
     '</article>';
@@ -2276,7 +2297,6 @@
                     '<button type="button" class="vn-sub-radar-btn" data-focus-round="' + esc(r.id) + '">On radar →</button>' +
                     (hasDetails ? '<span class="feed-dot"> · </span><button type="button" class="feed-desc-toggle" data-toggle-desc="1" aria-expanded="false">Details ▾</button>' : '') +
                     '<span class="feed-dot"> · </span><button type="button" class="vn-sub-watch-btn' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '">' + (watched ? '★ Watching' : '☆ Watch') + '</button>' +
-                    (geoLabel && rRegion ? '<span class="feed-topic-row"><button type="button" class="feed-topic-pill is-geo-pill" data-uf-geo="' + esc(rRegion) + '" title="Filter by region: ' + esc(rRegion) + '">📍 ' + esc(geoLabel) + '</button></span>' : '') +
                   '</div>' +
                   (hasDetails
                     ? '<div class="feed-desc-panel noshow">' +
@@ -2294,6 +2314,7 @@
                     : '<span class="feed-meta-sub">Startup</span>') +
                   '<span class="feed-meta-age" title="' + esc(formatShortDate(r.announcedDate)) + '">' + esc(relAge) + '</span>' +
                 '</div>' +
+                (geoLabel && rRegion ? '<button type="button" class="feed-meta-geo" data-uf-geo="' + esc(rRegion) + '" title="Filter by region: ' + esc(rRegion) + '">📍 ' + esc(geoLabel) + '</button>' : '') +
               '</div>' +
             '</div>' +
           '</article>' +
