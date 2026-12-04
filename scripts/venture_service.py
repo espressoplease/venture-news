@@ -234,7 +234,12 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
         raise ValueError("Round entry missing company name")
     slug = slugify(item.get("slug") or name)
     announced_date = (item.get("announced_date") or item.get("announcedDate") or datetime.date.today().isoformat()).strip()[:10]
-    amount_usd = parse_amount_usd(item.get("amount_usd") if item.get("amount_usd") is not None else item.get("amountUsd", item.get("amount")))
+    raw_amt = item.get("amount_usd")
+    if raw_amt is None:
+        raw_amt = item.get("amountUsd")
+    if raw_amt is None or raw_amt == "":
+        raw_amt = item.get("amount") or item.get("amount_display") or item.get("amountDisplay")
+    amount_usd = parse_amount_usd(raw_amt)
 
     # Cross-run entity reconciliation: match existing company by slug or brand stem + similar round amount
     existing_co = conn.execute("SELECT * FROM companies WHERE slug = ?", (slug,)).fetchone()

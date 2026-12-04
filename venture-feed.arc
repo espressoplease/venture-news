@@ -33,6 +33,7 @@
                 website (or website "")
                 sector (if (~blank sector) sector "AI & Software")
                 stage (if (~blank stage) stage "Seed")
+                amount (or amount "")
                 amount_display (or amount "")
                 hq (or hq "")
                 lead_investors (or leads 'empty)
