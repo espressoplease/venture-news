@@ -4,6 +4,8 @@
     range: '1w',
     offset: 0,
     groupBy: 'stage', // stage | sector | all
+    viewMode: 'squares', // squares | list
+    listSort: 'amount', // amount | date | name
     activeGroup: null, // Level 1: { kind, key, label } when popped into a stage/sector
     filterStage: null, // Optional combined stage filter (e.g. 'seed', 'series-a', 'series-b', 'growth')
     filterSector: null, // Optional combined sector filter (e.g. 'Developer Tools', 'Enterprise SaaS')
@@ -1161,9 +1163,23 @@
     }
     var isNested = !!(state.focusedRound || hasCrossFilter() || (state.activeGroup && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist'));
     if (backBtn) backBtn.classList.toggle('noshow', !isNested);
+    var vSq = el('venture-view-squares');
+    var vLi = el('venture-view-list');
+    var vWrap = vSq && vSq.parentElement;
+    if (vWrap) vWrap.classList.toggle('noshow', !!state.focusedRound);
+    if (vSq) {
+      vSq.classList.toggle('is-selected', state.viewMode !== 'list');
+      vSq.setAttribute('aria-pressed', state.viewMode !== 'list' ? 'true' : 'false');
+    }
+    if (vLi) {
+      vLi.classList.toggle('is-selected', state.viewMode === 'list');
+      vLi.setAttribute('aria-pressed', state.viewMode === 'list' ? 'true' : 'false');
+    }
     if (hint) {
       if (state.focusedRound) {
         hint.textContent = 'Click Back or press Esc to return to tiles';
+      } else if (state.viewMode === 'list') {
+        hint.textContent = 'Click any startup for full dossier · click a heading to drill in';
       } else if (state.activeGroup || hasCrossFilter() || state.query || state.groupBy === 'all' || state.groupBy === 'watchlist') {
         hint.textContent = 'Tile size = round size · click any company for dossier';
       } else {
@@ -1307,6 +1323,192 @@
     };
   }
 
+  function sortListRounds(list) {
+    var mode = state.listSort || 'amount';
+    return (list || []).slice().sort(function (a, b) {
+      if (mode === 'date') {
+        var dc = String(b.announcedDate || '').localeCompare(String(a.announcedDate || ''));
+        if (dc !== 0) return dc;
+        return (b.amountUsd || 0) - (a.amountUsd || 0);
+      }
+      if (mode === 'name') {
+        return String((a.company && a.company.name) || '').localeCompare(String((b.company && b.company.name) || ''));
+      }
+      var ac = (b.amountUsd || 0) - (a.amountUsd || 0);
+      if (ac !== 0) return ac;
+      return String(b.announcedDate || '').localeCompare(String(a.announcedDate || ''));
+    });
+  }
+
+  function buildListRowElement(r, groupKind) {
+    var sm = stageMeta(r.stageGroup);
+    var sectorLabel = (r.company && r.company.sector) || 'Startup';
+    var lead = (r.leadInvestors && r.leadInvestors.length) ? r.leadInvestors[0] : '';
+    var hq = (r.company && r.company.hq) || '';
+    var desc = cleanSummaryText((r.company && r.company.description) || r.summary || '', r.company && r.company.name);
+    var badgeHtml = groupKind === 'stage'
+      ? sectorBadgeHtml(sectorLabel, shortSectorLabel(sectorLabel), 'is-sub', 11)
+      : stageBadgeHtml(r.stageGroup, sm.short, 'is-xs');
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vn-list-row' + (r.id === state.selectedRoundId ? ' is-selected' : '');
+    btn.dataset.roundId = r.id;
+    btn.style.setProperty('--b-ink', sm.ink);
+    btn.style.setProperty('--b-ink-dark', sm.inkDark || '#9aaaff');
+    btn.innerHTML =
+      '<div class="vn-list-main">' +
+        faviconImgHtml(r.company && r.company.faviconUrl, r.company && r.company.name, 'is-xs') +
+        '<div class="vn-list-main-text">' +
+          '<div class="vn-list-name-line"><span class="vn-list-name">' + esc((r.company && r.company.name) || '') + '</span></div>' +
+          (desc ? '<div class="vn-list-desc">' + esc(desc) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="vn-list-meta">' + badgeHtml + '</div>' +
+      '<div class="vn-list-lead" title="' + esc(lead) + '">' + esc(lead) + '</div>' +
+      '<div class="vn-list-hq" title="' + esc(hq) + '">' + esc(hq) + '</div>' +
+      '<div class="vn-list-right">' +
+        '<span class="vn-list-date">' + esc(formatShortDate(r.announcedDate)) + '</span>' +
+        '<span class="vn-list-amt">' + esc(r.amountDisplay) + '</span>' +
+      '</div>';
+    btn.addEventListener('click', function () {
+      popIntoCompany(r, null, null, sm.color, false);
+    });
+    return btn;
+  }
+
+  function renderFundingList(host, rounds, animate) {
+    host.style.minHeight = '';
+    host.style.height = 'auto';
+    if (!rounds.length) {
+      host.innerHTML =
+        '<div class="vn-graph-empty">' +
+          '<div class="vn-graph-empty-title">No rounds match this filter</div>' +
+          '<div class="vn-graph-empty-sub">Clear your filter or widen the timeframe to 1M / All to explore more deals.</div>' +
+        '</div>';
+      return;
+    }
+
+    var wrap = document.createElement('div');
+    wrap.className = 'vn-list-wrap' + (animate ? ' is-entering' : '');
+
+    // Compact sort bar
+    var sortBar = document.createElement('div');
+    sortBar.className = 'vn-list-sortbar';
+    var sortLabel = rounds.length + ' ' + (rounds.length === 1 ? 'company' : 'companies');
+    sortBar.innerHTML =
+      '<span>' + esc(sortLabel) + '</span>' +
+      '<div class="vn-list-sort-pills" role="group" aria-label="Sort list">' +
+        '<button type="button" class="vn-list-sort-btn' + (state.listSort === 'amount' ? ' is-active' : '') + '" data-lsort="amount">Largest</button>' +
+        '<button type="button" class="vn-list-sort-btn' + (state.listSort === 'date' ? ' is-active' : '') + '" data-lsort="date">Newest</button>' +
+        '<button type="button" class="vn-list-sort-btn' + (state.listSort === 'name' ? ' is-active' : '') + '" data-lsort="name">A–Z</button>' +
+      '</div>';
+    sortBar.querySelectorAll('[data-lsort]').forEach(function (sb) {
+      sb.addEventListener('click', function () {
+        state.listSort = sb.dataset.lsort;
+        if (state.payload) drawFundingGraph(state.payload, false);
+      });
+    });
+    wrap.appendChild(sortBar);
+
+    var grouped = !state.activeGroup && (state.groupBy === 'stage' || state.groupBy === 'sector');
+    if (grouped) {
+      var groupsMap = {};
+      var orderKeys = state.groupBy === 'stage' ? ['seed', 'series-a', 'series-b', 'growth'] : [];
+      rounds.forEach(function (r) {
+        var key = state.groupBy === 'stage' ? r.stageGroup : ((r.company && r.company.sector) || 'Other');
+        if (!groupsMap[key]) {
+          var sm = state.groupBy === 'stage' ? stageMeta(key) : null;
+          groupsMap[key] = {
+            kind: state.groupBy,
+            key: key,
+            label: sm ? sm.label : key,
+            theme: sm,
+            rounds: [],
+            totalUsd: 0
+          };
+          if (orderKeys.indexOf(key) < 0) orderKeys.push(key);
+        }
+        groupsMap[key].rounds.push(r);
+        groupsMap[key].totalUsd += (r.amountUsd || 0);
+      });
+
+      var groupList = orderKeys.map(function (k) { return groupsMap[k]; }).filter(Boolean);
+      if (state.groupBy === 'sector') {
+        groupList.sort(function (a, b) { return b.totalUsd - a.totalUsd; });
+        groupList.forEach(function (g, idx) { g.theme = sectorTheme(g.key, idx); });
+      }
+
+      groupList.forEach(function (g) {
+        var th = g.theme || {};
+        var sec = document.createElement('div');
+        sec.className = 'vn-list-section';
+        sec.style.setProperty('--b-color', th.color || '#3b49b8');
+        sec.style.setProperty('--b-border', th.border || '#dfe2ee');
+        sec.style.setProperty('--b-border-dark', th.borderDark || '#2a3350');
+        sec.style.setProperty('--b-ink', th.ink || '#2d3a9f');
+        sec.style.setProperty('--b-ink-dark', th.inkDark || '#9aaaff');
+        sec.style.setProperty('--b-soft', th.soft || '#f6f7fc');
+
+        var headBtn = document.createElement('button');
+        headBtn.type = 'button';
+        headBtn.className = 'vn-list-sec-head';
+        headBtn.title = 'Open ' + g.label + ' (' + g.rounds.length + ' rounds)';
+        var marker = g.kind === 'sector'
+          ? '<span style="color:' + (th.ink || '#3b49b8') + ';display:inline-flex">' + sectorIconSvg(g.key, 13) + '</span>'
+          : '<span class="vn-list-sec-dot"></span>';
+        headBtn.innerHTML =
+          '<span class="vn-list-sec-left">' +
+            marker +
+            '<span class="vn-list-sec-title">' + esc(g.label) + '</span>' +
+            '<span class="vn-list-sec-cnt">' + g.rounds.length + '</span>' +
+          '</span>' +
+          '<span class="vn-list-sec-right">' +
+            '<span class="vn-list-sec-amt">' + esc(formatAmount(g.totalUsd)) + '</span>' +
+            '<span class="vn-list-sec-arr" aria-hidden="true">↗</span>' +
+          '</span>';
+        headBtn.addEventListener('click', function () {
+          // Preserve complementary cross-filter when drilling into a group from List view
+          var keepStage = g.kind === 'sector' ? state.filterStage : null;
+          var keepSector = g.kind === 'stage' ? state.filterSector : null;
+          state.focusedRound = null;
+          state.focusedHistory = null;
+          state.activeGroup = { kind: g.kind, key: g.key, label: g.label };
+          state.filterStage = keepStage;
+          state.filterSector = keepSector;
+          state.subfilterOpen = false;
+          if (state.payload) {
+            drawFundingGraph(state.payload, true);
+            renderRoundsTable(activeWindowRounds());
+          }
+        });
+        sec.appendChild(headBtn);
+
+        var rowsEl = document.createElement('div');
+        rowsEl.className = 'vn-list-rows';
+        sortListRounds(g.rounds).forEach(function (r) {
+          rowsEl.appendChild(buildListRowElement(r, g.kind));
+        });
+        sec.appendChild(rowsEl);
+        wrap.appendChild(sec);
+      });
+    } else {
+      var flatSec = document.createElement('div');
+      flatSec.className = 'vn-list-section';
+      var flatRows = document.createElement('div');
+      flatRows.className = 'vn-list-rows';
+      var rowKind = (state.activeGroup && state.activeGroup.kind) || (state.groupBy === 'stage' ? 'stage' : 'sector');
+      sortListRounds(rounds).forEach(function (r) {
+        flatRows.appendChild(buildListRowElement(r, rowKind));
+      });
+      flatSec.appendChild(flatRows);
+      wrap.appendChild(flatSec);
+    }
+
+    host.innerHTML = '';
+    host.appendChild(wrap);
+  }
+
   function drawFundingGraph(payload, animate) {
     var host = el('venture-graph'); if (!host) return;
     var allRounds = (payload && payload.rounds) || [];
@@ -1356,6 +1558,12 @@
 
     var W = Math.max(280, Math.round(host.clientWidth || 540));
     var isNarrow = W < 420;
+
+    if (state.viewMode === 'list') {
+      renderFundingList(host, rounds, animate, W);
+      return;
+    }
+
     var showOverview = !state.activeGroup && !hasCrossFilter() && !state.query && state.groupBy !== 'all' && state.groupBy !== 'watchlist';
 
     // LEVEL 0: Proportional Stage / Sector Rounded-Rectangle Treemap
@@ -2681,6 +2889,18 @@
     if (subfilterBtn) subfilterBtn.addEventListener('click', function () {
       state.subfilterOpen = !state.subfilterOpen;
       renderSubfilterControls();
+    });
+    var viewSqBtn = el('venture-view-squares');
+    var viewLiBtn = el('venture-view-list');
+    if (viewSqBtn) viewSqBtn.addEventListener('click', function () {
+      if (state.viewMode === 'squares') return;
+      state.viewMode = 'squares';
+      if (state.payload) drawFundingGraph(state.payload, true);
+    });
+    if (viewLiBtn) viewLiBtn.addEventListener('click', function () {
+      if (state.viewMode === 'list') return;
+      state.viewMode = 'list';
+      if (state.payload) drawFundingGraph(state.payload, true);
     });
     var backBtn = el('venture-bubble-back');
     if (backBtn) backBtn.addEventListener('click', popBackOneLevel);
