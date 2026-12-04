@@ -1345,7 +1345,7 @@
     var sectorLabel = (r.company && r.company.sector) || 'Startup';
     var lead = (r.leadInvestors && r.leadInvestors.length) ? r.leadInvestors[0] : '';
     var hq = (r.company && r.company.hq) || '';
-    var desc = cleanSummaryText((r.company && r.company.description) || r.summary || '', r.company && r.company.name);
+    var desc = (r.company && r.company.description) || r.summary || '';
     var badgeHtml = groupKind === 'stage'
       ? sectorBadgeHtml(sectorLabel, shortSectorLabel(sectorLabel), 'is-sub', 11)
       : stageBadgeHtml(r.stageGroup, sm.short, 'is-xs');
