@@ -39,7 +39,7 @@
                 lead_investors (or leads 'empty)
                 investors (or leads 'empty)
                 description (or desc "")
-                summary (or desc title "")
+                summary (if (~blank desc) desc (or title ""))
                 source (or source "Community")
                 news_links (if (~blank url)
                                (list (obj title (or title company)
