@@ -1437,7 +1437,7 @@
       (tag (span class "feed-daily-badge") (pr "Updated daily"))
       (tag (span class "feed-intro-sub") (pr "No login needed to upvote")))
     (tag (p class "feed-intro-desc")
-      (pr "Track global startup funding rounds. Read opinion pieces and listen to podcasts on venture and company building."))
+      (pr "Track global startup funding rounds. Find opinion pieces and podcasts on venture and company building."))
     (tag (div class "feed-mode-bar")
       (tag (div class "feed-mode-toggle" role "tablist")
         (tag (button id "feed-mode-all" class "feed-mode-btn is-active" type "button")
