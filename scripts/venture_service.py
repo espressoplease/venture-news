@@ -271,6 +271,8 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
         website = f"https://{domain}"
     favicon = (item.get("favicon_url") or item.get("faviconUrl") or "").strip() or favicon_for_domain(domain)
     description = (item.get("description") or "").strip()
+    if re.search(r"(for sale|spaceship|godaddy|sedo|dan\.com|afternic|parked|buy this domain|hugedomains|403 forbidden|just a moment|access denied|attention required|page not found)", description, re.I):
+        description = ""
     sector = (item.get("sector") or "AI & Software").strip()
     hq = (item.get("hq") or "").strip()
     founded = item.get("founded_year") or item.get("foundedYear")
