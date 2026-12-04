@@ -1437,7 +1437,7 @@
       (tag (span class "feed-daily-badge") (pr "Updated daily"))
       (tag (span class "feed-intro-sub") (pr "No login needed to upvote")))
     (tag (p class "feed-intro-desc")
-      (pr "Track global startup funding rounds, read sharp opinion pieces, and listen to podcasts on company building."))
+      (pr "Track global startup funding rounds. Read opinion pieces and listen to podcasts on venture and company building."))
     (tag (div class "feed-mode-bar")
       (tag (div class "feed-mode-toggle" role "tablist")
         (tag (button id "feed-mode-all" class "feed-mode-btn is-active" type "button")
@@ -1449,9 +1449,7 @@
         (tag (button id "feed-mode-technical" class "feed-mode-btn" type "button")
           (pr "Technical"))
         (tag (button id "feed-mode-podcasts" class "feed-mode-btn" type "button")
-          (pr "Podcasts")))
-      (tag (span id "feed-mode-status" class "feed-mode-status")
-        (pr "Ranked blend of essays, funding, technical & podcasts")))
+          (pr "Podcasts"))))
     (pr "<div id=\"universal-filter-shell\" class=\"uf-shell\">"
         "<div class=\"uf-bar\">"
           "<div id=\"uf-search-wrap\" class=\"uf-search-wrap\" role=\"search\" aria-label=\"Search stories\">"
