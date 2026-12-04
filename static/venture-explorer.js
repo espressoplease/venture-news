@@ -295,7 +295,7 @@
       var fb = document.createElement('b'); fb.className = 'hnname';
       var fa = document.createElement('a'); fa.href = '/'; fa.textContent = 'Venture News';
       fb.appendChild(fa); left.appendChild(fb);
-      [['Home', '/'], ['New', 'newest'], ['Chat', 'chat'], ['Submit', 'submit']].forEach(function (pair) {
+      [['Home', '/'], ['Chat', 'chat'], ['Submit', 'submit']].forEach(function (pair) {
         var a = document.createElement('a'); a.href = pair[1]; a.textContent = pair[0];
         rawLinks.push(a);
       });
@@ -1958,7 +1958,8 @@
       },
       {
         id: 'sort', label: 'Sort', tokenLabel: 'Sort', emptyLabel: 'Ranked / Default',
-        value: uf.sort, defaultValue: 'default', displayValue: VN_SORT_LABELS[uf.sort] || uf.sort,
+        value: uf.sort, defaultValue: 'default', omitToken: uf.sort === 'newest',
+        displayValue: VN_SORT_LABELS[uf.sort] || uf.sort,
         options: [
           { value: 'default', label: 'Ranked / Default' },
           { value: 'newest', label: 'Newest first' },
@@ -1970,6 +1971,12 @@
   }
   function syncVnFilterChrome(matchCount) {
     if (ufController) ufController.sync(matchCount, 'items');
+    var newBtn = el('uf-sort-new');
+    if (newBtn) {
+      var isNew = uf.sort === 'newest';
+      newBtn.classList.toggle('is-active', isNew);
+      newBtn.setAttribute('aria-pressed', isNew ? 'true' : 'false');
+    }
   }
   function renderVnArticleCardHtml(a, overrideCfg) {
     var cat = (a.category || '').toLowerCase();
@@ -2072,8 +2079,9 @@
     } else {
       filteredHtml = '<div class="vn-table-empty">No matching stories found. Try widening or resetting your filters.</div>';
     }
+    var onlyNewest = uf.sort === 'newest' && !uf.q.trim() && uf.date === 'all' && uf.sector === 'all' && uf.geo === 'all' && uf.stage === 'all' && !uf.entity.trim() && uf.source === 'all' && uf.tag === 'all';
     panel.innerHTML =
-      '<div class="vn-feed-head"><div><h2>Filtered results (' + filtered.length + ')</h2></div></div>' +
+      '<div class="vn-feed-head"><div><h2>' + (onlyNewest ? 'Newest stories (' : 'Filtered results (') + filtered.length + ')</h2></div></div>' +
       '<div class="vn-unified-list">' + filteredHtml + '</div>';
     wireUnifiedVotes(panel);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
@@ -2120,6 +2128,13 @@
           applyVnUniversalFilters();
         },
         onReset: resetVnUniversalFilters
+      });
+    }
+    var sortNewBtn = el('uf-sort-new');
+    if (sortNewBtn) {
+      sortNewBtn.addEventListener('click', function () {
+        uf.sort = (uf.sort === 'newest') ? 'default' : 'newest';
+        applyVnUniversalFilters();
       });
     }
     document.addEventListener('click', function (ev) {

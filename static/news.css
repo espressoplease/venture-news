@@ -5966,7 +5966,8 @@ html[data-theme="dark"] .ticker-chip.is-active .ticker-chip-count {
   border-color: #b4bcd6;
   background: #f6f7fb;
 }
-.uf-toggle-btn.has-filters {
+.uf-toggle-btn.has-filters,
+.uf-toggle-btn.is-active {
   border-color: var(--vote-accent, #3b49b8);
   background: var(--vote-accent-hover-bg, #e6ebff);
   color: var(--vote-accent-hover-ink, #273287);
@@ -6115,7 +6116,8 @@ html[data-theme="dark"] .uf-input {
   border: 0 !important;
   color: #eef1fa !important;
 }
-html[data-theme="dark"] .uf-toggle-btn.has-filters {
+html[data-theme="dark"] .uf-toggle-btn.has-filters,
+html[data-theme="dark"] .uf-toggle-btn.is-active {
   background: var(--vote-accent-hover-bg) !important;
   border-color: var(--vote-accent) !important;
   color: var(--vote-accent-hover-ink) !important;
