@@ -400,13 +400,43 @@
     else feedCell.insertBefore(panel, feedCell.firstChild);
   }
 
+  function setExpanded(expanded) {
+    var layout = document.querySelector('.trader-layout');
+    var btn = el('venture-expand');
+    var on = !!expanded && window.innerWidth >= 1100;
+    if (on) {
+      var strip = el('venture-strip');
+      if (strip && strip.classList.contains('is-collapsed')) setCollapsed(false, false);
+    }
+    if (layout) layout.classList.toggle('is-market-expanded', on);
+    if (btn) {
+      btn.classList.toggle('is-active', on);
+      btn.textContent = on ? '⤡ Split view' : '⤢ Full view';
+      btn.title = on ? 'Return to split view with news feed' : 'Expand funding radar to full width';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (state.payload) {
+      window.requestAnimationFrame(function () {
+        drawFundingGraph(state.payload, false);
+      });
+    }
+  }
+
   function setCollapsed(collapsed, persist) {
     var strip = el('venture-strip'); if (!strip) return;
-    strip.classList.toggle('is-collapsed', !!collapsed);
+    var on = !!collapsed;
+    if (on) {
+      var layout0 = document.querySelector('.trader-layout');
+      if (layout0 && layout0.classList.contains('is-market-expanded')) setExpanded(false);
+    }
+    strip.classList.toggle('is-collapsed', on);
+    var layout = document.querySelector('.trader-layout');
+    if (layout) layout.classList.toggle('is-market-collapsed', on);
     var toggle = el('venture-toggle');
     if (toggle) {
-      toggle.textContent = collapsed ? 'Expand ▾' : 'Collapse ▴';
-      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      toggle.textContent = on ? 'Show ▾' : 'Collapse ▴';
+      toggle.title = on ? 'Show funding radar' : 'Collapse funding radar';
+      toggle.setAttribute('aria-expanded', on ? 'false' : 'true');
     }
     if (persist) saveView();
   }
@@ -1148,8 +1178,8 @@
       });
 
       var H = Math.round(groupList.length <= 4
-        ? (allRounds.length > 14 ? 640 : 580)
-        : Math.max(600, Math.ceil(groupList.length / 2) * 220));
+        ? (W >= 1000 ? 680 : (allRounds.length > 14 ? 640 : 580))
+        : Math.max(W >= 1000 ? 680 : 600, Math.ceil(groupList.length / (W >= 1000 ? 3 : 2)) * 230));
 
       if (isNarrow) {
         host.style.minHeight = '';
@@ -2396,6 +2426,11 @@
       var strip = el('venture-strip');
       setCollapsed(!strip.classList.contains('is-collapsed'), true);
     });
+    var expandBtn = el('venture-expand');
+    if (expandBtn) expandBtn.addEventListener('click', function () {
+      var layout = document.querySelector('.trader-layout');
+      setExpanded(!(layout && layout.classList.contains('is-market-expanded')));
+    });
     var previewExpand = el('venture-preview-expand');
     if (previewExpand) previewExpand.addEventListener('click', function () { setCollapsed(false, true); });
 
@@ -2424,7 +2459,14 @@
     var backBtn = el('venture-bubble-back');
     if (backBtn) backBtn.addEventListener('click', popBackOneLevel);
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && (state.focusedRound || state.activeGroup)) popBackOneLevel();
+      if (ev.key !== 'Escape') return;
+      var tag = ev.target && ev.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (state.focusedRound || state.activeGroup) popBackOneLevel();
+      else {
+        var layout = document.querySelector('.trader-layout');
+        if (layout && layout.classList.contains('is-market-expanded')) setExpanded(false);
+      }
     });
     var resizeTimer = null;
     window.addEventListener('resize', function () {
