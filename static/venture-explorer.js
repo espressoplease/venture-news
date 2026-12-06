@@ -19,6 +19,7 @@
     sort: 'date',
     sortDir: 'desc',
     feedMode: 'all', // all | opinions | funding
+    boardPage: 1,
     selectedRoundId: null,
     selectedSlug: null,
     payload: null,
@@ -773,7 +774,7 @@
   var boardCaches = {};
   function fetchBoardCache(only) {
     if (boardCaches[only]) return Promise.resolve(boardCaches[only]);
-    return fetch('/articles.json?only=' + encodeURIComponent(only) + '&limit=250', { credentials: 'same-origin' })
+    return fetch('/articles.json?only=' + encodeURIComponent(only) + '&limit=500', { credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
         boardCaches[only] = Array.isArray(data.articles) ? data.articles : [];
@@ -2810,6 +2811,62 @@
       '</div>' +
     '</article>';
   }
+  var VN_BOARD_PER_PAGE = 30;
+
+  function buildClientPaginationHtml(total, page, perPage) {
+    var pages = Math.max(1, Math.ceil(total / perPage));
+    if (pages <= 1) return '';
+    var cur = Math.min(pages, Math.max(1, page || 1));
+    var start = (cur - 1) * perPage + 1;
+    var stop = Math.min(total, cur * perPage);
+    var nums = [];
+    if (pages <= 7) {
+      for (var i = 1; i <= pages; i++) nums.push(i);
+    } else {
+      var pts = [1, 2, cur - 1, cur, cur + 1, pages - 1, pages].filter(function (n, idx, arr) {
+        return n >= 1 && n <= pages && arr.indexOf(n) === idx;
+      }).sort(function (a, b) { return a - b; });
+      for (var j = 0; j < pts.length; j++) {
+        if (j > 0 && pts[j] - pts[j - 1] > 1) nums.push('gap');
+        nums.push(pts[j]);
+      }
+    }
+    var prevSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+    var nextSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+    var btns = '';
+    btns += cur > 1
+      ? '<button type="button" class="feed-pag-btn is-nav" data-board-page="' + (cur - 1) + '">' + prevSvg + '<span>Prev</span></button>'
+      : '<span class="feed-pag-btn is-nav is-disabled" aria-disabled="true">' + prevSvg + '<span>Prev</span></span>';
+    nums.forEach(function (tok) {
+      if (tok === 'gap') btns += '<span class="feed-pag-gap" aria-hidden="true">…</span>';
+      else if (tok === cur) btns += '<span class="feed-pag-btn is-page is-active" aria-current="page">' + tok + '</span>';
+      else btns += '<button type="button" class="feed-pag-btn is-page" data-board-page="' + tok + '">' + tok + '</button>';
+    });
+    btns += cur < pages
+      ? '<button type="button" class="feed-pag-btn is-nav" data-board-page="' + (cur + 1) + '"><span>Next</span>' + nextSvg + '</button>'
+      : '<span class="feed-pag-btn is-nav is-disabled" aria-disabled="true"><span>Next</span>' + nextSvg + '</span>';
+    return '<nav class="feed-pagination" aria-label="Board pagination">' +
+      '<div class="feed-pag-controls">' + btns + '</div>' +
+      '<span class="feed-pag-meta">' + start + '–' + stop + ' of ' + total + '</span>' +
+    '</nav>';
+  }
+
+  function wireClientPagination(container, onPage) {
+    if (!container) return;
+    container.querySelectorAll('[data-board-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var next = parseInt(btn.getAttribute('data-board-page'), 10);
+        if (!isNaN(next) && next >= 1) {
+          state.boardPage = next;
+          onPage();
+          var intro = el('feed-intro');
+          if (intro && intro.scrollIntoView) intro.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+  }
+
   function renderVnFilteredAll() {
     var panel = el('venture-feed-panel'), box = el('bigbox'); if (!panel || !box) return;
     if (!vnHasAnyFilter()) {
@@ -2825,12 +2882,16 @@
       return;
     }
     var filtered = vnSortArticles(vnCorpusCache.articles.filter(vnArticleMatchesFilters));
+    var totalPages = Math.max(1, Math.ceil(filtered.length / VN_BOARD_PER_PAGE));
+    if (state.boardPage > totalPages) state.boardPage = totalPages;
+    if (state.boardPage < 1) state.boardPage = 1;
+    var pageItems = filtered.slice((state.boardPage - 1) * VN_BOARD_PER_PAGE, state.boardPage * VN_BOARD_PER_PAGE);
     updateFeedTabs(filtered.length + ' matching ' + (filtered.length === 1 ? 'item' : 'items'));
     syncVnFilterChrome(filtered.length);
     var filteredHtml = '';
-    if (filtered.length) {
-      var adAt = filtered.length >= 5 ? 4 : (filtered.length >= 3 ? 2 : -1);
-      filteredHtml = filtered.map(function (a, idx) {
+    if (pageItems.length) {
+      var adAt = pageItems.length >= 5 ? 4 : (pageItems.length >= 3 ? 2 : -1);
+      filteredHtml = pageItems.map(function (a, idx) {
         var h = renderVnArticleCardHtml(a, null);
         if (idx === adAt && typeof window.createSmallDocsInlineSlotHtml === 'function') {
           h += window.createSmallDocsInlineSlotHtml('venture', 0);
@@ -2843,11 +2904,14 @@
     var onlyNewest = uf.sort === 'newest' && !uf.q.trim() && uf.date === 'all' && uf.sector === 'all' && uf.geo === 'all' && uf.stage === 'all' && !uf.entity.trim() && uf.source === 'all' && uf.tag === 'all';
     panel.innerHTML =
       '<div class="vn-feed-head"><div><h2>' + (onlyNewest ? 'Newest stories (' : 'Filtered results (') + filtered.length + ')</h2></div></div>' +
-      '<div class="vn-unified-list">' + filteredHtml + '</div>';
+      '<div class="vn-unified-list">' + filteredHtml + '</div>' +
+      buildClientPaginationHtml(filtered.length, state.boardPage, VN_BOARD_PER_PAGE);
     wireUnifiedVotes(panel);
+    wireClientPagination(panel, renderVnFilteredAll);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
   function applyVnUniversalFilters() {
+    state.boardPage = 1;
     syncVnFilterChrome();
     if (state.feedMode === 'all') renderVnFilteredAll();
     else if (state.feedMode === 'funding') renderFundingFeed();
@@ -2959,6 +3023,7 @@
 
   function showAllStoriesFeed() {
     state.feedMode = 'all';
+    state.boardPage = 1;
     saveView();
     if (vnHasAnyFilter()) {
       renderVnFilteredAll();
@@ -2973,14 +3038,18 @@
     var cfg = VN_BOARD_CFG[mode] || VN_BOARD_CFG.opinions;
     var items = boardCaches[cfg.only] || [];
     var filtered = vnSortArticles(items.filter(vnArticleMatchesFilters));
+    var totalPages = Math.max(1, Math.ceil(filtered.length / VN_BOARD_PER_PAGE));
+    if (state.boardPage > totalPages) state.boardPage = totalPages;
+    if (state.boardPage < 1) state.boardPage = 1;
+    var pageItems = filtered.slice((state.boardPage - 1) * VN_BOARD_PER_PAGE, state.boardPage * VN_BOARD_PER_PAGE);
 
     updateFeedTabs(filtered.length + ' ' + cfg.pill.toLowerCase() + (filtered.length === 1 ? ' item' : ' items'));
     syncVnFilterChrome(filtered.length);
 
     var boardHtml = '';
-    if (filtered.length) {
-      var adAt = filtered.length >= 5 ? 4 : (filtered.length >= 3 ? 2 : -1);
-      boardHtml = filtered.map(function (a, idx) {
+    if (pageItems.length) {
+      var adAt = pageItems.length >= 5 ? 4 : (pageItems.length >= 3 ? 2 : -1);
+      boardHtml = pageItems.map(function (a, idx) {
         var h = renderVnArticleCardHtml(a, cfg);
         if (idx === adAt && typeof window.createSmallDocsInlineSlotHtml === 'function') {
           h += window.createSmallDocsInlineSlotHtml('venture', 0);
@@ -2994,15 +3063,18 @@
       '<div class="vn-feed-head">' +
         '<div><h2>' + esc(cfg.title) + '</h2><p class="vn-feed-sub">' + esc(cfg.sub) + '</p></div>' +
       '</div>' +
-      '<div class="vn-unified-list">' + boardHtml + '</div>';
+      '<div class="vn-unified-list">' + boardHtml + '</div>' +
+      buildClientPaginationHtml(filtered.length, state.boardPage, VN_BOARD_PER_PAGE);
 
     wireUnifiedVotes(panel);
+    wireClientPagination(panel, function () { renderArticleBoard(mode); });
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
 
   function showArticleBoard(mode) {
     var cfg = VN_BOARD_CFG[mode] || VN_BOARD_CFG.opinions;
     state.feedMode = mode;
+    state.boardPage = 1;
     saveView();
     updateFeedTabs('Loading ' + cfg.pill.toLowerCase() + '…');
     syncVnFilterChrome();
@@ -3021,18 +3093,22 @@
     } else if (uf.sort === 'newest') {
       filtered = filtered.slice().sort(function (a, b) { return String(b.announcedDate || '').localeCompare(String(a.announcedDate || '')); });
     }
+    var totalPages = Math.max(1, Math.ceil(filtered.length / VN_BOARD_PER_PAGE));
+    if (state.boardPage > totalPages) state.boardPage = totalPages;
+    if (state.boardPage < 1) state.boardPage = 1;
+    var pageRounds = filtered.slice((state.boardPage - 1) * VN_BOARD_PER_PAGE, state.boardPage * VN_BOARD_PER_PAGE);
 
     var totalUsd = filtered.reduce(function (sum, r) { return sum + (r.amountUsd || 0); }, 0);
     updateFeedTabs(filtered.length + ' funding rounds · ' + formatAmount(totalUsd));
     syncVnFilterChrome(filtered.length);
 
-    var fundingAdAt = filtered.length >= 5 ? 4 : (filtered.length >= 3 ? 2 : -1);
+    var fundingAdAt = pageRounds.length >= 5 ? 4 : (pageRounds.length >= 3 ? 2 : -1);
     panel.innerHTML =
       '<div class="vn-feed-head">' +
         '<div><h2>Funding Rounds Tracker</h2><p class="vn-feed-sub">Every startup round logged with company description, founders, lead investors, website, and press links.</p></div>' +
       '</div>' +
       '<div class="vn-unified-list">' +
-        (filtered.length ? filtered.map(function (r, idx) {
+        (pageRounds.length ? pageRounds.map(function (r, idx) {
           var sm = stageMeta(r.stageGroup);
           var watched = isWatched(r.companySlug);
           var leadStr = r.leadInvestors.length ? 'Led by ' + r.leadInvestors.join(', ') : (r.investors.slice(0, 2).join(', ') || 'Undisclosed backers');
@@ -3106,9 +3182,11 @@
             ? window.createSmallDocsInlineSlotHtml('venture', 0)
             : '');
         }).join('') : '<div class="vn-table-empty">No matching funding rounds found.</div>') +
-      '</div>';
+      '</div>' +
+      buildClientPaginationHtml(filtered.length, state.boardPage, VN_BOARD_PER_PAGE);
 
     wireUnifiedVotes(panel);
+    wireClientPagination(panel, renderFundingFeed);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
 
     panel.querySelectorAll('[data-toggle-desc]').forEach(function (btn) {
@@ -3139,6 +3217,7 @@
 
   function showFundingFeed() {
     state.feedMode = 'funding';
+    state.boardPage = 1;
     saveView();
     updateFeedTabs('Loading funding rounds…');
     fetchAllRoundsCache().then(renderFundingFeed).catch(function () {
