@@ -159,6 +159,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
             domain TEXT NOT NULL DEFAULT '',
             website TEXT NOT NULL DEFAULT '',
             description TEXT NOT NULL DEFAULT '',
+            short_description TEXT NOT NULL DEFAULT '',
             sector TEXT NOT NULL DEFAULT 'AI & Software',
             hq TEXT NOT NULL DEFAULT '',
             founded_year INTEGER,
@@ -204,6 +205,53 @@ def init_schema(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS idx_people_name ON people(name);
         """
     )
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(companies)").fetchall()}
+    if "short_description" not in cols:
+        conn.execute("ALTER TABLE companies ADD COLUMN short_description TEXT NOT NULL DEFAULT ''")
+
+
+def clean_short_description(text: str, max_len: int = 44) -> str:
+    s = re.sub(r"\s+", " ", (text or "").strip())
+    if not s or re.search(r"(SEC EDGAR|\bForm D\b|\bdomain\s+is\s+for\s+sale\b|\bfor\s+sale\s+on\b|\bparked\s+domain\b|403 forbidden|just a moment)", s, re.I):
+        return ""
+    s = re.sub(r"^(?:And|That|Which)\s+", "", s, flags=re.I)
+    s = s.rstrip(". ;,:-")
+    if len(s) > max_len:
+        cut = s[:max_len]
+        for sep in (" — ", " - ", "; ", ", "):
+            idx = cut.rfind(sep)
+            if idx >= 18:
+                cut = cut[:idx]
+                break
+        else:
+            if " " in cut:
+                cut = cut.rsplit(" ", 1)[0]
+        s = cut.rstrip(". ;,:-")
+    dangling = {"a", "an", "the", "to", "of", "in", "for", "with", "and", "or", "by", "on", "from", "that", "which", "as", "at", "into", "across", "via", "using", "their", "its"}
+    parts = s.split()
+    while len(parts) > 2 and parts[-1].lower().rstrip(",;:") in dangling:
+        parts.pop()
+    s = " ".join(parts).rstrip(". ;,:-")
+    if s:
+        s = s[0].upper() + s[1:]
+    return s
+
+
+def distill_short_description(name: str, description: str) -> str:
+    s = re.sub(r"\s+", " ", (description or "").strip())
+    if not s or re.search(r"(SEC EDGAR|\bForm D\b|startup based in|is a .* startup\.$|is an .* startup\.$|has raised \$)", s, re.I):
+        return ""
+    first = re.split(r"(?<=[.!?])\s+", s, maxsplit=1)[0].strip()
+    if name:
+        esc_name = re.escape(name.strip())
+        first = re.sub(rf"^{esc_name},?\s+(?:a|an|the)?\s*[A-Z][a-zA-Z\s-]{{0,24}}-based\s+(?:startup|company|firm|maker|studio|lab)\s+(?:that\s+|which\s+)?(?:producing|building|developing|making|providing|offering|creating|operating|designing)\s+", "", first, flags=re.I)
+        first = re.sub(rf"^{esc_name}(?:\s+(?:Inc\.?|Corp\.?|Ltd\.?|LLC|AI|Labs|Bio|Technologies))?\s+(?:is\s+(?:a|an|the)\s+|provides?\s+|develops?\s+|builds?\s+|operates?\s+|creates?\s+|offers?\s+|delivers?\s+|designs?\s+(?:and\s+manufactures?\s+)?|manufactures?\s+|uses?\s+|combines?\s+|turns?\s+)", "", first, flags=re.I)
+    first = re.sub(r"^(?:Provides?|Develops?|Builds?|Operates?|Creates?|Offers?|Delivers?|Designs?(?:\s+and\s+manufactures?)?|Manufactures?|Producing|Making|A|An|The)\s+", "", first, flags=re.I)
+    first = re.sub(r"^(?:[A-Z][a-z]+-based\s+)?(?:(?:AI-native|AI-powered|US|UK|Israeli|Indian|French|German|Japanese|Brazilian|Chilean|British|European|Canadian|Singaporean|Australian|Swedish|Dutch|Swiss|Korean|Chinese|Italian|Spanish|global|clinical-stage|biotech|biotechnology|medical technology|defense technology|industrial technology|fintech|cybersecurity|software|hardware|robotics|clean energy|climate tech|space|semiconductor|developer tools?|consumer|enterprise|digital|cloud|mobile)\s+){0,4}(?:startup|company|platform|firm|studio|lab|maker|provider)\s+(?:that\s+|which\s+)?(?:develops?|builds?|provides?|operates?|creates?|offers?|designs?|manufactures?|delivers?|converts?|finances?|combines?|uses?|producing|developing|building|providing|operating|creating|offering|designing|manufacturing|delivering|focused on|specializing in)\s+", "", first, flags=re.I)
+    first = re.sub(r"^(?:a|an|the)\s+", "", first, flags=re.I)
+    if first:
+        first = first[0].upper() + first[1:]
+    return clean_short_description(first)
 
 
 def make_round_id(company_slug: str, announced_date: str, stage: str) -> str:
@@ -278,6 +326,8 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
     description = (item.get("description") or "").strip()
     if re.search(r"(for sale|spaceship|godaddy|sedo|dan\.com|afternic|parked|buy this domain|hugedomains|403 forbidden|just a moment|access denied|attention required|page not found)", description, re.I):
         description = ""
+    short_desc_raw = (item.get("short_description") or item.get("shortDescription") or item.get("tagline") or "").strip()
+    short_description = clean_short_description(short_desc_raw) or distill_short_description(name, description)
     sector = (item.get("sector") or "AI & Software").strip()
     hq = (item.get("hq") or "").strip()
     founded = item.get("founded_year") or item.get("foundedYear")
@@ -287,6 +337,8 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
         # Preserve richer curated company fields when incoming data is sparse/generic
         keep_desc = existing_co["description"] or ""
         next_desc = description if (description and (not keep_desc or (len(description) > len(keep_desc) and "raises $" not in description.lower()))) else keep_desc
+        keep_short = (existing_co["short_description"] if "short_description" in existing_co.keys() else "") or ""
+        next_short = clean_short_description(short_desc_raw) or keep_short or distill_short_description(name, next_desc)
         keep_sector = existing_co["sector"] or "AI & Software"
         next_sector = sector if (sector and (keep_sector == "AI & Software" or sector != "AI & Software")) else keep_sector
         conn.execute(
@@ -296,6 +348,7 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
                 domain = CASE WHEN ? != '' THEN ? ELSE domain END,
                 website = CASE WHEN ? != '' THEN ? ELSE website END,
                 description = ?,
+                short_description = ?,
                 sector = ?,
                 hq = CASE WHEN ? != '' AND (hq = '' OR hq IN ('Europe','United States','India','Asia-Pacific','Middle East & Africa')) THEN ? ELSE hq END,
                 founded_year = COALESCE(?, founded_year),
@@ -308,6 +361,7 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
                 domain, domain,
                 website, website,
                 next_desc,
+                next_short,
                 next_sector,
                 hq, hq,
                 founded,
@@ -319,10 +373,10 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
     else:
         conn.execute(
             """
-            INSERT INTO companies (slug, name, domain, website, description, sector, hq, founded_year, favicon_url, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO companies (slug, name, domain, website, description, short_description, sector, hq, founded_year, favicon_url, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (slug, name, domain, website, description, sector, hq, founded, favicon, ts),
+            (slug, name, domain, website, description, short_description, sector, hq, founded, favicon, ts),
         )
 
     stage = (item.get("stage") or "Seed").strip()
@@ -583,6 +637,7 @@ def row_to_round_payload(row: sqlite3.Row, history_counts: dict[str, int]) -> di
             "domain": row["domain"],
             "website": row["website"],
             "description": row["description"],
+            "shortDescription": (row["short_description"] if "short_description" in row.keys() and row["short_description"] else distill_short_description(row["company_name"], row["description"])),
             "sector": row["sector"],
             "hq": row["hq"],
             "region": normalize_region(row["hq"]),
@@ -634,7 +689,7 @@ def query_rounds(
         sql = """
             SELECT r.*,
                    c.name AS company_name, c.domain, c.website, c.description,
-                   c.sector, c.hq, c.founded_year, c.favicon_url
+                   c.short_description, c.sector, c.hq, c.founded_year, c.favicon_url
             FROM funding_rounds r
             JOIN companies c ON c.slug = r.company_slug
             WHERE r.announced_date >= ? AND r.announced_date <= ?
@@ -658,6 +713,7 @@ def query_rounds(
                     r["company"]["name"],
                     r["company"]["domain"],
                     r["company"]["description"],
+                    r["company"].get("shortDescription", ""),
                     r["company"]["sector"],
                     r["company"]["hq"],
                     r["company"]["region"],
@@ -727,7 +783,7 @@ def query_company(slug: str, db_path: Path = DB_PATH) -> dict:
             """
             SELECT r.*,
                    c.name AS company_name, c.domain, c.website, c.description,
-                   c.sector, c.hq, c.founded_year, c.favicon_url
+                   c.short_description, c.sector, c.hq, c.founded_year, c.favicon_url
             FROM funding_rounds r
             JOIN companies c ON c.slug = r.company_slug
             WHERE r.company_slug = ?
@@ -746,6 +802,7 @@ def query_company(slug: str, db_path: Path = DB_PATH) -> dict:
                 "domain": co["domain"],
                 "website": co["website"],
                 "description": co["description"],
+                "shortDescription": (co["short_description"] if "short_description" in co.keys() and co["short_description"] else distill_short_description(co["name"], co["description"])),
                 "sector": co["sector"],
                 "hq": co["hq"],
                 "region": normalize_region(co["hq"]),
