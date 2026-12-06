@@ -1499,16 +1499,30 @@
         sortedGroup.slice(0, listLimit).forEach(function (r) {
           rowsEl.appendChild(buildListRowElement(r, g.kind));
         });
-        sec.appendChild(rowsEl);
-        var listFoot = document.createElement('button');
-        listFoot.type = 'button';
-        listFoot.className = 'vn-deck-foot';
-        var listFootText = g.rounds.length > listLimit
-          ? ('View all ' + g.rounds.length + ' ' + g.label)
-          : ('Open ' + g.label + ' (' + g.rounds.length + ')');
-        listFoot.innerHTML = '<span>' + esc(listFootText) + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
-        listFoot.addEventListener('click', function () { headBtn.click(); });
-        sec.appendChild(listFoot);
+        if (g.rounds.length > listLimit) {
+          var remainingList = g.rounds.length - listLimit;
+          var listMoreCard = document.createElement('button');
+          listMoreCard.type = 'button';
+          listMoreCard.className = 'vn-deck-more-card';
+          listMoreCard.innerHTML =
+            '<span class="vn-more-card-ico">' + marker + '</span>' +
+            '<span class="vn-more-card-copy">' +
+              '<span class="vn-more-card-title">See all ' + g.rounds.length + ' ' + esc(g.label) + ' companies</span>' +
+              '<span class="vn-more-card-sub">+' + remainingList + ' more · ' + esc(formatAmount(g.totalUsd)) + ' total</span>' +
+            '</span>' +
+            '<span class="vn-more-card-arr" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>';
+          listMoreCard.addEventListener('click', function () { headBtn.click(); });
+          rowsEl.appendChild(listMoreCard);
+          sec.appendChild(rowsEl);
+        } else {
+          sec.appendChild(rowsEl);
+          var listFoot = document.createElement('button');
+          listFoot.type = 'button';
+          listFoot.className = 'vn-deck-foot';
+          listFoot.innerHTML = '<span>Open ' + esc(g.label) + ' (' + g.rounds.length + ')</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+          listFoot.addEventListener('click', function () { headBtn.click(); });
+          sec.appendChild(listFoot);
+        }
         wrap.appendChild(sec);
       });
     } else {
@@ -1663,6 +1677,22 @@
         });
         body.appendChild(row);
       });
+      if (g.rounds.length > deckLimit) {
+        col.classList.add('has-more-card');
+        var remaining = g.rounds.length - deckLimit;
+        var moreCard = document.createElement('button');
+        moreCard.type = 'button';
+        moreCard.className = 'vn-deck-more-card';
+        moreCard.innerHTML =
+          '<span class="vn-more-card-ico">' + marker + '</span>' +
+          '<span class="vn-more-card-copy">' +
+            '<span class="vn-more-card-title">See all ' + g.rounds.length + ' ' + esc(g.label) + '</span>' +
+            '<span class="vn-more-card-sub">+' + remaining + ' more · ' + esc(formatAmount(g.totalUsd)) + '</span>' +
+          '</span>' +
+          '<span class="vn-more-card-arr" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>';
+        moreCard.addEventListener('click', function () { head.click(); });
+        body.appendChild(moreCard);
+      }
       col.appendChild(body);
       var foot = document.createElement('button');
       foot.type = 'button';
