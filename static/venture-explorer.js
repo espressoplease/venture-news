@@ -1491,14 +1491,19 @@
 
         var rowsEl = document.createElement('div');
         rowsEl.className = 'vn-list-rows';
-        sortListRounds(g.rounds).forEach(function (r) {
+        var sortedGroup = sortListRounds(g.rounds);
+        var listLimit = 10;
+        sortedGroup.slice(0, listLimit).forEach(function (r) {
           rowsEl.appendChild(buildListRowElement(r, g.kind));
         });
         sec.appendChild(rowsEl);
         var listFoot = document.createElement('button');
         listFoot.type = 'button';
         listFoot.className = 'vn-deck-foot';
-        listFoot.innerHTML = '<span>View all ' + g.rounds.length + ' ' + esc(g.label) + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+        var listFootText = g.rounds.length > listLimit
+          ? ('View all ' + g.rounds.length + ' ' + g.label)
+          : ('Open ' + g.label + ' (' + g.rounds.length + ')');
+        listFoot.innerHTML = '<span>' + esc(listFootText) + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
         listFoot.addEventListener('click', function () { headBtn.click(); });
         sec.appendChild(listFoot);
         wrap.appendChild(sec);
@@ -1617,7 +1622,8 @@
       var body = document.createElement('div');
       body.className = 'vn-deck-list';
       var sorted = sortListRounds(g.rounds);
-      sorted.forEach(function (r) {
+      var deckLimit = 10;
+      sorted.slice(0, deckLimit).forEach(function (r) {
         var sm = stageMeta(r.stageGroup);
         var sectorLabel = (r.company && r.company.sector) || 'Startup';
         var lead = (r.leadInvestors && r.leadInvestors.length) ? r.leadInvestors[0] : '';
@@ -1658,7 +1664,10 @@
       var foot = document.createElement('button');
       foot.type = 'button';
       foot.className = 'vn-deck-foot';
-      foot.innerHTML = '<span>View all ' + g.rounds.length + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+      var footLabel = g.rounds.length > deckLimit
+        ? ('View all ' + g.rounds.length)
+        : ('Open ' + g.label + ' (' + g.rounds.length + ')');
+      foot.innerHTML = '<span>' + esc(footLabel) + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
       foot.addEventListener('click', function () { head.click(); });
       col.appendChild(foot);
       grid.appendChild(col);
