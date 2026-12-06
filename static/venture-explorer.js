@@ -1507,8 +1507,8 @@
           listMoreCard.innerHTML =
             '<span class="vn-more-card-ico">' + marker + '</span>' +
             '<span class="vn-more-card-copy">' +
-              '<span class="vn-more-card-title">See all ' + g.rounds.length + ' ' + esc(g.label) + ' companies</span>' +
-              '<span class="vn-more-card-sub">+' + remainingList + ' more · ' + esc(formatAmount(g.totalUsd)) + ' total</span>' +
+              '<span class="vn-more-card-title">See ' + remainingList + ' more</span>' +
+              '<span class="vn-more-card-sub">' + g.rounds.length + ' ' + esc(g.label) + ' · ' + esc(formatAmount(g.totalUsd)) + '</span>' +
             '</span>' +
             '<span class="vn-more-card-arr" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>';
           listMoreCard.addEventListener('click', function () { headBtn.click(); });
@@ -1686,8 +1686,8 @@
         moreCard.innerHTML =
           '<span class="vn-more-card-ico">' + marker + '</span>' +
           '<span class="vn-more-card-copy">' +
-            '<span class="vn-more-card-title">See all ' + g.rounds.length + ' ' + esc(g.label) + '</span>' +
-            '<span class="vn-more-card-sub">+' + remaining + ' more · ' + esc(formatAmount(g.totalUsd)) + '</span>' +
+            '<span class="vn-more-card-title">See ' + remaining + ' more</span>' +
+            '<span class="vn-more-card-sub">' + g.rounds.length + ' ' + esc(g.label) + ' · ' + esc(formatAmount(g.totalUsd)) + '</span>' +
           '</span>' +
           '<span class="vn-more-card-arr" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>';
         moreCard.addEventListener('click', function () { head.click(); });
@@ -1698,7 +1698,7 @@
       foot.type = 'button';
       foot.className = 'vn-deck-foot';
       var footLabel = g.rounds.length > deckLimit
-        ? ('View all ' + g.rounds.length)
+        ? ('See ' + (g.rounds.length - deckLimit) + ' more')
         : ('Open ' + g.label + ' (' + g.rounds.length + ')');
       foot.innerHTML = '<span>' + esc(footLabel) + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
       foot.addEventListener('click', function () { head.click(); });
