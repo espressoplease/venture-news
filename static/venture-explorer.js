@@ -467,8 +467,14 @@
     if (layout) layout.classList.toggle('is-market-collapsed', on);
     var toggle = el('venture-toggle');
     if (toggle) {
-      toggle.textContent = on ? 'Show ▾' : 'Collapse ▴';
-      toggle.title = on ? 'Show funding radar' : 'Collapse funding radar';
+      var lbl = toggle.querySelector('.vn-toggle-label');
+      var icoUp = toggle.querySelector('.vn-toggle-ico-up');
+      var icoDown = toggle.querySelector('.vn-toggle-ico-down');
+      if (lbl) lbl.textContent = on ? 'Show' : 'Hide';
+      else toggle.textContent = on ? 'Show' : 'Hide';
+      if (icoUp) icoUp.classList.toggle('noshow', on);
+      if (icoDown) icoDown.classList.toggle('noshow', !on);
+      toggle.title = on ? 'Show funding rounds' : 'Hide funding rounds';
       toggle.setAttribute('aria-expanded', on ? 'false' : 'true');
     }
     if (persist) saveView();

@@ -1004,8 +1004,7 @@
               "</div>"
               "<div class=\"vn-date-pop-foot\"><button id=\"venture-date-apply\" class=\"vn-date-pop-apply\" type=\"button\">Apply</button></div>"
               "</div>"))
-        (tag (button id "venture-toggle" class "market-toggle vn-mobile-toggle" type "button" title "Collapse funding rounds")
-          (pr "Collapse ▴"))))
+        (pr "<button id=\"venture-toggle\" class=\"vn-mobile-toggle\" type=\"button\" title=\"Hide funding rounds\" aria-expanded=\"true\"><span class=\"vn-toggle-label\">Hide</span><svg class=\"vn-toggle-ico-up\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m18 15-6-6-6 6\"/></svg><svg class=\"vn-toggle-ico-down noshow\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button>")))
     (tag (div id "venture-mobile-preview" class "market-mobile-preview")
       (tag (div class "market-preview-wrap")
         (tag (div id "venture-preview-rail" class "market-preview-rail")))
