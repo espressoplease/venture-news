@@ -8,7 +8,7 @@
     offset: 0,
     groupBy: 'stage', // stage | sector | all
     viewMode: 'deck', // deck | list | squares
-    listSort: 'amount', // amount | date | name
+    listSort: 'date', // date | amount | smallest
     activeGroup: null, // Level 1: { kind, key, label } when popped into a stage/sector
     filterStage: null, // Optional combined stage filter (e.g. 'seed', 'series-a', 'series-b', 'growth')
     filterSector: null, // Optional combined sector filter (e.g. 'Developer Tools', 'Enterprise SaaS')
@@ -1346,15 +1346,18 @@
   }
 
   function sortListRounds(list) {
-    var mode = state.listSort || 'amount';
+    var mode = state.listSort || 'date';
     return (list || []).slice().sort(function (a, b) {
       if (mode === 'date') {
         var dc = String(b.announcedDate || '').localeCompare(String(a.announcedDate || ''));
         if (dc !== 0) return dc;
         return (b.amountUsd || 0) - (a.amountUsd || 0);
       }
-      if (mode === 'name') {
-        return String((a.company && a.company.name) || '').localeCompare(String((b.company && b.company.name) || ''));
+      if (mode === 'smallest') {
+        var av = (a.amountUsd && a.amountUsd > 0) ? a.amountUsd : Number.POSITIVE_INFINITY;
+        var bv = (b.amountUsd && b.amountUsd > 0) ? b.amountUsd : Number.POSITIVE_INFINITY;
+        if (av !== bv) return av - bv;
+        return String(b.announcedDate || '').localeCompare(String(a.announcedDate || ''));
       }
       var ac = (b.amountUsd || 0) - (a.amountUsd || 0);
       if (ac !== 0) return ac;
@@ -3221,7 +3224,7 @@
     if (backBtn) backBtn.addEventListener('click', popBackOneLevel);
     document.querySelectorAll('.vn-inline-sort-btn').forEach(function (sb) {
       sb.addEventListener('click', function () {
-        state.listSort = sb.dataset.lsort || 'amount';
+        state.listSort = sb.dataset.lsort || 'date';
         if (state.payload) drawFundingGraph(state.payload, false);
       });
     });

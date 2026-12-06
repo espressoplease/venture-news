@@ -10261,15 +10261,15 @@ html[data-theme="dark"] .vn-meta-foot {
     gap: 3px !important;
   }
   .vn-sleek .vn-subfilter-btn {
-    padding: 0 6px !important;
-    font-size: 11px !important;
+    padding: 0 5px !important;
+    font-size: 10.5px !important;
     gap: 3px !important;
   }
   .vn-inline-sort-btn {
-    padding: 0 4.5px !important;
-    font-size: 10.5px !important;
+    padding: 0 4px !important;
+    font-size: 10px !important;
   }
   .vn-sleek .vn-view-btn {
-    width: 22px !important;
+    width: 21px !important;
   }
 }

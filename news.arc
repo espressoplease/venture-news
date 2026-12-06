@@ -1022,9 +1022,9 @@
         (tag (div class "vn-subbar-right")
           (pr "<button id=\"venture-subfilter-btn\" class=\"vn-subfilter-btn\" type=\"button\" title=\"Filter by stage and sector\" aria-expanded=\"false\" aria-controls=\"venture-subfilter-drawer\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"/><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"/><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"/><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"/><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"/><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"/><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"/><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"/><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"/></svg><span id=\"venture-subfilter-label\">Filters</span></button>")
           (pr "<div id=\"venture-sort-toggle\" class=\"vn-inline-sort\" role=\"group\" aria-label=\"Sort rounds\">"
-              "<button type=\"button\" class=\"vn-inline-sort-btn is-active\" data-lsort=\"amount\">Largest</button>"
-              "<button type=\"button\" class=\"vn-inline-sort-btn\" data-lsort=\"date\">Newest</button>"
-              "<button type=\"button\" class=\"vn-inline-sort-btn\" data-lsort=\"name\">A–Z</button>"
+              "<button type=\"button\" class=\"vn-inline-sort-btn is-active\" data-lsort=\"date\">Newest</button>"
+              "<button type=\"button\" class=\"vn-inline-sort-btn\" data-lsort=\"amount\">Largest</button>"
+              "<button type=\"button\" class=\"vn-inline-sort-btn\" data-lsort=\"smallest\">Smallest</button>"
               "</div>")
           (pr "<div class=\"vn-view-toggle\" role=\"group\" aria-label=\"View mode\">"
               "<button id=\"venture-view-deck\" class=\"vn-view-btn is-selected\" type=\"button\" title=\"Columns view\" aria-label=\"Columns view\" aria-pressed=\"true\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"M15 3v18\"/></svg></button>"
