@@ -436,6 +436,16 @@
       (todisk market-backlog-last-published*))
     (rev published)))
 
+; Publish all pending funding rounds immediately (ASAP) so new rounds hit
+; the live feed right away while opinions, technical posts, and podcasts drip.
+(def backlog-publish-pending-funding ()
+  (let published nil
+    (each entry (keep [is (backlog-entry-category _) "funding"] (backlog-pending))
+      (whenlet id (backlog-publish-entry entry)
+        (backlog-note-published-cat "funding")
+        (push id published)))
+    (rev published)))
+
 (def backlog-current-drip-secs ()
   (let pending (len (backlog-pending))
     (if (<= pending 0)
@@ -473,12 +483,14 @@
                           (backlog-add title url source syms tags)
                           (++ ingested)))))
                   (errsafe (rmfile path))
+                  (errsafe (backlog-publish-pending-funding))
                   (when (> pub-now 0)
                     (backlog-publish-balanced pub-now)))))))
         ingested))))
 
 (defbg market-backlog-drip (* 30 sec*)
   (errsafe (backlog-ingest-inbox))
+  (errsafe (backlog-publish-pending-funding))
   (when (and (backlog-ready-to-drip) (backlog-pending))
     (backlog-publish-balanced 1)))
 
