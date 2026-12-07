@@ -179,6 +179,9 @@
         if (!a) return;
         var href = a.getAttribute('href');
         if (href && href !== '#') markVisitedUrl(href);
+        if (ev.detail > 0 && a.classList.contains('vn-item-url')) {
+          window.setTimeout(function () { if (document.activeElement === a) a.blur(); }, 0);
+        }
       }
       document.addEventListener('click', onTrackVisited);
       document.addEventListener('auxclick', onTrackVisited);

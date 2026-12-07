@@ -10509,8 +10509,17 @@ html[data-theme="dark"] .feed-pag-gap {
   display: none;
   align-items: center;
   justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
   flex-shrink: 0;
-  color: #059669;
+}
+.vn-item-url-check .visited-check-ico {
+  width: 10px;
+  height: 10px;
 }
 .vn-item-url.is-visited .vn-item-url-check {
   display: inline-flex;
@@ -10566,7 +10575,9 @@ html[data-theme="dark"] .vn-item-url.is-visited {
   color: #8b95a7 !important;
 }
 html[data-theme="dark"] .vn-item-url-check {
-  color: #34d399;
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.36);
+  color: #4ade80;
 }
 
 /* Obvious visited state + Lucide check badge across main story lists & sub-links */
@@ -10585,13 +10596,14 @@ html[data-theme="dark"] .vn-item-url-check {
   flex-shrink: 0;
 }
 .visited-check-badge.is-inline {
-  width: auto;
-  height: auto;
+  width: 14px;
+  height: 14px;
   margin-right: 4px;
-  vertical-align: -1.5px;
-  background: transparent;
-  border: none;
-  color: #059669;
+  vertical-align: -2px;
+}
+.visited-check-badge.is-inline .visited-check-ico {
+  width: 9.5px;
+  height: 9.5px;
 }
 .visited-check-ico {
   display: block;
@@ -10619,11 +10631,6 @@ html[data-theme="dark"] .visited-check-badge {
   background: rgba(34, 197, 94, 0.16);
   border-color: rgba(74, 222, 128, 0.36);
   color: #4ade80;
-}
-html[data-theme="dark"] .visited-check-badge.is-inline {
-  background: transparent;
-  border: none;
-  color: #34d399;
 }
 html[data-theme="dark"] .feed-card.is-visited-card {
   background: rgba(255, 255, 255, 0.015);
