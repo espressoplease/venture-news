@@ -10460,7 +10460,7 @@ html[data-theme="dark"] .feed-pag-gap {
 }
 
 /* =========================================================================
-   COMPANY HOMEPAGE URL ROW (Explorer Lists) + CLEAR VISITED LINK COLORS
+   COMPANY HOMEPAGE URL ROW (Explorer Lists) + OBVIOUS VISITED STATES + CHECK
    ========================================================================= */
 .vn-deck-item,
 .vn-list-row {
@@ -10481,41 +10481,61 @@ html[data-theme="dark"] .feed-pag-gap {
 .vn-item-url:link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   max-width: 100%;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #eef1fe;
-  border: 1px solid #d9e0fb;
-  color: #2c3fb8 !important;
+  background: #eff4ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8 !important;
   font: 600 11px/1.2 var(--font-mono);
   text-decoration: none !important;
   transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
 }
-.vn-item-url span {
+.vn-item-url:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.vn-item-url:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.vn-item-url-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.vn-item-url svg {
+.vn-item-url-check {
+  display: none;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  opacity: 0.85;
+  color: #059669;
+}
+.vn-item-url.is-visited .vn-item-url-check {
+  display: inline-flex;
+}
+.vn-item-url-ext {
+  flex-shrink: 0;
+  opacity: 0.78;
 }
 .vn-item-url:hover {
-  background: #e1e7fd;
-  border-color: #b7c4f7;
-  color: #1e2d96 !important;
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e40af !important;
 }
 .vn-item-url:visited,
 .vn-item-url.is-visited {
-  color: #8b5ea3 !important;
-  background: #f5eff8;
-  border-color: #e3d3ec;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #64748b !important;
+  font-weight: 500;
 }
 .vn-item-url:visited:hover,
 .vn-item-url.is-visited:hover {
-  background: #ede2f4;
-  color: #73488b !important;
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #475569 !important;
 }
 @media only screen and (max-width: 640px) {
   .vn-item-url-row {
@@ -10530,34 +10550,84 @@ html[data-theme="dark"] .feed-pag-gap {
 }
 html[data-theme="dark"] .vn-item-url,
 html[data-theme="dark"] .vn-item-url:link {
-  background: rgba(129, 140, 248, 0.14);
-  border-color: rgba(129, 140, 248, 0.30);
-  color: #93a7ff !important;
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.34);
+  color: #93c5fd !important;
 }
 html[data-theme="dark"] .vn-item-url:hover {
-  background: rgba(129, 140, 248, 0.24);
-  border-color: rgba(165, 180, 252, 0.48);
-  color: #c2ceff !important;
+  background: rgba(59, 130, 246, 0.26);
+  border-color: rgba(147, 197, 253, 0.50);
+  color: #bfdbfe !important;
 }
 html[data-theme="dark"] .vn-item-url:visited,
 html[data-theme="dark"] .vn-item-url.is-visited {
-  background: rgba(183, 148, 214, 0.13);
-  border-color: rgba(183, 148, 214, 0.30);
-  color: #c29de0 !important;
+  background: rgba(148, 163, 184, 0.10);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #8b95a7 !important;
+}
+html[data-theme="dark"] .vn-item-url-check {
+  color: #34d399;
 }
 
-/* Clearly noticeable visited link color across main story lists & sub-links */
+/* Obvious visited state + Lucide check badge across main story lists & sub-links */
+.visited-check-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
+  flex-shrink: 0;
+}
+.visited-check-badge.is-inline {
+  width: auto;
+  height: auto;
+  margin-right: 4px;
+  vertical-align: -1.5px;
+  background: transparent;
+  border: none;
+  color: #059669;
+}
+.visited-check-ico {
+  display: block;
+  flex-shrink: 0;
+}
+.feed-card.is-visited-card {
+  background: #f8f9fb;
+  border-color: #e6e9f2;
+}
 .feed-hl a:visited,
 .feed-hl a.is-visited,
 .titleline > a:visited,
 .titleline > a.is-visited,
 .company-article-link:visited,
 .company-article-link.is-visited {
-  color: #846fa6 !important;
+  color: #7b8494 !important;
+  font-weight: 400 !important;
 }
 .vn-sub-link:visited,
 .vn-sub-link.is-visited {
-  color: #8b5ea3 !important;
+  color: #64748b !important;
+  font-weight: 500;
+}
+html[data-theme="dark"] .visited-check-badge {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.36);
+  color: #4ade80;
+}
+html[data-theme="dark"] .visited-check-badge.is-inline {
+  background: transparent;
+  border: none;
+  color: #34d399;
+}
+html[data-theme="dark"] .feed-card.is-visited-card {
+  background: rgba(255, 255, 255, 0.015);
+  border-color: #1e2438;
 }
 html[data-theme="dark"] .feed-hl a:visited,
 html[data-theme="dark"] .feed-hl a.is-visited,
@@ -10565,9 +10635,10 @@ html[data-theme="dark"] .titleline > a:visited,
 html[data-theme="dark"] .titleline > a.is-visited,
 html[data-theme="dark"] .company-article-link:visited,
 html[data-theme="dark"] .company-article-link.is-visited {
-  color: #7e86ab !important;
+  color: #6c768a !important;
+  font-weight: 400 !important;
 }
 html[data-theme="dark"] .vn-sub-link:visited,
 html[data-theme="dark"] .vn-sub-link.is-visited {
-  color: #c29de0 !important;
+  color: #8b95a7 !important;
 }

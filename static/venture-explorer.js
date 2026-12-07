@@ -38,6 +38,9 @@
   var themeStorageKey = 'venture-news.theme.v1';
   var visitedStorageKey = 'venture-news.visited.v1';
   var visitedUrlSet = null;
+  var accountVisitedState = { loaded: false, signedIn: false, pending: [] };
+  var VISITED_LINK_SELECTOR = 'a.vn-item-url, .feed-hl a, .titleline > a, a.vn-sub-link, a.company-article-link';
+  var LUCIDE_CHECK_SVG = '<svg class="visited-check-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
   function normVisitedUrl(url) {
     if (!url) return '';
@@ -57,33 +60,131 @@
     } catch (_) {}
     return visitedUrlSet;
   }
+  function saveVisitedLocal() {
+    if (!visitedUrlSet) return;
+    try {
+      var keys = Object.keys(visitedUrlSet);
+      if (keys.length > 800) keys = keys.slice(keys.length - 800);
+      localStorage.setItem(visitedStorageKey, JSON.stringify(keys));
+    } catch (_) {}
+  }
   function isVisitedUrl(url) {
     var k = normVisitedUrl(url);
     return !!(k && loadVisitedUrls()[k]);
+  }
+  function decorateVisitedLink(a) {
+    if (!a) return;
+    a.classList.add('is-visited');
+    if (!a.classList.contains('vn-item-url') && !a.querySelector('.visited-check-badge')) {
+      var badge = document.createElement('span');
+      badge.className = a.classList.contains('vn-sub-link') ? 'visited-check-badge is-inline' : 'visited-check-badge';
+      badge.setAttribute('aria-label', 'Visited');
+      badge.title = 'Visited';
+      badge.innerHTML = LUCIDE_CHECK_SVG;
+      a.insertBefore(badge, a.firstChild);
+    }
+    if (a.matches && a.matches('.feed-hl a, .company-article-link')) {
+      var card = a.closest('.feed-card');
+      if (card) card.classList.add('is-visited-card');
+    }
+  }
+  function pushVisitedToAccount(urls) {
+    if (!urls || !urls.length) return;
+    try {
+      var body = new URLSearchParams();
+      if (urls.length === 1) body.set('url', urls[0]);
+      else body.set('urls', urls.slice(-200).join('\n'));
+      fetch('/visited.json', {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: body.toString()
+      }).catch(function () {});
+    } catch (_) {}
+  }
+  function syncAccountVisited() {
+    fetch('/visited.json', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
+      .then(function (data) {
+        accountVisitedState.loaded = true;
+        if (!data || !data.ok || !data.signedIn) {
+          accountVisitedState.signedIn = false;
+          accountVisitedState.pending = [];
+          return;
+        }
+        accountVisitedState.signedIn = true;
+        var map = loadVisitedUrls();
+        var serverSet = {};
+        var serverUrls = Array.isArray(data.urls) ? data.urls : [];
+        var mergedNewFromServer = false;
+        serverUrls.forEach(function (raw) {
+          var k = normVisitedUrl(raw);
+          if (!k) return;
+          serverSet[k] = true;
+          if (!map[k]) {
+            map[k] = true;
+            mergedNewFromServer = true;
+          }
+        });
+        if (mergedNewFromServer) {
+          saveVisitedLocal();
+          applyVisitedClasses(document);
+        }
+        var toUpload = [];
+        Object.keys(map).forEach(function (k) {
+          if (!serverSet[k]) toUpload.push(k);
+        });
+        accountVisitedState.pending.forEach(function (k) {
+          if (k && !serverSet[k] && toUpload.indexOf(k) < 0) toUpload.push(k);
+        });
+        accountVisitedState.pending = [];
+        if (toUpload.length) pushVisitedToAccount(toUpload);
+      })
+      .catch(function () {
+        accountVisitedState.loaded = true;
+      });
   }
   function markVisitedUrl(url) {
     var k = normVisitedUrl(url);
     if (!k) return;
     var map = loadVisitedUrls();
-    if (!map[k]) {
+    var isNew = !map[k];
+    if (isNew) {
       map[k] = true;
-      try {
-        var keys = Object.keys(map);
-        if (keys.length > 800) keys = keys.slice(keys.length - 800);
-        localStorage.setItem(visitedStorageKey, JSON.stringify(keys));
-      } catch (_) {}
+      saveVisitedLocal();
     }
-    document.querySelectorAll('a.vn-item-url, .feed-hl a, .titleline > a, a.vn-sub-link, a.company-article-link').forEach(function (a) {
-      if (normVisitedUrl(a.getAttribute('href')) === k) a.classList.add('is-visited');
+    if (accountVisitedState.signedIn) {
+      pushVisitedToAccount([k]);
+    } else if (!accountVisitedState.loaded) {
+      if (accountVisitedState.pending.indexOf(k) < 0) accountVisitedState.pending.push(k);
+    }
+    document.querySelectorAll(VISITED_LINK_SELECTOR).forEach(function (a) {
+      if (normVisitedUrl(a.getAttribute('href')) === k) decorateVisitedLink(a);
     });
   }
   function applyVisitedClasses(root) {
     var map = loadVisitedUrls();
     var scope = root || document;
-    scope.querySelectorAll('a.vn-item-url, .feed-hl a, .titleline > a, a.vn-sub-link, a.company-article-link').forEach(function (a) {
+    scope.querySelectorAll(VISITED_LINK_SELECTOR).forEach(function (a) {
       var k = normVisitedUrl(a.getAttribute('href'));
-      if (k && map[k]) a.classList.add('is-visited');
+      if (k && map[k]) decorateVisitedLink(a);
     });
+  }
+  function initVisitedTracking() {
+    if (!document.__vnVisitedBound) {
+      document.__vnVisitedBound = true;
+      function onTrackVisited(ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest(VISITED_LINK_SELECTOR) : null;
+        if (!a) return;
+        var href = a.getAttribute('href');
+        if (href && href !== '#') markVisitedUrl(href);
+      }
+      document.addEventListener('click', onTrackVisited);
+      document.addEventListener('auxclick', onTrackVisited);
+    }
+    applyVisitedClasses(document);
+    syncAccountVisited();
   }
   function companyHomepageInfo(co) {
     if (!co) return null;
@@ -101,9 +202,10 @@
     if (!info) return '';
     var vis = isVisitedUrl(info.href) ? ' is-visited' : '';
     return '<div class="vn-item-url-row' + (extraClass ? ' ' + extraClass : '') + '">' +
-      '<a class="vn-item-url' + vis + '" href="' + esc(info.href) + '" target="_blank" rel="noopener noreferrer" title="Open ' + esc(info.label) + ' in a new tab">' +
-        '<span>' + esc(info.label) + '</span>' +
-        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>' +
+      '<a class="vn-item-url' + vis + '" href="' + esc(info.href) + '" target="_blank" rel="noopener noreferrer" title="' + (vis ? 'Visited · ' : '') + 'Open ' + esc(info.label) + ' in a new tab">' +
+        '<span class="vn-item-url-check" aria-hidden="true">' + LUCIDE_CHECK_SVG + '</span>' +
+        '<span class="vn-item-url-label">' + esc(info.label) + '</span>' +
+        '<svg class="vn-item-url-ext" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>' +
       '</a>' +
     '</div>';
   }
@@ -3498,19 +3600,10 @@
     if (bFund) bFund.addEventListener('click', showFundingFeed);
     if (bTech) bTech.addEventListener('click', function () { showArticleBoard('technical'); });
     if (bPod) bPod.addEventListener('click', function () { showArticleBoard('podcasts'); });
-
-    function onTrackVisited(ev) {
-      var a = ev.target && ev.target.closest ? ev.target.closest('a.vn-item-url, .feed-hl a, .titleline > a, a.vn-sub-link, a.company-article-link') : null;
-      if (!a) return;
-      var href = a.getAttribute('href');
-      if (href && href !== '#') markVisitedUrl(href);
-    }
-    document.addEventListener('click', onTrackVisited);
-    document.addEventListener('auxclick', onTrackVisited);
-    applyVisitedClasses(document);
   }
 
   function init() {
+    initVisitedTracking();
     if (!el('venture-strip')) {
       setupTopBar();
       return;
