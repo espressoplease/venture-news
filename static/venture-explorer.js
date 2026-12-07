@@ -806,6 +806,7 @@
         var radarBtn = wrap.querySelector('.vn-sub-radar-btn');
         if (radarBtn) radarBtn.addEventListener('click', function () { focusRoundInRadar(round); });
         subline.appendChild(wrap);
+        applyVisitedClasses(wrap);
       }
     });
   }
