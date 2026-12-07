@@ -12,7 +12,7 @@
      site-url*     (or (readenv "SITE_URL" nil)
                        "http://localhost:@port") ; no trailing slash
      hn-url*       "https://news.ycombinator.com"
-     site-email*   "hello@@venturenews.fyi"
+     site-email*   "hi@@venturenews.fyi"
      parent-url*   "/"
      favicon-url*  ""
      site-desc*    "Daily VC opinions, founder memos, and visual startup funding tracker" ; for rss feed
