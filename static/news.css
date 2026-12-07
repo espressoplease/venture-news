@@ -10458,3 +10458,116 @@ html[data-theme="dark"] .feed-pag-meta,
 html[data-theme="dark"] .feed-pag-gap {
   color: #7d87a8;
 }
+
+/* =========================================================================
+   COMPANY HOMEPAGE URL ROW (Explorer Lists) + CLEAR VISITED LINK COLORS
+   ========================================================================= */
+.vn-deck-item,
+.vn-list-row {
+  box-sizing: border-box;
+}
+.vn-item-url-row {
+  display: flex;
+  align-items: center;
+  margin-top: 5px;
+}
+.vn-item-url-row.is-deck {
+  padding-left: 26px;
+}
+.vn-item-url-row.is-list {
+  margin-top: 5px;
+}
+.vn-item-url,
+.vn-item-url:link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eef1fe;
+  border: 1px solid #d9e0fb;
+  color: #2c3fb8 !important;
+  font: 600 11px/1.2 var(--font-mono);
+  text-decoration: none !important;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+.vn-item-url span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vn-item-url svg {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.vn-item-url:hover {
+  background: #e1e7fd;
+  border-color: #b7c4f7;
+  color: #1e2d96 !important;
+}
+.vn-item-url:visited,
+.vn-item-url.is-visited {
+  color: #8b5ea3 !important;
+  background: #f5eff8;
+  border-color: #e3d3ec;
+}
+.vn-item-url:visited:hover,
+.vn-item-url.is-visited:hover {
+  background: #ede2f4;
+  color: #73488b !important;
+}
+@media only screen and (max-width: 640px) {
+  .vn-item-url-row {
+    margin-top: 7px;
+  }
+  .vn-item-url,
+  .vn-item-url:link {
+    min-height: 30px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+}
+html[data-theme="dark"] .vn-item-url,
+html[data-theme="dark"] .vn-item-url:link {
+  background: rgba(129, 140, 248, 0.14);
+  border-color: rgba(129, 140, 248, 0.30);
+  color: #93a7ff !important;
+}
+html[data-theme="dark"] .vn-item-url:hover {
+  background: rgba(129, 140, 248, 0.24);
+  border-color: rgba(165, 180, 252, 0.48);
+  color: #c2ceff !important;
+}
+html[data-theme="dark"] .vn-item-url:visited,
+html[data-theme="dark"] .vn-item-url.is-visited {
+  background: rgba(183, 148, 214, 0.13);
+  border-color: rgba(183, 148, 214, 0.30);
+  color: #c29de0 !important;
+}
+
+/* Clearly noticeable visited link color across main story lists & sub-links */
+.feed-hl a:visited,
+.feed-hl a.is-visited,
+.titleline > a:visited,
+.titleline > a.is-visited,
+.company-article-link:visited,
+.company-article-link.is-visited {
+  color: #846fa6 !important;
+}
+.vn-sub-link:visited,
+.vn-sub-link.is-visited {
+  color: #8b5ea3 !important;
+}
+html[data-theme="dark"] .feed-hl a:visited,
+html[data-theme="dark"] .feed-hl a.is-visited,
+html[data-theme="dark"] .titleline > a:visited,
+html[data-theme="dark"] .titleline > a.is-visited,
+html[data-theme="dark"] .company-article-link:visited,
+html[data-theme="dark"] .company-article-link.is-visited {
+  color: #7e86ab !important;
+}
+html[data-theme="dark"] .vn-sub-link:visited,
+html[data-theme="dark"] .vn-sub-link.is-visited {
+  color: #c29de0 !important;
+}

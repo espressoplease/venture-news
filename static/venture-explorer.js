@@ -36,6 +36,77 @@
   var viewKey = 'venture-news.view.v2';
   var watchKey = 'venture-news.watchlist.v1';
   var themeStorageKey = 'venture-news.theme.v1';
+  var visitedStorageKey = 'venture-news.visited.v1';
+  var visitedUrlSet = null;
+
+  function normVisitedUrl(url) {
+    if (!url) return '';
+    try {
+      var u = new URL(url, location.origin);
+      return (u.origin + u.pathname + u.search).replace(/\/+$/, '').toLowerCase();
+    } catch (_) {
+      return String(url).trim().replace(/\/+$/, '').toLowerCase();
+    }
+  }
+  function loadVisitedUrls() {
+    if (visitedUrlSet) return visitedUrlSet;
+    visitedUrlSet = {};
+    try {
+      var arr = JSON.parse(localStorage.getItem(visitedStorageKey) || '[]');
+      if (Array.isArray(arr)) arr.forEach(function (k) { if (typeof k === 'string' && k) visitedUrlSet[k] = true; });
+    } catch (_) {}
+    return visitedUrlSet;
+  }
+  function isVisitedUrl(url) {
+    var k = normVisitedUrl(url);
+    return !!(k && loadVisitedUrls()[k]);
+  }
+  function markVisitedUrl(url) {
+    var k = normVisitedUrl(url);
+    if (!k) return;
+    var map = loadVisitedUrls();
+    if (!map[k]) {
+      map[k] = true;
+      try {
+        var keys = Object.keys(map);
+        if (keys.length > 800) keys = keys.slice(keys.length - 800);
+        localStorage.setItem(visitedStorageKey, JSON.stringify(keys));
+      } catch (_) {}
+    }
+    document.querySelectorAll('a.vn-item-url, .feed-hl a, .titleline > a, a.vn-sub-link, a.company-article-link').forEach(function (a) {
+      if (normVisitedUrl(a.getAttribute('href')) === k) a.classList.add('is-visited');
+    });
+  }
+  function applyVisitedClasses(root) {
+    var map = loadVisitedUrls();
+    var scope = root || document;
+    scope.querySelectorAll('a.vn-item-url, .feed-hl a, .titleline > a, a.vn-sub-link, a.company-article-link').forEach(function (a) {
+      var k = normVisitedUrl(a.getAttribute('href'));
+      if (k && map[k]) a.classList.add('is-visited');
+    });
+  }
+  function companyHomepageInfo(co) {
+    if (!co) return null;
+    var raw = (co.website || '').trim();
+    var dom = (co.domain || '').trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '');
+    if (!raw && dom) raw = 'https://' + dom;
+    if (!raw) return null;
+    if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    var label = dom || hostname(raw);
+    if (!label) return null;
+    return { href: raw, label: label };
+  }
+  function companyUrlRowHtml(co, extraClass) {
+    var info = companyHomepageInfo(co);
+    if (!info) return '';
+    var vis = isVisitedUrl(info.href) ? ' is-visited' : '';
+    return '<div class="vn-item-url-row' + (extraClass ? ' ' + extraClass : '') + '">' +
+      '<a class="vn-item-url' + vis + '" href="' + esc(info.href) + '" target="_blank" rel="noopener noreferrer" title="Open ' + esc(info.label) + ' in a new tab">' +
+        '<span>' + esc(info.label) + '</span>' +
+        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>' +
+      '</a>' +
+    '</div>';
+  }
   var STAGE_META = {
     'seed': { label: 'Seed', short: 'Seed', mini: 'Seed', color: '#d97706', border: '#e7d6b4', borderDark: '#4d3e20', bg: '#fef3c7', bgDark: 'rgba(251, 191, 36, 0.16)', ink: '#92400e', inkDark: '#fbbf24', soft: 'rgba(217, 119, 6, 0.10)' },
     'series-a': { label: 'Series A', short: 'Ser A', mini: 'A', color: '#0f766e', border: '#c2dfd9', borderDark: '#1f4946', bg: '#ccfbf1', bgDark: 'rgba(45, 212, 191, 0.16)', ink: '#115e59', inkDark: '#2dd4bf', soft: 'rgba(15, 118, 110, 0.10)' },
@@ -1378,8 +1449,9 @@
       ? sectorBadgeHtml(sectorLabel, shortSectorLabel(sectorLabel), 'is-sub', 11)
       : stageBadgeHtml(r.stageGroup, sm.short, 'is-xs');
 
-    var btn = document.createElement('button');
-    btn.type = 'button';
+    var btn = document.createElement('div');
+    btn.setAttribute('role', 'button');
+    btn.tabIndex = 0;
     btn.className = 'vn-list-row' + (r.id === state.selectedRoundId ? ' is-selected' : '');
     btn.dataset.roundId = r.id;
     btn.style.setProperty('--b-ink', sm.ink);
@@ -1390,6 +1462,7 @@
         '<div class="vn-list-main-text">' +
           '<div class="vn-list-name-line"><span class="vn-list-name">' + esc((r.company && r.company.name) || '') + '</span></div>' +
           (desc ? '<div class="vn-list-desc">' + esc(desc) + '</div>' : '') +
+          companyUrlRowHtml(r.company, 'is-list') +
         '</div>' +
       '</div>' +
       '<div class="vn-list-meta">' + badgeHtml + '</div>' +
@@ -1399,8 +1472,15 @@
         '<span class="vn-list-date">' + esc(formatShortDate(r.announcedDate)) + '</span>' +
         '<span class="vn-list-amt">' + esc(r.amountDisplay) + '</span>' +
       '</div>';
-    btn.addEventListener('click', function () {
+    btn.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('a.vn-item-url')) return;
       popIntoCompany(r, null, null, sm.color, false);
+    });
+    btn.addEventListener('keydown', function (ev) {
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === btn) {
+        ev.preventDefault();
+        popIntoCompany(r, null, null, sm.color, false);
+      }
     });
     return btn;
   }
@@ -1653,8 +1733,9 @@
           : stageBadgeHtml(r.stageGroup, sm.short, 'is-deck', 10);
         var subTail = lead || (r.announcedDate ? formatShortDate(r.announcedDate) : '');
 
-        var row = document.createElement('button');
-        row.type = 'button';
+        var row = document.createElement('div');
+        row.setAttribute('role', 'button');
+        row.tabIndex = 0;
         row.className = 'vn-deck-item' + (r.id === state.selectedRoundId ? ' is-selected' : '');
         row.dataset.roundId = r.id;
         row.style.setProperty('--b-ink', sm.ink);
@@ -1672,9 +1753,17 @@
             '<span class="vn-deck-item-amt">' + esc(r.amountDisplay) + '</span>' +
           '</div>' +
           (splitDesc ? '<div class="vn-deck-item-short">' + esc(splitDesc) + '</div>' : '') +
-          (desc ? '<div class="vn-deck-item-desc">' + esc(desc) + '</div>' : '');
-        row.addEventListener('click', function () {
+          (desc ? '<div class="vn-deck-item-desc">' + esc(desc) + '</div>' : '') +
+          companyUrlRowHtml(r.company, 'is-deck');
+        row.addEventListener('click', function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest('a.vn-item-url')) return;
           popIntoCompany(r, null, null, sm.color, false);
+        });
+        row.addEventListener('keydown', function (ev) {
+          if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === row) {
+            ev.preventDefault();
+            popIntoCompany(r, null, null, sm.color, false);
+          }
         });
         body.appendChild(row);
       });
@@ -2908,6 +2997,7 @@
       buildClientPaginationHtml(filtered.length, state.boardPage, VN_BOARD_PER_PAGE);
     wireUnifiedVotes(panel);
     wireClientPagination(panel, renderVnFilteredAll);
+    applyVisitedClasses(panel);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
   function applyVnUniversalFilters() {
@@ -3068,6 +3158,7 @@
 
     wireUnifiedVotes(panel);
     wireClientPagination(panel, function () { renderArticleBoard(mode); });
+    applyVisitedClasses(panel);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
 
@@ -3187,6 +3278,7 @@
 
     wireUnifiedVotes(panel);
     wireClientPagination(panel, renderFundingFeed);
+    applyVisitedClasses(panel);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
 
     panel.querySelectorAll('[data-toggle-desc]').forEach(function (btn) {
@@ -3406,6 +3498,16 @@
     if (bFund) bFund.addEventListener('click', showFundingFeed);
     if (bTech) bTech.addEventListener('click', function () { showArticleBoard('technical'); });
     if (bPod) bPod.addEventListener('click', function () { showArticleBoard('podcasts'); });
+
+    function onTrackVisited(ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a.vn-item-url, .feed-hl a, .titleline > a, a.vn-sub-link, a.company-article-link') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (href && href !== '#') markVisitedUrl(href);
+    }
+    document.addEventListener('click', onTrackVisited);
+    document.addEventListener('auxclick', onTrackVisited);
+    applyVisitedClasses(document);
   }
 
   function init() {
