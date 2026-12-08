@@ -24,6 +24,11 @@ DATA_DIR = Path(os.environ.get("VENTURE_DATA_DIR", ROOT / "arc/news/venture"))
 DB_PATH = DATA_DIR / "venture.sqlite3"
 log = logging.getLogger("venture-service")
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from analytics_store import AnalyticsStore
+
+ANALYTICS = AnalyticsStore(DATA_DIR / "analytics.sqlite3", "Venture News", ["venturenews.fyi"])
+
 RANGE_DAYS = {
     "1d": 1,
     "5d": 5,
@@ -865,6 +870,9 @@ class VentureHandler(BaseHTTPRequestHandler):
                 self.send_json(200 if payload.get("ok") else 404, payload)
             elif parsed.path == "/venture-health":
                 self.send_json(200, query_health())
+            elif parsed.path == "/analytics-summary":
+                rng = q.get("range", ["7d"])[0]
+                self.send_json(200, ANALYTICS.summary(rng))
             else:
                 self.send_json(404, {"ok": False, "error": "Not found"})
         except Exception as exc:
@@ -874,12 +882,18 @@ class VentureHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         try:
-            if parsed.path != "/venture-round-upsert":
-                self.send_json(404, {"ok": False, "error": "Not found"})
-                return
             length = min(65536, max(0, int(self.headers.get("Content-Length", "0") or 0)))
             raw = self.rfile.read(length).decode("utf-8", errors="ignore")
             data = json.loads(raw) if raw else {}
+            if parsed.path == "/analytics-ingest":
+                if not isinstance(data, dict):
+                    self.send_json(400, {"ok": False, "error": "invalid_payload"})
+                    return
+                self.send_json(200, ANALYTICS.record(data))
+                return
+            if parsed.path != "/venture-round-upsert":
+                self.send_json(404, {"ok": False, "error": "Not found"})
+                return
             if not isinstance(data, dict) or not (data.get("company") or "").strip():
                 self.send_json(400, {"ok": False, "error": "company is required"})
                 return
