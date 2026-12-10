@@ -1433,13 +1433,8 @@
 
 (def news-feed-intro ()
   (tag (div id "feed-intro" class "feed-intro vn-intro-sleek")
-    (tag (div class "vn-intro-head")
-      (tag (p class "feed-intro-desc")
-        (pr "Track global startup funding rounds. Find opinion pieces and podcasts on venture and company building."))
-      (pr "<a class=\"vn-ph-badge\" href=\"https://www.producthunt.com/products/venture-news-2?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-venture-news-3\" target=\"_blank\" rel=\"noopener noreferrer\">"
-          "<img class=\"vn-ph-img vn-ph-light\" alt=\"Venture News - Live startup funding radar, founder essays &amp; podcasts | Product Hunt\" width=\"250\" height=\"54\" src=\"https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1343250&amp;theme=light&amp;t=1796885215058\">"
-          "<img class=\"vn-ph-img vn-ph-dark\" alt=\"Venture News - Live startup funding radar, founder essays &amp; podcasts | Product Hunt\" width=\"250\" height=\"54\" src=\"https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1343250&amp;theme=dark&amp;t=1796885215058\">"
-          "</a>"))
+    (tag (p class "feed-intro-desc")
+      (pr "Track global startup funding rounds. Find opinion pieces and podcasts on venture and company building."))
     (tag (div class "feed-mode-bar")
       (tag (div class "feed-mode-toggle" role "tablist")
         (tag (button id "feed-mode-all" class "feed-mode-btn is-active" type "button")
