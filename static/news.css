@@ -9449,12 +9449,48 @@ html[data-theme="dark"] .topbar-sister-link:hover {
   margin: 0 0 14px;
   padding: 0 0 12px;
 }
+.vn-intro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 11px;
+}
 .feed-intro.vn-intro-sleek .feed-intro-desc {
-  margin: 0 0 10px;
+  margin: 0;
+  flex: 1 1 250px;
   font-size: 14.5px;
   line-height: 1.45;
   color: #4b5063;
   letter-spacing: -0.005em;
+}
+.vn-ph-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  text-decoration: none;
+  border-radius: 9px;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+.vn-ph-badge:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+.vn-ph-img {
+  display: block;
+  width: auto;
+  height: 42px;
+}
+.vn-ph-dark { display: none; }
+html[data-theme="dark"] .vn-ph-light { display: none; }
+html[data-theme="dark"] .vn-ph-dark { display: block; }
+@media (max-width: 640px) {
+  .vn-intro-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+  }
+  .vn-ph-img { height: 40px; }
 }
 .feed-intro.vn-intro-sleek .feed-mode-bar {
   display: flex;
