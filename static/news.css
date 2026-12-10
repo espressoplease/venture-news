@@ -9490,6 +9490,10 @@ html[data-theme="dark"] .vn-ph-dark { display: block; }
     align-items: flex-start;
     gap: 9px;
   }
+  .feed-intro.vn-intro-sleek .vn-intro-head .feed-intro-desc {
+    flex: 0 0 auto;
+    width: 100%;
+  }
   .vn-ph-img { height: 40px; }
 }
 .feed-intro.vn-intro-sleek .feed-mode-bar {
