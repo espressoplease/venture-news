@@ -35,13 +35,14 @@ INDEXNOW_KEY = "vn94c7e2a81b5f3d0e6a4c2b8f1e9d7a3c"
 INDEXNOW_PATH = f"/indexnow-{INDEXNOW_KEY}.txt"
 
 STAGE_HUBS = [
-    ("seed", "Seed & Pre-Seed", "Seed", "Early-stage Pre-Seed and Seed startup funding rounds worldwide."),
-    ("series-a", "Series A", "Series A", "Series A startup funding rounds, lead investors, and newly scaling teams."),
-    ("series-b", "Series B", "Series B", "Series B startup funding rounds and growth-stage breakout companies."),
-    ("series-c-plus", "Series C+", "Series C+", "Late-stage Series C, Series D+, and Growth funding rounds globally."),
+    ("seed", "Seed & Pre-Seed", "seed", "Early-stage Pre-Seed and Seed startup funding rounds worldwide."),
+    ("series-a", "Series A", "series-a", "Series A startup funding rounds, lead investors, and newly scaling teams."),
+    ("series-b", "Series B", "series-b", "Series B startup funding rounds and growth-stage breakout companies."),
+    ("series-c-plus", "Series C+", "growth", "Late-stage Series C, Series D+, and Growth funding rounds globally."),
 ]
 STAGE_SLUG_TO_GROUP = {slug: grp for slug, _, grp, _ in STAGE_HUBS}
 STAGE_GROUP_TO_SLUG = {grp: slug for slug, _, grp, _ in STAGE_HUBS}
+STAGE_GROUP_TO_LABEL = {grp: label for _, label, grp, _ in STAGE_HUBS}
 
 _ARTICLES_LOCK = threading.Lock()
 _ARTICLES_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
@@ -469,7 +470,7 @@ def render_layout(
 <body>
   <header class="seo-nav">
     <div class="seo-nav-in">
-      <a class="seo-brand" href="/"><img src="/vn-logo.svg" alt="Venture News">{SITE_NAME}</a>
+      <a class="seo-brand" href="/"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#2d3b9e"/><path d="M5.5 16.5L10 12l3 3 5.5-6.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18.5" cy="8.5" r="2" fill="#4ade80"/></svg>{SITE_NAME}</a>
       <nav class="seo-nav-links" aria-label="Primary">{nav_html}<a class="seo-cta-btn" href="/submit">+ Submit Round</a></nav>
     </div>
   </header>
@@ -828,8 +829,9 @@ class VentureSEO:
         latest = rounds[0] if rounds else {}
         amt_str = latest.get("amount_display") or fmt_usd_clean(latest.get("amount_usd"))
         stage_str = latest.get("stage") or latest.get("stage_group") or "Funding"
-        stage_grp = latest.get("stage_group") or "Seed"
+        stage_grp = (latest.get("stage_group") or "seed").lower()
         stage_slug = STAGE_GROUP_TO_SLUG.get(stage_grp, "seed")
+        stage_grp_label = STAGE_GROUP_TO_LABEL.get(stage_grp, stage_str)
         sec = comp_d.get("sector") or "AI & Software"
         sec_slug = slugify(sec)
         total_raised = sum(float(r.get("amount_usd") or 0) for r in rounds)
@@ -966,7 +968,7 @@ class VentureSEO:
   <div class="seo-pills">
     <span class="seo-pill is-accent">{esc(amt_str)} · {esc(stage_str)}</span>
     <a class="seo-pill" href="/sector/{esc(sec_slug)}">{esc(sec)}</a>
-    <a class="seo-pill" href="/stage/{esc(stage_slug)}">{esc(stage_grp)}</a>
+    <a class="seo-pill" href="/stage/{esc(stage_slug)}">{esc(stage_grp_label)}</a>
     {f'<span class="seo-pill">{esc(comp_d["hq"])}</span>' if comp_d.get("hq") else ''}
     {ym_pill}
   </div>
@@ -1229,7 +1231,7 @@ class VentureSEO:
         rounds = self._load_all_rounds()
         cards = []
         for slug, label, grp, desc in STAGE_HUBS:
-            m = [r for r in rounds if (r.get("stage_group") or "Seed") == grp]
+            m = [r for r in rounds if (r.get("stage_group") or "seed").lower() == grp]
             tot = sum(float(r.get("amount_usd") or 0) for r in m)
             cards.append(
                 f'<a class="seo-hub-card" href="/stage/{slug}">'
@@ -1264,7 +1266,7 @@ class VentureSEO:
                 noindex=True,
             )
         label, desc = next((l, d) for s, l, _, d in STAGE_HUBS if s == slug)
-        rounds = [r for r in self._load_all_rounds() if (r.get("stage_group") or "Seed") == grp]
+        rounds = [r for r in self._load_all_rounds() if (r.get("stage_group") or "seed").lower() == grp]
         total_usd = sum(float(r.get("amount_usd") or 0) for r in rounds)
         cards = "".join(self._round_card_html(r) for r in rounds[:120])
         body = f"""
