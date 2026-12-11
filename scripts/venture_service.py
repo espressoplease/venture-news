@@ -840,6 +840,11 @@ def query_health(db_path: Path = DB_PATH) -> dict:
         conn.close()
 
 
+from seo_pages import VentureSEO, slugify as seo_slugify, submit_indexnow
+
+SEO = VentureSEO(lambda: connect(DB_PATH))
+
+
 class VentureHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         log.info(fmt, *args)
@@ -851,7 +856,21 @@ class VentureHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def send_raw(self, status: int, content_type: str, text: str, cache_sec: int = 120):
+        body = text.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", f"public, max-age={cache_sec}" if status == 200 else "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def do_HEAD(self):
+        self.do_GET()
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -874,7 +893,12 @@ class VentureHandler(BaseHTTPRequestHandler):
                 rng = q.get("range", ["7d"])[0]
                 self.send_json(200, ANALYTICS.summary(rng))
             else:
-                self.send_json(404, {"ok": False, "error": "Not found"})
+                seo_res = SEO.handle(parsed.path, q)
+                if seo_res is not None:
+                    st, ct, body = seo_res
+                    self.send_raw(st, ct, body, cache_sec=300 if parsed.path == "/sitemap.xml" else 120)
+                else:
+                    self.send_json(404, {"ok": False, "error": "Not found"})
         except Exception as exc:
             log.exception("Request failed")
             self.send_json(500, {"ok": False, "error": str(exc)})
@@ -910,6 +934,7 @@ def main():
     parser.add_argument("--port", type=int, default=int(os.environ.get("VENTURE_DATA_PORT", "8767")))
     parser.add_argument("--import", dest="import_path", help="Import funding rounds JSON file into SQLite")
     parser.add_argument("--stats", action="store_true", help="Print DB stats and exit")
+    parser.add_argument("--ping-indexnow", action="store_true", help="Submit key + latest startup URLs to IndexNow and exit")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -919,7 +944,26 @@ def main():
         data = json.loads(raw_text)
         items = data["rounds"] if isinstance(data, dict) and "rounds" in data else data
         res = import_rounds_list(items)
+        try:
+            ping_urls = ["/", "/startups", "/sectors", "/stages"]
+            for it in items:
+                if isinstance(it, dict) and (it.get("company") or "").strip():
+                    ping_urls.append(f"/startup/{seo_slugify(it['company'])}")
+                if isinstance(it, dict) and (it.get("sector") or "").strip():
+                    ping_urls.append(f"/sector/{seo_slugify(it['sector'])}")
+            submit_indexnow(ping_urls)
+        except Exception:
+            pass
         print(json.dumps(res, indent=2))
+        return
+
+    if args.ping_indexnow:
+        rounds = SEO._load_all_rounds()
+        ping_urls = ["/", "/startups", "/investors", "/sectors", "/stages"] + [
+            f"/startup/{r['company_slug']}" for r in rounds[:150]
+        ]
+        ok = submit_indexnow(ping_urls)
+        print(json.dumps({"ok": ok, "submitted": len(set(ping_urls))}))
         return
 
     if args.stats:

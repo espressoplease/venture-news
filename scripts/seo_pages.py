@@ -1,0 +1,1327 @@
+#!/usr/bin/env python3
+"""Server-rendered programmatic SEO pages, sitemaps, robots.txt, RSS feeds, and IndexNow
+for Venture News (https://venturenews.fyi).
+
+Dependency-free Python stdlib. Reads directly from venture.sqlite3 and fetches
+curated stories from the local Arc server (127.0.0.1:8081/articles.json) with a
+short in-memory cache so pages load in milliseconds.
+"""
+
+from __future__ import annotations
+
+import datetime
+import email.utils
+import html
+import json
+import logging
+import os
+import re
+import sqlite3
+import threading
+import time
+import urllib.request
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Any, Callable, Optional
+from urllib.parse import quote, urlparse
+
+log = logging.getLogger("venture-seo")
+
+SITE_URL = os.environ.get("SITE_URL", "https://venturenews.fyi").rstrip("/")
+SITE_NAME = "Venture News"
+SITE_EMAIL = "hi@venturenews.fyi"
+ARC_PORT = int(os.environ.get("VENTURE_ARC_PORT", "8081"))
+INDEXNOW_KEY = "vn94c7e2a81b5f3d0e6a4c2b8f1e9d7a3c"
+INDEXNOW_PATH = f"/indexnow-{INDEXNOW_KEY}.txt"
+
+STAGE_HUBS = [
+    ("seed", "Seed & Pre-Seed", "Seed", "Early-stage Pre-Seed and Seed startup funding rounds worldwide."),
+    ("series-a", "Series A", "Series A", "Series A startup funding rounds, lead investors, and newly scaling teams."),
+    ("series-b", "Series B", "Series B", "Series B startup funding rounds and growth-stage breakout companies."),
+    ("series-c-plus", "Series C+", "Series C+", "Late-stage Series C, Series D+, and Growth funding rounds globally."),
+]
+STAGE_SLUG_TO_GROUP = {slug: grp for slug, _, grp, _ in STAGE_HUBS}
+STAGE_GROUP_TO_SLUG = {grp: slug for slug, _, grp, _ in STAGE_HUBS}
+
+_ARTICLES_LOCK = threading.Lock()
+_ARTICLES_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
+
+
+def slugify(text: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
+    return s or "item"
+
+
+def esc(val: Any) -> str:
+    return html.escape(str(val or ""), quote=True)
+
+
+def fmt_usd(amount: Optional[float]) -> str:
+    if not amount or amount <= 0:
+        return "Undisclosed"
+    if amount >= 1e9:
+        v = amount / 1e9
+        return f"${v:.2f}B".rstrip("0").rstrip(".") + ("B" if not f"{v:.2f}".endswith("B") else "")
+    if amount >= 1e6:
+        v = amount / 1e6
+        s = f"{v:.1f}".rstrip("0").rstrip(".")
+        return f"${s}M"
+    if amount >= 1e3:
+        v = amount / 1e3
+        s = f"{v:.0f}"
+        return f"${s}K"
+    return f"${int(amount)}"
+
+
+def fmt_usd_clean(amount: Optional[float]) -> str:
+    if not amount or amount <= 0:
+        return "Undisclosed"
+    if amount >= 1e9:
+        s = f"{amount / 1e9:.2f}".rstrip("0").rstrip(".")
+        return f"${s}B"
+    if amount >= 1e6:
+        s = f"{amount / 1e6:.1f}".rstrip("0").rstrip(".")
+        return f"${s}M"
+    if amount >= 1e3:
+        return f"${amount / 1e3:.0f}K"
+    return f"${int(amount)}"
+
+
+def fmt_date(d: str) -> str:
+    if not d:
+        return ""
+    try:
+        dt = datetime.date.fromisoformat(d[:10])
+        return dt.strftime("%b %d, %Y").replace(" 0", " ")
+    except Exception:
+        return d
+
+
+def fmt_month(ym: str) -> str:
+    try:
+        dt = datetime.date.fromisoformat(ym + "-01")
+        return dt.strftime("%B %Y")
+    except Exception:
+        return ym
+
+
+def domain_of(url: str) -> str:
+    if not url:
+        return ""
+    try:
+        host = (urlparse(url).netloc or "").lower()
+        return host[4:] if host.startswith("www.") else host
+    except Exception:
+        return ""
+
+
+def parse_json_list(raw: str) -> list[Any]:
+    if not raw:
+        return []
+    try:
+        val = json.loads(raw)
+        return val if isinstance(val, list) else []
+    except Exception:
+        return []
+
+
+def fetch_arc_articles(force: bool = False) -> list[dict[str, Any]]:
+    now_t = time.time()
+    with _ARTICLES_LOCK:
+        if not force and (now_t - _ARTICLES_CACHE["ts"]) < 60 and _ARTICLES_CACHE["items"]:
+            return _ARTICLES_CACHE["items"]
+    url = f"http://127.0.0.1:{ARC_PORT}/articles.json?limit=250"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "VentureNews-SEO/1.0"})
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            items = data.get("articles") or []
+            if isinstance(items, list):
+                with _ARTICLES_LOCK:
+                    _ARTICLES_CACHE["ts"] = now_t
+                    _ARTICLES_CACHE["items"] = items
+                return items
+    except Exception as exc:
+        log.debug("articles.json loopback fetch skipped: %s", exc)
+    with _ARTICLES_LOCK:
+        return list(_ARTICLES_CACHE["items"])
+
+
+def submit_indexnow(urls: list[str]) -> bool:
+    """Best-effort IndexNow submission to Bing / Perplexity / ChatGPT Search / Yandex."""
+    clean = []
+    seen = set()
+    for u in urls:
+        if not u:
+            continue
+        full = u if u.startswith("http") else f"{SITE_URL}/{u.lstrip('/')}"
+        if full not in seen:
+            seen.add(full)
+            clean.append(full)
+    if not clean:
+        return False
+    host = urlparse(SITE_URL).netloc
+    if not host or "localhost" in host or "127.0.0.1" in host:
+        return False
+    payload = json.dumps({
+        "host": host,
+        "key": INDEXNOW_KEY,
+        "keyLocation": f"{SITE_URL}{INDEXNOW_PATH}",
+        "urlList": clean[:500],
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.indexnow.org/indexnow",
+        data=payload,
+        headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "VentureNews-IndexNow/1.0"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            log.info("IndexNow submitted %d URLs (HTTP %s)", len(clean), resp.status)
+            return 200 <= resp.status < 300
+    except Exception as exc:
+        log.warning("IndexNow submission skipped/failed: %s", exc)
+        return False
+
+
+def _seo_css() -> str:
+    return """
+:root {
+  --seo-bg: #f6f7fb;
+  --seo-card: #ffffff;
+  --seo-border: #e5e7f0;
+  --seo-ink: #171923;
+  --seo-muted: #5a6075;
+  --seo-accent: #3b47d6;
+  --seo-accent-bg: #eef0ff;
+  --seo-green: #15803d;
+  --seo-green-bg: #ecfdf5;
+  --seo-pill-bg: #f1f3f9;
+}
+html[data-theme="dark"] {
+  --seo-bg: #0f111a;
+  --seo-card: #161926;
+  --seo-border: #262b40;
+  --seo-ink: #eceff8;
+  --seo-muted: #98a0bc;
+  --seo-accent: #8d9bff;
+  --seo-accent-bg: #1e2340;
+  --seo-green: #4ade80;
+  --seo-green-bg: #0f2920;
+  --seo-pill-bg: #1e2233;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--seo-bg);
+  color: var(--seo-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--seo-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.seo-nav {
+  background: var(--seo-card);
+  border-bottom: 1px solid var(--seo-border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.seo-nav-in {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--seo-ink);
+  text-decoration: none !important;
+}
+.seo-brand img { width: 24px; height: 24px; border-radius: 6px; }
+.seo-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.seo-nav-links a { color: var(--seo-muted); }
+.seo-nav-links a:hover, .seo-nav-links a.is-cur { color: var(--seo-ink); }
+.seo-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--seo-accent);
+  color: #fff !important;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none !important;
+}
+.seo-cta-btn:hover { opacity: 0.92; }
+.seo-wrap { max-width: 1080px; margin: 0 auto; padding: 22px 18px 48px; }
+.seo-crumb { font-size: 12.5px; color: var(--seo-muted); margin-bottom: 14px; display: flex; gap: 6px; flex-wrap: wrap; }
+.seo-crumb a { color: var(--seo-muted); }
+.seo-hero {
+  background: var(--seo-card);
+  border: 1px solid var(--seo-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 18px;
+}
+.seo-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.seo-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.seo-fav {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  border: 1px solid var(--seo-border);
+  background: var(--seo-pill-bg);
+  object-fit: contain;
+  padding: 4px;
+}
+.seo-h1 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+.seo-sub { margin: 8px 0 0; font-size: 15px; color: var(--seo-muted); max-width: 780px; }
+.seo-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.seo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--seo-pill-bg);
+  color: var(--seo-ink);
+}
+.seo-pill.is-accent { background: var(--seo-accent-bg); color: var(--seo-accent); }
+.seo-pill.is-green { background: var(--seo-green-bg); color: var(--seo-green); }
+.seo-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.seo-stat {
+  background: var(--seo-bg);
+  border: 1px solid var(--seo-border);
+  border-radius: 10px;
+  padding: 11px 14px;
+}
+.seo-stat-k { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--seo-muted); font-weight: 600; }
+.seo-stat-v { font-size: 20px; font-weight: 700; margin-top: 2px; color: var(--seo-ink); }
+.seo-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 820px) { .seo-grid { grid-template-columns: 1fr; } }
+.seo-card {
+  background: var(--seo-card);
+  border: 1px solid var(--seo-border);
+  border-radius: 13px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.seo-card h2 { margin: 0 0 12px; font-size: 16px; letter-spacing: -0.01em; }
+.seo-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.seo-table th {
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--seo-muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--seo-border);
+}
+.seo-table td { padding: 10px; border-bottom: 1px solid var(--seo-border); vertical-align: top; }
+.seo-table tr:last-child td { border-bottom: none; }
+.seo-list { display: flex; flex-direction: column; gap: 10px; }
+.seo-row-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--seo-border);
+  border-radius: 10px;
+  background: var(--seo-bg);
+}
+.seo-row-title { font-weight: 600; font-size: 14.5px; color: var(--seo-ink); }
+.seo-row-desc { font-size: 13px; color: var(--seo-muted); margin-top: 2px; }
+.seo-row-meta { font-size: 12px; color: var(--seo-muted); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+.seo-amt { font-weight: 700; font-size: 14px; white-space: nowrap; color: var(--seo-accent); }
+.seo-chip-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.seo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--seo-border);
+  background: var(--seo-bg);
+  font-size: 13px;
+  color: var(--seo-ink);
+  font-weight: 500;
+}
+.seo-chip:hover { border-color: var(--seo-accent); text-decoration: none; }
+.seo-chip-sub { color: var(--seo-muted); font-size: 11.5px; font-weight: 400; }
+.seo-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.seo-hub-card {
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid var(--seo-border);
+  border-radius: 11px;
+  background: var(--seo-card);
+  color: var(--seo-ink);
+  text-decoration: none !important;
+}
+.seo-hub-card:hover { border-color: var(--seo-accent); }
+.seo-hub-name { font-weight: 700; font-size: 15px; }
+.seo-hub-meta { font-size: 12.5px; color: var(--seo-muted); margin-top: 4px; }
+.seo-foot {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--seo-border);
+  font-size: 12.5px;
+  color: var(--seo-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seo-foot-links { display: flex; gap: 12px; flex-wrap: wrap; }
+.seo-foot-links a { color: var(--seo-muted); }
+"""
+
+
+def render_layout(
+    *,
+    title: str,
+    description: str,
+    canonical_path: str,
+    body_html: str,
+    json_ld: Optional[list[dict[str, Any]]] = None,
+    noindex: bool = False,
+    active_nav: str = "",
+) -> str:
+    canonical = f"{SITE_URL}{canonical_path}"
+    robots_meta = "noindex,follow" if noindex else "index,follow"
+    ld_scripts = ""
+    for obj in (json_ld or []):
+        raw_ld = json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+        ld_scripts += f'<script type="application/ld+json">{raw_ld}</script>'
+    nav_items = [
+        ("/", "Live Radar", "home"),
+        ("/startups", "Startups", "startups"),
+        ("/investors", "Investors", "investors"),
+        ("/sectors", "Sectors", "sectors"),
+        ("/stages", "Stages", "stages"),
+        ("/rss", "RSS", "rss"),
+    ]
+    nav_html = "".join(
+        f'<a href="{href}" class="{"is-cur" if key == active_nav else ""}">{label}</a>'
+        for href, label, key in nav_items
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="origin">
+  <meta name="robots" content="{robots_meta}">
+  <title>{esc(title)}</title>
+  <meta name="description" content="{esc(description)}">
+  <link rel="canonical" href="{esc(canonical)}">
+  <link rel="alternate" type="application/rss+xml" title="Venture News RSS" href="/rss">
+  <link rel="shortcut icon" href="/vn-logo.svg">
+  <meta property="og:site_name" content="{SITE_NAME}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(description)}">
+  <meta property="og:url" content="{esc(canonical)}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(description)}">
+  <script>try{{if(localStorage.getItem('venture-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}}catch(_){{}}</script>
+  <style>{_seo_css()}</style>
+  {ld_scripts}
+  <script defer src="/pulse.js"></script>
+</head>
+<body>
+  <header class="seo-nav">
+    <div class="seo-nav-in">
+      <a class="seo-brand" href="/"><img src="/vn-logo.svg" alt="Venture News">{SITE_NAME}</a>
+      <nav class="seo-nav-links" aria-label="Primary">{nav_html}<a class="seo-cta-btn" href="/submit">+ Submit Round</a></nav>
+    </div>
+  </header>
+  <main class="seo-wrap">
+    {body_html}
+    <footer class="seo-foot">
+      <div><strong>{SITE_NAME}</strong> — Daily global startup funding radar, founder essays &amp; VC podcasts.</div>
+      <div class="seo-foot-links">
+        <a href="/">Home</a>
+        <a href="/startups">Startups</a>
+        <a href="/investors">Investors</a>
+        <a href="/sectors">Sectors</a>
+        <a href="/stages">Stages</a>
+        <a href="/rss">RSS</a>
+        <a href="/submit">Submit</a>
+        <a href="/advertise">Advertise</a>
+        <a href="mailto:{SITE_EMAIL}">Contact</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>"""
+
+
+class VentureSEO:
+    def __init__(self, connect_fn: Callable[[], sqlite3.Connection]):
+        self.connect = connect_fn
+
+    def _load_all_rounds(self) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT r.id, r.company_slug, r.announced_date, r.amount_usd, r.amount_display,
+                       r.stage, r.stage_group, r.valuation_usd, r.valuation_display,
+                       r.lead_investors_json, r.investors_json, r.founders_json,
+                       r.summary, r.news_links_json, r.source,
+                       c.name, c.domain, c.website, c.description, c.short_description,
+                       c.sector, c.hq, c.founded_year, c.favicon_url
+                FROM funding_rounds r
+                JOIN companies c ON c.slug = r.company_slug
+                ORDER BY r.announced_date DESC, COALESCE(r.amount_usd, 0) DESC
+                """
+            ).fetchall()
+        out = []
+        for row in rows:
+            d = dict(row)
+            d["lead_investors"] = parse_json_list(d.get("lead_investors_json", ""))
+            d["investors"] = parse_json_list(d.get("investors_json", ""))
+            d["founders"] = parse_json_list(d.get("founders_json", ""))
+            d["news_links"] = parse_json_list(d.get("news_links_json", ""))
+            out.append(d)
+        return out
+
+    def _build_investor_index(self, rounds: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        inv_map: dict[str, dict[str, Any]] = {}
+        for r in rounds:
+            leads = set(r["lead_investors"])
+            all_invs = list(dict.fromkeys(r["lead_investors"] + r["investors"]))
+            for raw_name in all_invs:
+                name = str(raw_name or "").strip()
+                if not name or len(name) < 2:
+                    continue
+                slug = slugify(name)
+                if slug not in inv_map:
+                    inv_map[slug] = {
+                        "slug": slug,
+                        "name": name,
+                        "rounds": [],
+                        "lead_count": 0,
+                        "total_usd": 0.0,
+                        "sectors": Counter(),
+                        "stages": Counter(),
+                        "co_investors": Counter(),
+                    }
+                entry = inv_map[slug]
+                entry["rounds"].append(r)
+                if name in leads:
+                    entry["lead_count"] += 1
+                if r.get("amount_usd"):
+                    entry["total_usd"] += float(r["amount_usd"])
+                if r.get("sector"):
+                    entry["sectors"][r["sector"]] += 1
+                if r.get("stage_group"):
+                    entry["stages"][r["stage_group"]] += 1
+                for other in all_invs:
+                    o_name = str(other or "").strip()
+                    if o_name and slugify(o_name) != slug:
+                        entry["co_investors"][o_name] += 1
+        return inv_map
+
+    def _round_card_html(self, r: dict[str, Any]) -> str:
+        c_slug = r["company_slug"]
+        short_d = r.get("short_description") or r.get("description") or r.get("summary") or ""
+        if len(short_d) > 150:
+            short_d = short_d[:147].rstrip() + "…"
+        sec = r.get("sector") or "AI & Software"
+        sec_slug = slugify(sec)
+        stage_grp = r.get("stage_group") or "Seed"
+        stage_slug = STAGE_GROUP_TO_SLUG.get(stage_grp, "seed")
+        leads = r.get("lead_investors") or r.get("investors") or []
+        lead_html = ""
+        if leads:
+            lead_name = str(leads[0])
+            lead_html = f'<span>Lead: <a href="/investor/{esc(slugify(lead_name))}">{esc(lead_name)}</a></span>'
+        site_html = ""
+        if r.get("website"):
+            site_html = f'<a href="{esc(r["website"])}" target="_blank" rel="noopener noreferrer">{esc(domain_of(r["website"]) or "Website")} ↗</a>'
+        hq_html = f'<span>{esc(r["hq"])}</span>' if r.get("hq") else ""
+        date_html = f'<span>{esc(fmt_date(r.get("announced_date", "")))}</span>' if r.get("announced_date") else ""
+        return (
+            '<div class="seo-row-card">'
+            '<div>'
+            f'<div class="seo-row-title"><a href="/startup/{esc(c_slug)}">{esc(r["name"])}</a></div>'
+            f'<div class="seo-row-desc">{esc(short_d)}</div>'
+            '<div class="seo-row-meta">'
+            f'<a href="/stage/{esc(stage_slug)}">{esc(r.get("stage") or stage_grp)}</a>'
+            f'<a href="/sector/{esc(sec_slug)}">{esc(sec)}</a>'
+            f'{lead_html}{hq_html}{date_html}{site_html}'
+            '</div>'
+            '</div>'
+            f'<div class="seo-amt">{esc(r.get("amount_display") or fmt_usd_clean(r.get("amount_usd")))}</div>'
+            '</div>'
+        )
+
+    def handle(self, path: str, query: dict[str, list[str]]) -> Optional[tuple[int, str, str]]:
+        """Return (status, content_type, body) if path is an SEO/RSS/sitemap route, else None."""
+        clean_path = "/" + path.strip("/") if path != "/" else "/"
+
+        if clean_path == "/robots.txt":
+            return 200, "text/plain; charset=utf-8", self.render_robots()
+        if clean_path == INDEXNOW_PATH:
+            return 200, "text/plain; charset=utf-8", INDEXNOW_KEY
+        if clean_path == "/sitemap.xml":
+            return 200, "application/xml; charset=utf-8", self.render_sitemap()
+        if clean_path in ("/rss", "/feed", "/feed.xml"):
+            return 200, "application/rss+xml; charset=utf-8", self.render_rss(None)
+        if clean_path.startswith("/rss/"):
+            cat = clean_path.split("/", 2)[2].lower()
+            if cat in ("funding", "opinions", "technical", "podcasts"):
+                return 200, "application/rss+xml; charset=utf-8", self.render_rss(cat)
+            return 404, "text/plain; charset=utf-8", "Unknown RSS feed"
+        if clean_path == "/startups":
+            return 200, "text/html; charset=utf-8", self.render_startups_index()
+        if clean_path.startswith("/startup/"):
+            slug = clean_path.split("/", 2)[2]
+            return self.render_startup_page(slug)
+        if clean_path == "/investors":
+            return 200, "text/html; charset=utf-8", self.render_investors_index()
+        if clean_path.startswith("/investor/"):
+            slug = clean_path.split("/", 2)[2]
+            return self.render_investor_page(slug)
+        if clean_path == "/sectors":
+            return 200, "text/html; charset=utf-8", self.render_sectors_index()
+        if clean_path.startswith("/sector/"):
+            slug = clean_path.split("/", 2)[2]
+            return self.render_sector_page(slug)
+        if clean_path == "/stages":
+            return 200, "text/html; charset=utf-8", self.render_stages_index()
+        if clean_path.startswith("/stage/"):
+            slug = clean_path.split("/", 2)[2]
+            return self.render_stage_page(slug)
+        if clean_path.startswith("/funding/"):
+            ym = clean_path.split("/", 2)[2]
+            return self.render_month_page(ym)
+        return None
+
+    def render_robots(self) -> str:
+        return "\n".join([
+            "User-agent: *",
+            "Allow: /",
+            "Disallow: /vote",
+            "Disallow: /vote-url",
+            "Disallow: /login",
+            "Disallow: /oauth-",
+            "Disallow: /p",
+            "Disallow: /stats-data",
+            "Disallow: /cohort-visit",
+            "Disallow: /visited.json",
+            "Disallow: /venture-click",
+            "",
+            f"Sitemap: {SITE_URL}/sitemap.xml",
+            "",
+        ])
+
+    def render_sitemap(self) -> str:
+        rounds = self._load_all_rounds()
+        today = datetime.date.today().isoformat()
+        urls: list[tuple[str, str, str, str]] = [
+            ("/", today, "hourly", "1.0"),
+            ("/startups", today, "daily", "0.9"),
+            ("/investors", today, "daily", "0.8"),
+            ("/sectors", today, "daily", "0.8"),
+            ("/stages", today, "daily", "0.8"),
+        ]
+        # Stages
+        for slug, _, _, _ in STAGE_HUBS:
+            urls.append((f"/stage/{slug}", today, "daily", "0.8"))
+        # Sectors
+        sector_latest: dict[str, str] = {}
+        months: dict[str, str] = {}
+        company_latest: dict[str, str] = {}
+        for r in rounds:
+            dt = (r.get("announced_date") or today)[:10]
+            sec_s = slugify(r.get("sector") or "AI & Software")
+            if sec_s not in sector_latest or dt > sector_latest[sec_s]:
+                sector_latest[sec_s] = dt
+            ym = dt[:7]
+            if re.match(r"^\d{4}-\d{2}$", ym):
+                if ym not in months or dt > months[ym]:
+                    months[ym] = dt
+            cs = r["company_slug"]
+            if cs not in company_latest or dt > company_latest[cs]:
+                company_latest[cs] = dt
+
+        for sec_s, dt in sorted(sector_latest.items()):
+            urls.append((f"/sector/{sec_s}", dt, "daily", "0.8"))
+        for ym, dt in sorted(months.items(), reverse=True):
+            urls.append((f"/funding/{ym}", dt, "daily", "0.7"))
+        # Investors with >= 2 rounds (high-signal pages only)
+        inv_map = self._build_investor_index(rounds)
+        for inv in sorted(inv_map.values(), key=lambda x: len(x["rounds"]), reverse=True):
+            if len(inv["rounds"]) >= 2:
+                dt = (inv["rounds"][0].get("announced_date") or today)[:10]
+                urls.append((f"/investor/{inv['slug']}", dt, "weekly", "0.7"))
+        # Every startup dossier
+        for cs, dt in sorted(company_latest.items(), key=lambda kv: kv[1], reverse=True):
+            urls.append((f"/startup/{cs}", dt, "weekly", "0.75"))
+
+        lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        for loc, lastmod, freq, prio in urls:
+            lines.append(
+                f"  <url><loc>{esc(SITE_URL + loc)}</loc><lastmod>{esc(lastmod)}</lastmod>"
+                f"<changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+            )
+        lines.append("</urlset>")
+        return "\n".join(lines)
+
+    def render_rss(self, category: Optional[str]) -> str:
+        articles = fetch_arc_articles()
+        cat_map = {
+            "funding": ("funding", "Venture News — Latest Startup Funding Rounds"),
+            "opinions": ("opinion", "Venture News — Founder & VC Essays"),
+            "technical": ("technical", "Venture News — Technical Deep Dives"),
+            "podcasts": ("podcast", "Venture News — Founder & VC Podcasts"),
+        }
+        if category and category in cat_map:
+            want_cat, feed_title = cat_map[category]
+            filtered = [a for a in articles if (a.get("category") or "").lower() == want_cat]
+            self_url = f"{SITE_URL}/rss/{category}"
+        else:
+            feed_title = "Venture News — Startup Funding Rounds, Essays & Podcasts"
+            filtered = articles
+            self_url = f"{SITE_URL}/rss"
+
+        items_xml = []
+        for a in filtered[:60]:
+            title = a.get("title") or "Untitled"
+            link = a.get("url") or f"{SITE_URL}/"
+            if a.get("id"):
+                comments = f"{SITE_URL}/item?id={a['id']}"
+            else:
+                comments = SITE_URL
+            ts = int(a.get("time") or time.time())
+            pub_date = email.utils.formatdate(ts, usegmt=True)
+            src = a.get("source") or domain_of(link)
+            tags = a.get("tags") or []
+            cat_tags = "".join(f"<category>{esc(t)}</category>" for t in tags[:5])
+            desc = f"{src} — Read and discuss on Venture News." if src else "Read and discuss on Venture News."
+            items_xml.append(
+                f"    <item>\n"
+                f"      <title>{esc(title)}</title>\n"
+                f"      <link>{esc(link)}</link>\n"
+                f"      <guid isPermaLink=\"false\">{esc(link)}</guid>\n"
+                f"      <pubDate>{esc(pub_date)}</pubDate>\n"
+                f"      <comments>{esc(comments)}</comments>\n"
+                f"      <description>{esc(desc)}</description>\n"
+                f"      {cat_tags}\n"
+                f"    </item>"
+            )
+        # Fallback to SQLite funding rounds if Arc feed is temporarily empty
+        if not items_xml:
+            for r in self._load_all_rounds()[:40]:
+                link = f"{SITE_URL}/startup/{r['company_slug']}"
+                title = f"{r['name']} raises {r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))} ({r.get('stage')})"
+                desc = r.get("description") or r.get("short_description") or r.get("summary") or ""
+                try:
+                    dt = datetime.datetime.fromisoformat(r["announced_date"][:10] + "T12:00:00+00:00")
+                    pub_date = email.utils.format_datetime(dt, usegmt=True)
+                except Exception:
+                    pub_date = email.utils.formatdate(usegmt=True)
+                items_xml.append(
+                    f"    <item>\n"
+                    f"      <title>{esc(title)}</title>\n"
+                    f"      <link>{esc(link)}</link>\n"
+                    f"      <guid isPermaLink=\"true\">{esc(link)}</guid>\n"
+                    f"      <pubDate>{esc(pub_date)}</pubDate>\n"
+                    f"      <description>{esc(desc)}</description>\n"
+                    f"    </item>"
+                )
+
+        now_rfc = email.utils.formatdate(usegmt=True)
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+            "  <channel>\n"
+            f"    <title>{esc(feed_title)}</title>\n"
+            f"    <link>{esc(SITE_URL)}/</link>\n"
+            f"    <atom:link href=\"{esc(self_url)}\" rel=\"self\" type=\"application/rss+xml\" />\n"
+            "    <description>Daily global startup funding radar, founder essays, technical deep dives, and VC podcasts.</description>\n"
+            "    <language>en-us</language>\n"
+            f"    <lastBuildDate>{esc(now_rfc)}</lastBuildDate>\n"
+            + "\n".join(items_xml)
+            + "\n  </channel>\n</rss>\n"
+        )
+
+    def render_startup_page(self, slug: str) -> tuple[int, str, str]:
+        with self.connect() as conn:
+            comp = conn.execute("SELECT * FROM companies WHERE slug = ?", (slug,)).fetchone()
+            if not comp:
+                return 404, "text/html; charset=utf-8", render_layout(
+                    title=f"Startup Not Found | {SITE_NAME}",
+                    description="This startup dossier could not be found on Venture News.",
+                    canonical_path=f"/startup/{slug}",
+                    body_html='<div class="seo-hero"><h1 class="seo-h1">Startup not found</h1><p class="seo-sub">Browse all recently funded startups on <a href="/startups">Venture News</a>.</p></div>',
+                    noindex=True,
+                )
+            comp_d = dict(comp)
+            rounds = [dict(r) for r in conn.execute(
+                "SELECT * FROM funding_rounds WHERE company_slug = ? ORDER BY announced_date DESC",
+                (slug,),
+            ).fetchall()]
+            people = [dict(p) for p in conn.execute(
+                "SELECT name, role, org, kind, url FROM people WHERE company_slug = ?",
+                (slug,),
+            ).fetchall()]
+            peers = [dict(r) for r in conn.execute(
+                """
+                SELECT r.company_slug, r.announced_date, r.amount_usd, r.amount_display,
+                       r.stage, r.stage_group, r.lead_investors_json, r.investors_json,
+                       c.name, c.website, c.description, c.short_description, c.sector, c.hq
+                FROM funding_rounds r
+                JOIN companies c ON c.slug = r.company_slug
+                WHERE c.sector = ? AND r.company_slug != ?
+                ORDER BY r.announced_date DESC
+                LIMIT 6
+                """,
+                (comp_d["sector"], slug),
+            ).fetchall()]
+
+        for r in rounds:
+            r["lead_investors"] = parse_json_list(r.get("lead_investors_json", ""))
+            r["investors"] = parse_json_list(r.get("investors_json", ""))
+            r["founders"] = parse_json_list(r.get("founders_json", ""))
+            r["news_links"] = parse_json_list(r.get("news_links_json", ""))
+
+        latest = rounds[0] if rounds else {}
+        amt_str = latest.get("amount_display") or fmt_usd_clean(latest.get("amount_usd"))
+        stage_str = latest.get("stage") or latest.get("stage_group") or "Funding"
+        stage_grp = latest.get("stage_group") or "Seed"
+        stage_slug = STAGE_GROUP_TO_SLUG.get(stage_grp, "seed")
+        sec = comp_d.get("sector") or "AI & Software"
+        sec_slug = slugify(sec)
+        total_raised = sum(float(r.get("amount_usd") or 0) for r in rounds)
+
+        # Combine investors across all rounds
+        leads_all: list[str] = []
+        invs_all: list[str] = []
+        for r in rounds:
+            for x in r["lead_investors"]:
+                if x and x not in leads_all:
+                    leads_all.append(x)
+            for x in r["investors"]:
+                if x and x not in invs_all:
+                    invs_all.append(x)
+        co_invs = [x for x in invs_all if x not in leads_all]
+
+        # Combine founders
+        founders_list: list[tuple[str, str]] = []
+        seen_p = set()
+        for p in people:
+            nm = (p.get("name") or "").strip()
+            if nm and nm.lower() not in seen_p:
+                seen_p.add(nm.lower())
+                founders_list.append((nm, p.get("role") or ""))
+        for r in rounds:
+            for f in r["founders"]:
+                nm = (f.get("name") if isinstance(f, dict) else str(f or "")).strip()
+                role = (f.get("role") if isinstance(f, dict) else "") or ""
+                if nm and nm.lower() not in seen_p:
+                    seen_p.add(nm.lower())
+                    founders_list.append((nm, role))
+
+        # Combine press links + related Venture News articles
+        news_items: list[tuple[str, str, str]] = []
+        seen_urls = set()
+        for r in rounds:
+            for nl in r["news_links"]:
+                if isinstance(nl, dict) and nl.get("url"):
+                    u = nl["url"]
+                    if u not in seen_urls:
+                        seen_urls.add(u)
+                        news_items.append((nl.get("title") or comp_d["name"], u, nl.get("source") or domain_of(u)))
+        comp_name_l = comp_d["name"].lower()
+        for a in fetch_arc_articles():
+            t = (a.get("title") or "")
+            syms = [str(s).lower() for s in (a.get("symbols") or [])]
+            if comp_name_l in t.lower() or slug.replace("-", "") in syms or comp_name_l in syms:
+                u = a.get("url") or ""
+                if u and u not in seen_urls:
+                    seen_urls.add(u)
+                    news_items.append((t, u, a.get("source") or domain_of(u)))
+
+        desc_full = comp_d.get("description") or comp_d.get("short_description") or latest.get("summary") or f"{comp_d['name']} is a {sec} startup."
+        meta_desc = f"{comp_d['name']} raised {amt_str} ({stage_str})"
+        if leads_all:
+            meta_desc += f" led by {leads_all[0]}"
+        meta_desc += f". {desc_full}"
+        if len(meta_desc) > 160:
+            meta_desc = meta_desc[:157].rstrip() + "…"
+        page_title = f"{comp_d['name']} — {amt_str} {stage_str} Funding, Investors & Founders | {SITE_NAME}"
+
+        fav_html = ""
+        if comp_d.get("favicon_url"):
+            fav_html = f'<img class="seo-fav" src="{esc(comp_d["favicon_url"])}" alt="" loading="lazy" referrerpolicy="no-referrer">'
+        website_btn = ""
+        if comp_d.get("website"):
+            website_btn = f'<a class="seo-cta-btn" href="{esc(comp_d["website"])}" target="_blank" rel="noopener noreferrer">Visit {esc(domain_of(comp_d["website"]) or comp_d["name"])} ↗</a>'
+
+        rounds_rows = "".join(
+            f"<tr>"
+            f"<td>{esc(fmt_date(r.get('announced_date', '')))}</td>"
+            f"<td><a href=\"/stage/{esc(STAGE_GROUP_TO_SLUG.get(r.get('stage_group') or 'Seed', 'seed'))}\">{esc(r.get('stage') or r.get('stage_group'))}</a></td>"
+            f"<td><strong>{esc(r.get('amount_display') or fmt_usd_clean(r.get('amount_usd')))}</strong></td>"
+            f"<td>{esc(r.get('valuation_display') or '—')}</td>"
+            f"<td>{', '.join(f'<a href=\"/investor/{esc(slugify(x))}\">{esc(x)}</a>' for x in (r['lead_investors'] or r['investors'])[:3]) or '—'}</td>"
+            f"</tr>"
+            for r in rounds
+        )
+
+        inv_chips = []
+        for x in leads_all:
+            inv_chips.append(f'<a class="seo-chip" href="/investor/{esc(slugify(x))}">★ {esc(x)} <span class="seo-chip-sub">Lead</span></a>')
+        for x in co_invs:
+            inv_chips.append(f'<a class="seo-chip" href="/investor/{esc(slugify(x))}">{esc(x)}</a>')
+        inv_html = f'<div class="seo-chip-list">{"".join(inv_chips)}</div>' if inv_chips else '<p class="seo-row-desc">No investors publicly disclosed for this round.</p>'
+
+        founders_html = ""
+        if founders_list:
+            f_chips = "".join(
+                f'<span class="seo-chip">{esc(nm)}' + (f' <span class="seo-chip-sub">{esc(role)}</span>' if role else '') + '</span>'
+                for nm, role in founders_list
+            )
+            founders_html = f'<div class="seo-card"><h2>Founders &amp; People</h2><div class="seo-chip-list">{f_chips}</div></div>'
+
+        news_html = ""
+        if news_items:
+            n_rows = "".join(
+                f'<div class="seo-row-card"><div><div class="seo-row-title"><a href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(t)}</a></div>'
+                f'<div class="seo-row-meta"><span>{esc(src)}</span></div></div></div>'
+                for t, u, src in news_items[:8]
+            )
+            news_html = f'<div class="seo-card"><h2>Press &amp; Coverage</h2><div class="seo-list">{n_rows}</div></div>'
+
+        peers_html = ""
+        if peers:
+            for p in peers:
+                p["lead_investors"] = parse_json_list(p.get("lead_investors_json", ""))
+                p["investors"] = parse_json_list(p.get("investors_json", ""))
+            peers_html = (
+                f'<div class="seo-card"><h2>More {esc(sec)} Funding Rounds</h2>'
+                f'<div class="seo-list">{"".join(self._round_card_html(p) for p in peers)}</div>'
+                f'<p style="margin:12px 0 0;font-size:13px"><a href="/sector/{esc(sec_slug)}">View all {esc(sec)} startups →</a></p></div>'
+            )
+
+        ym = (latest.get("announced_date") or "")[:7]
+        ym_pill = f'<a class="seo-pill" href="/funding/{esc(ym)}">{esc(fmt_date(latest.get("announced_date", "")))}</a>' if re.match(r"^\d{4}-\d{2}$", ym) else ""
+
+        body = f"""
+<nav class="seo-crumb" aria-label="Breadcrumb">
+  <a href="/">Venture News</a><span>/</span>
+  <a href="/startups">Startups</a><span>/</span>
+  <a href="/sector/{esc(sec_slug)}">{esc(sec)}</a><span>/</span>
+  <span>{esc(comp_d['name'])}</span>
+</nav>
+<section class="seo-hero">
+  <div class="seo-hero-top">
+    <div class="seo-title-row">
+      {fav_html}
+      <h1 class="seo-h1">{esc(comp_d['name'])}</h1>
+    </div>
+    {website_btn}
+  </div>
+  <p class="seo-sub">{esc(desc_full)}</p>
+  <div class="seo-pills">
+    <span class="seo-pill is-accent">{esc(amt_str)} · {esc(stage_str)}</span>
+    <a class="seo-pill" href="/sector/{esc(sec_slug)}">{esc(sec)}</a>
+    <a class="seo-pill" href="/stage/{esc(stage_slug)}">{esc(stage_grp)}</a>
+    {f'<span class="seo-pill">{esc(comp_d["hq"])}</span>' if comp_d.get("hq") else ''}
+    {ym_pill}
+  </div>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Latest Round</div><div class="seo-stat-v">{esc(amt_str)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Stage</div><div class="seo-stat-v">{esc(stage_str)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Tracked Total</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_raised) if total_raised > 0 else amt_str)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Investors</div><div class="seo-stat-v">{len(leads_all) + len(co_invs)}</div></div>
+  </div>
+</section>
+<div class="seo-grid">
+  <div>
+    <div class="seo-card">
+      <h2>Funding History</h2>
+      <table class="seo-table">
+        <thead><tr><th>Date</th><th>Stage</th><th>Amount</th><th>Valuation</th><th>Lead Investors</th></tr></thead>
+        <tbody>{rounds_rows}</tbody>
+      </table>
+    </div>
+    {news_html}
+    {peers_html}
+  </div>
+  <aside>
+    <div class="seo-card">
+      <h2>Investors</h2>
+      {inv_html}
+    </div>
+    {founders_html}
+    <div class="seo-card">
+      <h2>Explore Live Radar</h2>
+      <p class="seo-row-desc" style="margin-bottom:12px">Track newly funded startups updated daily across all stages and sectors — no paywall.</p>
+      <a class="seo-cta-btn" href="/">Open Funding Radar →</a>
+      <p class="seo-row-desc" style="margin-top:14px">Founder or investor? Spot an error or want to update this dossier? <a href="mailto:{SITE_EMAIL}?subject=Update%20{quote(comp_d['name'])}%20dossier">Email {SITE_EMAIL}</a>.</p>
+    </div>
+  </aside>
+</div>"""
+
+        org_ld: dict[str, Any] = {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "name": comp_d["name"],
+            "description": desc_full,
+        }
+        if comp_d.get("website"):
+            org_ld["url"] = comp_d["website"]
+        if founders_list:
+            org_ld["founder"] = [{"@type": "Person", "name": nm} for nm, _ in founders_list]
+        crumb_ld = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Venture News", "item": f"{SITE_URL}/"},
+                {"@type": "ListItem", "position": 2, "name": "Startups", "item": f"{SITE_URL}/startups"},
+                {"@type": "ListItem", "position": 3, "name": sec, "item": f"{SITE_URL}/sector/{sec_slug}"},
+                {"@type": "ListItem", "position": 4, "name": comp_d["name"], "item": f"{SITE_URL}/startup/{slug}"},
+            ],
+        }
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=page_title,
+            description=meta_desc,
+            canonical_path=f"/startup/{slug}",
+            body_html=body,
+            json_ld=[org_ld, crumb_ld],
+            active_nav="startups",
+        )
+
+    def render_startups_index(self) -> str:
+        rounds = self._load_all_rounds()
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in rounds)
+        months = sorted({(r.get("announced_date") or "")[:7] for r in rounds if re.match(r"^\d{4}-\d{2}$", (r.get("announced_date") or "")[:7])}, reverse=True)
+        month_chips = "".join(f'<a class="seo-chip" href="/funding/{esc(m)}">{esc(fmt_month(m))}</a>' for m in months[:8])
+        stage_chips = "".join(f'<a class="seo-chip" href="/stage/{slug}">{esc(label)}</a>' for slug, label, _, _ in STAGE_HUBS)
+        cards = "".join(self._round_card_html(r) for r in rounds[:150])
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Startups</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Recently Funded Startups Directory</h1>
+  <p class="seo-sub">Daily global coverage of newly funded startups across Seed, Series A, Series B, and Series C+ — with plain-English descriptions, investors, and direct homepages.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Tracked Rounds</div><div class="seo-stat-v">{len(rounds):,}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Capital Logged</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+  </div>
+  <div class="seo-pills" style="margin-top:14px">{stage_chips}</div>
+  <div class="seo-pills" style="margin-top:10px">{month_chips}</div>
+</section>
+<div class="seo-card">
+  <h2>Latest Funding Rounds</h2>
+  <div class="seo-list">{cards}</div>
+</div>"""
+        return render_layout(
+            title=f"Recently Funded Startups Directory (Updated Daily) | {SITE_NAME}",
+            description="Browse newly funded startups worldwide updated daily — Seed to Series C+ rounds, lead investors, founders, and direct company websites.",
+            canonical_path="/startups",
+            body_html=body,
+            active_nav="startups",
+        )
+
+    def render_investors_index(self) -> str:
+        rounds = self._load_all_rounds()
+        inv_map = self._build_investor_index(rounds)
+        ranked = sorted(inv_map.values(), key=lambda x: (len(x["rounds"]), x["lead_count"], x["total_usd"]), reverse=True)
+        cards = "".join(
+            f'<a class="seo-hub-card" href="/investor/{esc(inv["slug"])}">'
+            f'<div class="seo-hub-name">{esc(inv["name"])}</div>'
+            f'<div class="seo-hub-meta">{len(inv["rounds"])} rounds · {inv["lead_count"]} led · {esc(fmt_usd_clean(inv["total_usd"]))}</div>'
+            f'</a>'
+            for inv in ranked[:120]
+        )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Investors</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Active VC Firms &amp; Startup Investors</h1>
+  <p class="seo-sub">Track which venture capital funds and lead investors are actively deploying capital right now across Seed through Series C+.</p>
+</section>
+<div class="seo-hub-grid">{cards}</div>"""
+        return render_layout(
+            title=f"Active VC Firms & Startup Investors (2026) | {SITE_NAME}",
+            description="Discover active venture capital firms and lead investors backing newly funded startups globally across AI, fintech, biotech, defense, and SaaS.",
+            canonical_path="/investors",
+            body_html=body,
+            active_nav="investors",
+        )
+
+    def render_investor_page(self, slug: str) -> tuple[int, str, str]:
+        rounds = self._load_all_rounds()
+        inv_map = self._build_investor_index(rounds)
+        inv = inv_map.get(slug)
+        if not inv:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Investor Not Found | {SITE_NAME}",
+                description="This investor page was not found on Venture News.",
+                canonical_path=f"/investor/{slug}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Investor not found</h1><p class="seo-sub">Browse all active investors on <a href="/investors">Venture News</a>.</p></div>',
+                noindex=True,
+            )
+        inv_rounds = inv["rounds"]
+        top_sectors = inv["sectors"].most_common(6)
+        co_invs = inv["co_investors"].most_common(12)
+        sec_chips = "".join(
+            f'<a class="seo-chip" href="/sector/{esc(slugify(s))}">{esc(s)} <span class="seo-chip-sub">({c})</span></a>'
+            for s, c in top_sectors
+        )
+        co_chips = "".join(
+            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
+            for nm, c in co_invs
+        )
+        cards = "".join(self._round_card_html(r) for r in inv_rounds)
+        meta_desc = f"{inv['name']} recent startup investments: {len(inv_rounds)} tracked funding rounds ({inv['lead_count']} led) totaling {fmt_usd_clean(inv['total_usd'])}."
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/investors">Investors</a><span>/</span><span>{esc(inv['name'])}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">{esc(inv['name'])} — Recent Startup Investments</h1>
+  <p class="seo-sub">Tracked funding rounds backed by {esc(inv['name'])}, updated daily on Venture News.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Tracked Rounds</div><div class="seo-stat-v">{len(inv_rounds)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Rounds Led</div><div class="seo-stat-v">{inv['lead_count']}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Round Volume</div><div class="seo-stat-v">{esc(fmt_usd_clean(inv['total_usd']))}</div></div>
+  </div>
+</section>
+<div class="seo-grid">
+  <div class="seo-card">
+    <h2>Funded Startups ({len(inv_rounds)})</h2>
+    <div class="seo-list">{cards}</div>
+  </div>
+  <aside>
+    <div class="seo-card"><h2>Focus Sectors</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Frequent Co-Investors</h2><div class="seo-chip-list">{co_chips or '<span class="seo-row-desc">—</span>'}</div></div>
+  </aside>
+</div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{inv['name']} Recent Startup Investments & Portfolio | {SITE_NAME}",
+            description=meta_desc,
+            canonical_path=f"/investor/{slug}",
+            body_html=body,
+            noindex=(len(inv_rounds) < 2),
+            active_nav="investors",
+        )
+
+    def render_sectors_index(self) -> str:
+        rounds = self._load_all_rounds()
+        by_sec: dict[str, dict[str, Any]] = {}
+        for r in rounds:
+            sec = r.get("sector") or "AI & Software"
+            s = slugify(sec)
+            if s not in by_sec:
+                by_sec[s] = {"slug": s, "name": sec, "count": 0, "total_usd": 0.0}
+            by_sec[s]["count"] += 1
+            by_sec[s]["total_usd"] += float(r.get("amount_usd") or 0)
+        cards = "".join(
+            f'<a class="seo-hub-card" href="/sector/{esc(v["slug"])}">'
+            f'<div class="seo-hub-name">{esc(v["name"])}</div>'
+            f'<div class="seo-hub-meta">{v["count"]} funded startups · {esc(fmt_usd_clean(v["total_usd"]))}</div>'
+            f'</a>'
+            for v in sorted(by_sec.values(), key=lambda x: x["count"], reverse=True)
+        )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Sectors</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Startup Funding by Sector</h1>
+  <p class="seo-sub">Explore newly funded startups by industry — updated daily across AI Infrastructure, Biotech, Fintech, Defense &amp; Space, Robotics, and more.</p>
+</section>
+<div class="seo-hub-grid">{cards}</div>"""
+        return render_layout(
+            title=f"Startup Funding by Sector (Updated Daily) | {SITE_NAME}",
+            description="Browse daily startup funding rounds grouped by sector: AI Infrastructure, Bio & Health, Fintech, Cybersecurity, Robotics, Defense & Space, and SaaS.",
+            canonical_path="/sectors",
+            body_html=body,
+            active_nav="sectors",
+        )
+
+    def render_sector_page(self, slug: str) -> tuple[int, str, str]:
+        rounds = self._load_all_rounds()
+        matched = [r for r in rounds if slugify(r.get("sector") or "AI & Software") == slug]
+        if not matched:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Sector Not Found | {SITE_NAME}",
+                description="This sector page was not found on Venture News.",
+                canonical_path=f"/sector/{slug}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Sector not found</h1><p class="seo-sub">See all sectors on <a href="/sectors">Venture News</a>.</p></div>',
+                noindex=True,
+            )
+        sec_name = matched[0]["sector"]
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in matched)
+        inv_counts = Counter()
+        for r in matched:
+            for x in (r["lead_investors"] or r["investors"]):
+                if x:
+                    inv_counts[x] += 1
+        top_invs = "".join(
+            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
+            for nm, c in inv_counts.most_common(12)
+        )
+        cards = "".join(self._round_card_html(r) for r in matched[:120])
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/sectors">Sectors</a><span>/</span><span>{esc(sec_name)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">{esc(sec_name)} Startup Funding Rounds</h1>
+  <p class="seo-sub">Latest {esc(sec_name)} startups getting funded globally, updated daily on Venture News.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Funded Startups</div><div class="seo-stat-v">{len(matched)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Total Capital</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+  </div>
+</section>
+<div class="seo-grid">
+  <div class="seo-card"><h2>Latest {esc(sec_name)} Rounds</h2><div class="seo-list">{cards}</div></div>
+  <aside>
+    <div class="seo-card"><h2>Active Investors in {esc(sec_name)}</h2><div class="seo-chip-list">{top_invs or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Other Sectors</h2><p class="seo-row-desc"><a href="/sectors">Browse all sectors →</a></p></div>
+  </aside>
+</div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{sec_name} Startup Funding Rounds (Updated Daily) | {SITE_NAME}",
+            description=f"Track the latest {sec_name} startup funding rounds ({len(matched)} rounds, {fmt_usd_clean(total_usd)} logged), lead investors, and direct company websites.",
+            canonical_path=f"/sector/{slug}",
+            body_html=body,
+            active_nav="sectors",
+        )
+
+    def render_stages_index(self) -> str:
+        rounds = self._load_all_rounds()
+        cards = []
+        for slug, label, grp, desc in STAGE_HUBS:
+            m = [r for r in rounds if (r.get("stage_group") or "Seed") == grp]
+            tot = sum(float(r.get("amount_usd") or 0) for r in m)
+            cards.append(
+                f'<a class="seo-hub-card" href="/stage/{slug}">'
+                f'<div class="seo-hub-name">{esc(label)}</div>'
+                f'<div class="seo-hub-meta">{len(m)} rounds · {esc(fmt_usd_clean(tot))}</div>'
+                f'<div class="seo-row-desc" style="margin-top:6px">{esc(desc)}</div>'
+                f'</a>'
+            )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Stages</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Startup Funding by Stage</h1>
+  <p class="seo-sub">Track global startup funding rounds from Pre-Seed &amp; Seed through Series A, Series B, and Series C+.</p>
+</section>
+<div class="seo-hub-grid">{"".join(cards)}</div>"""
+        return render_layout(
+            title=f"Startup Funding Rounds by Stage (Seed to Series C+) | {SITE_NAME}",
+            description="Browse daily startup funding rounds by stage: Seed & Pre-Seed, Series A, Series B, and Series C+.",
+            canonical_path="/stages",
+            body_html=body,
+            active_nav="stages",
+        )
+
+    def render_stage_page(self, slug: str) -> tuple[int, str, str]:
+        grp = STAGE_SLUG_TO_GROUP.get(slug)
+        if not grp:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Stage Not Found | {SITE_NAME}",
+                description="This funding stage page was not found.",
+                canonical_path=f"/stage/{slug}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Stage not found</h1><p class="seo-sub">Browse all stages on <a href="/stages">Venture News</a>.</p></div>',
+                noindex=True,
+            )
+        label, desc = next((l, d) for s, l, _, d in STAGE_HUBS if s == slug)
+        rounds = [r for r in self._load_all_rounds() if (r.get("stage_group") or "Seed") == grp]
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in rounds)
+        cards = "".join(self._round_card_html(r) for r in rounds[:120])
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/stages">Stages</a><span>/</span><span>{esc(label)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Latest {esc(label)} Startup Funding Rounds</h1>
+  <p class="seo-sub">{esc(desc)}</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Tracked Rounds</div><div class="seo-stat-v">{len(rounds)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Total Capital</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+  </div>
+</section>
+<div class="seo-card"><h2>{esc(label)} Rounds (Newest First)</h2><div class="seo-list">{cards}</div></div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"Latest {label} Startup Funding Rounds (Updated Daily) | {SITE_NAME}",
+            description=f"{desc} Currently tracking {len(rounds)} {label} rounds totaling {fmt_usd_clean(total_usd)}.",
+            canonical_path=f"/stage/{slug}",
+            body_html=body,
+            active_nav="stages",
+        )
+
+    def render_month_page(self, ym: str) -> tuple[int, str, str]:
+        if not re.match(r"^\d{4}-\d{2}$", ym):
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Archive Not Found | {SITE_NAME}",
+                description="Monthly funding digest not found.",
+                canonical_path=f"/funding/{ym}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Archive not found</h1><p class="seo-sub"><a href="/startups">Browse all funded startups</a>.</p></div>',
+                noindex=True,
+            )
+        rounds = [r for r in self._load_all_rounds() if (r.get("announced_date") or "").startswith(ym)]
+        if not rounds:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"No Rounds for {ym} | {SITE_NAME}",
+                description="No startup funding rounds recorded for this month.",
+                canonical_path=f"/funding/{ym}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">No rounds found</h1><p class="seo-sub"><a href="/startups">Browse all funded startups</a>.</p></div>',
+                noindex=True,
+            )
+        month_label = fmt_month(ym)
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in rounds)
+        cards = "".join(self._round_card_html(r) for r in rounds)
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/startups">Startups</a><span>/</span><span>{esc(month_label)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Startup Funding Rounds in {esc(month_label)}</h1>
+  <p class="seo-sub">Complete global log of verified startup funding announcements tracked on Venture News in {esc(month_label)}.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Rounds Logged</div><div class="seo-stat-v">{len(rounds)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Total Capital</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+  </div>
+</section>
+<div class="seo-card"><h2>{esc(month_label)} Funding Log</h2><div class="seo-list">{cards}</div></div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"Startup Funding Rounds in {month_label} ({len(rounds)} Deals) | {SITE_NAME}",
+            description=f"Browse {len(rounds)} global startup funding rounds totaling {fmt_usd_clean(total_usd)} announced in {month_label}, with lead investors and direct links.",
+            canonical_path=f"/funding/{ym}",
+            body_html=body,
+            active_nav="startups",
+        )

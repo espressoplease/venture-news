@@ -2375,6 +2375,9 @@
     (round.newsLinks || []).forEach(function (nl) {
       linksHtml += '<a class="vn-link-btn" href="' + esc(nl.url) + '" target="_blank" rel="noopener noreferrer" data-click-kind="round_news" data-click-slug="' + esc(round.companySlug) + '">' + esc(nl.source || hostname(nl.url) || 'Funding news') + ' ↗</a>';
     });
+    if (round.companySlug) {
+      linksHtml += '<a class="vn-link-btn" href="/startup/' + encodeURIComponent(round.companySlug) + '">Dossier page</a>';
+    }
 
     var historyHtml = '';
     if (fullHistory && fullHistory.length > 1) {
