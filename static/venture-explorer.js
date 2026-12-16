@@ -605,7 +605,7 @@
     else feedCell.insertBefore(panel, feedCell.firstChild);
   }
 
-  function setExpanded(expanded) {
+  function setExpanded(expanded, opts) {
     var layout = document.querySelector('.trader-layout');
     var btn = el('venture-expand');
     var on = !!expanded && window.innerWidth >= 1100;
@@ -625,6 +625,7 @@
       btn.title = on ? 'Return to split view (Esc)' : 'Expand to full screen';
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+    if (opts && opts.pushHistory) syncUrlState('push');
     if (state.payload) {
       window.requestAnimationFrame(function () {
         drawFundingGraph(state.payload, false);
@@ -833,6 +834,8 @@
     } else {
       state.range = '3mo'; state.offset = 0; state.query = '';
       var searchEl = el('venture-search'); if (searchEl) searchEl.value = '';
+      state.focusedRound = r;
+      syncUrlState('push');
       loadRadarWindow(true);
       if (isCompactViewport()) {
         setCollapsed(false, true);
@@ -986,6 +989,7 @@
     state.focusedRound = null;
     state.focusedHistory = null;
     saveView();
+    syncUrlState('push');
     renderWatchBar();
     if (state.payload) {
       updateRadarControls(state.payload);
@@ -1373,13 +1377,189 @@
     renderSubfilterControls();
   }
 
-  function popOutToOverview() {
+  /* ── URL History Sync (Back / Forward + Deep Linking) ── */
+  var historyCtrl = { restoring: false, initialized: false, pendingStartupSlug: null };
+  var VN_VALID_TABS = ['all', 'opinions', 'funding', 'technical', 'podcasts'];
+  var VN_TAB_TITLES = { opinions: 'Opinions', funding: 'Funding', technical: 'Technical', podcasts: 'Podcasts' };
+  var VN_VALID_GROUPS = ['stage', 'sector', 'all', 'watchlist'];
+  var VN_VALID_STAGES = ['seed', 'series-a', 'series-b', 'growth'];
+  var VN_MANAGED_PARAMS = ['tab', 'group', 'stage', 'sector', 'startup', 'radar', 'view'];
+
+  function computeDocumentTitle() {
+    if (state.focusedRound && state.focusedRound.company && state.focusedRound.company.name) {
+      return state.focusedRound.company.name + ' — Venture News';
+    }
+    if (state.activeGroup && state.activeGroup.label) {
+      return state.activeGroup.label + ' Funding — Venture News';
+    }
+    if (state.feedMode && state.feedMode !== 'all' && VN_TAB_TITLES[state.feedMode]) {
+      return VN_TAB_TITLES[state.feedMode] + ' — Venture News';
+    }
+    if (state.groupBy === 'sector') return 'Sectors — Venture News';
+    if (state.groupBy === 'watchlist') return 'Watchlist — Venture News';
+    return 'Venture News';
+  }
+
+  function buildUrlFromState() {
+    var sp = new URLSearchParams(window.location.search || '');
+    VN_MANAGED_PARAMS.forEach(function (k) { sp.delete(k); });
+    if (state.feedMode && state.feedMode !== 'all') sp.set('tab', state.feedMode);
+    if (state.activeGroup && state.activeGroup.key) {
+      if (state.activeGroup.kind === 'stage') sp.set('stage', state.activeGroup.key);
+      else if (state.activeGroup.kind === 'sector') sp.set('sector', state.activeGroup.key);
+    } else if (state.groupBy && state.groupBy !== 'stage') {
+      sp.set('group', state.groupBy);
+    }
+    if (state.focusedRound && state.focusedRound.companySlug) {
+      sp.set('startup', state.focusedRound.companySlug);
+    }
+    var layout = document.querySelector('.trader-layout');
+    if (layout && layout.classList.contains('is-market-expanded')) {
+      sp.set('radar', 'full');
+    }
+    if (state.viewMode && state.viewMode !== 'deck') {
+      sp.set('view', state.viewMode);
+    }
+    var qs = sp.toString();
+    return (window.location.pathname || '/') + (qs ? '?' + qs : '') + (window.location.hash || '');
+  }
+
+  function syncUrlState(mode) {
+    if (historyCtrl.restoring || !isHomeFeedPage()) return;
+    if (!window.history || typeof window.history.pushState !== 'function') return;
+    try {
+      var target = buildUrlFromState();
+      var current = (window.location.pathname || '/') + (window.location.search || '') + (window.location.hash || '');
+      var title = computeDocumentTitle();
+      if (document.title !== title) document.title = title;
+      var snap = {
+        vnNav: 1,
+        tab: state.feedMode,
+        groupBy: state.groupBy,
+        activeGroup: state.activeGroup ? { kind: state.activeGroup.kind, key: state.activeGroup.key, label: state.activeGroup.label } : null,
+        startup: state.focusedRound ? state.focusedRound.companySlug : ''
+      };
+      if (target === current) {
+        if (mode === 'replace' && !historyCtrl.initialized) {
+          window.history.replaceState(snap, '', target);
+          historyCtrl.initialized = true;
+        }
+        return;
+      }
+      if (mode === 'replace') window.history.replaceState(snap, '', target);
+      else window.history.pushState(snap, '', target);
+      historyCtrl.initialized = true;
+    } catch (_) {}
+  }
+
+  function findRoundBySlug(slug) {
+    if (!slug) return null;
+    var low = String(slug).trim().toLowerCase();
+    var pools = [
+      (state.payload && state.payload.rounds) || [],
+      state.allRoundsCache || []
+    ];
+    for (var p = 0; p < pools.length; p++) {
+      for (var i = 0; i < pools[p].length; i++) {
+        var r = pools[p][i];
+        if (r && String(r.companySlug || '').toLowerCase() === low) return r;
+      }
+    }
+    return null;
+  }
+
+  function openPendingStartupIfReady() {
+    var slug = historyCtrl.pendingStartupSlug;
+    if (!slug) return false;
+    var match = findRoundBySlug(slug);
+    if (!match) return false;
+    historyCtrl.pendingStartupSlug = null;
+    historyCtrl.restoring = true;
+    try {
+      if (isCompactViewport()) setCollapsed(false, false);
+      popIntoCompany(match, null, null, stageMeta(match.stageGroup).color, true, { skipHistory: true });
+      var title = computeDocumentTitle();
+      if (document.title !== title) document.title = title;
+    } finally {
+      historyCtrl.restoring = false;
+    }
+    return true;
+  }
+
+  function applyUrlState(searchStr, isInit) {
+    if (!isHomeFeedPage()) return;
+    historyCtrl.restoring = true;
+    try {
+      var sp = new URLSearchParams(searchStr !== undefined ? searchStr : (window.location.search || ''));
+      var rawTab = (sp.get('tab') || '').trim().toLowerCase();
+      var rawGroup = (sp.get('group') || '').trim().toLowerCase();
+      var rawStage = (sp.get('stage') || '').trim().toLowerCase();
+      var rawSector = (sp.get('sector') || '').trim();
+      var rawStartup = (sp.get('startup') || '').trim().toLowerCase();
+      var wantFull = sp.get('radar') === 'full';
+      var rawView = (sp.get('view') || '').trim().toLowerCase();
+
+      state.viewMode = (rawView === 'squares' || rawView === 'list') ? rawView : 'deck';
+      setExpanded(wantFull, { skipHistory: true });
+
+      clearCrossFilters();
+      state.subfilterOpen = false;
+      if (VN_VALID_STAGES.indexOf(rawStage) >= 0) {
+        state.groupBy = 'stage';
+        state.activeGroup = { kind: 'stage', key: rawStage, label: stageMeta(rawStage).label };
+      } else if (rawSector) {
+        state.groupBy = 'sector';
+        state.activeGroup = { kind: 'sector', key: rawSector, label: rawSector };
+      } else {
+        state.activeGroup = null;
+        state.groupBy = VN_VALID_GROUPS.indexOf(rawGroup) >= 0 ? rawGroup : 'stage';
+        if (state.groupBy === 'watchlist' && !readWatchlist().length) state.groupBy = 'stage';
+      }
+
+      if (rawStartup) {
+        historyCtrl.pendingStartupSlug = rawStartup;
+        var found = findRoundBySlug(rawStartup);
+        if (found) {
+          historyCtrl.pendingStartupSlug = null;
+          if (isCompactViewport()) setCollapsed(false, false);
+          popIntoCompany(found, null, null, stageMeta(found.stageGroup).color, true, { skipHistory: true });
+        } else {
+          fetchAllRoundsCache().then(function () { openPendingStartupIfReady(); }).catch(function () {});
+        }
+      } else {
+        historyCtrl.pendingStartupSlug = null;
+        state.focusedRound = null;
+        state.focusedHistory = null;
+        if (state.payload) {
+          updateRadarControls(state.payload);
+          drawFundingGraph(state.payload, true);
+          renderRoundsTable(activeWindowRounds());
+        }
+      }
+      renderWatchBar();
+
+      var tabMode = VN_VALID_TABS.indexOf(rawTab) >= 0 ? rawTab : 'all';
+      if (tabMode === 'opinions') showOpinionsFeed({ skipHistory: true });
+      else if (tabMode === 'funding') showFundingFeed({ skipHistory: true });
+      else if (tabMode === 'technical' || tabMode === 'podcasts') showArticleBoard(tabMode, { skipHistory: true });
+      else showAllStoriesFeed({ skipHistory: true });
+
+      var title = computeDocumentTitle();
+      if (document.title !== title) document.title = title;
+    } finally {
+      historyCtrl.restoring = false;
+    }
+    if (isInit) syncUrlState('replace');
+  }
+
+  function popOutToOverview(opts) {
     state.focusedRound = null;
     state.focusedHistory = null;
     state.activeGroup = null;
     clearCrossFilters();
     state.subfilterOpen = false;
     state.popOrigin = null;
+    if (!(opts && opts.skipHistory)) syncUrlState('push');
     if (state.payload) {
       drawFundingGraph(state.payload, true);
       renderRoundsTable(state.payload.rounds || []);
@@ -1390,6 +1570,7 @@
     if (state.focusedRound) {
       state.focusedRound = null;
       state.focusedHistory = null;
+      syncUrlState('push');
       if (state.payload) {
         drawFundingGraph(state.payload, true);
         renderRoundsTable(activeWindowRounds());
@@ -1418,6 +1599,7 @@
     }
     if (state.groupBy !== 'stage') {
       state.groupBy = 'stage';
+      syncUrlState('push');
       updateRadarControls(state.payload);
       if (state.payload) {
         drawFundingGraph(state.payload, true);
@@ -1426,24 +1608,26 @@
     }
   }
 
-  function popIntoGroup(groupObj) {
+  function popIntoGroup(groupObj, opts) {
     state.focusedRound = null;
     state.focusedHistory = null;
     state.activeGroup = groupObj;
     clearCrossFilters();
     state.subfilterOpen = false;
+    if (!(opts && opts.skipHistory)) syncUrlState('push');
     if (!state.payload) return;
     var subset = activeWindowRounds();
     drawFundingGraph(state.payload, true);
     renderRoundsTable(subset);
   }
 
-  function popIntoCompany(round, originX, originY, color, immediate) {
+  function popIntoCompany(round, originX, originY, color, immediate, opts) {
     if (!round) return;
     state.selectedRoundId = round.id;
     state.selectedSlug = round.companySlug;
     state.focusedRound = round;
     state.focusedHistory = null;
+    if (!(opts && opts.skipHistory)) syncUrlState('push');
     drawFundingGraph(state.payload || { rounds: [round] }, !immediate);
     document.querySelectorAll('.vn-round-row').forEach(function (row) {
       row.classList.toggle('is-selected', row.dataset.roundId === round.id);
@@ -1672,6 +1856,7 @@
           state.filterStage = keepStage;
           state.filterSector = keepSector;
           state.subfilterOpen = false;
+          syncUrlState('push');
           if (state.payload) {
             drawFundingGraph(state.payload, true);
             renderRoundsTable(activeWindowRounds());
@@ -1816,6 +2001,7 @@
         state.filterStage = keepStage;
         state.filterSector = keepSector;
         state.subfilterOpen = false;
+        syncUrlState('push');
         if (state.payload) {
           drawFundingGraph(state.payload, true);
           renderRoundsTable(activeWindowRounds());
@@ -2627,17 +2813,20 @@
         if (tok !== state.token) return;
         var payload = applyCustomDateFilter(rawPayload);
         state.payload = payload;
-        if (!keepSelection) {
+        if (!keepSelection && !historyCtrl.pendingStartupSlug) {
           state.focusedRound = null;
           state.focusedHistory = null;
         }
         // If active popped group has no rounds in the new time window, return cleanly to overview
-        if (state.activeGroup && !activeWindowRounds().length) state.activeGroup = null;
+        if (state.activeGroup && !activeWindowRounds().length && !historyCtrl.pendingStartupSlug) state.activeGroup = null;
         updateRadarControls(payload);
         var rounds = activeWindowRounds();
         if (keepSelection && state.selectedRoundId) {
           var match = (payload.rounds || []).find(function (r) { return r.id === state.selectedRoundId; });
           if (match) state.focusedRound = match;
+        }
+        if (historyCtrl.pendingStartupSlug) {
+          openPendingStartupIfReady();
         }
         drawFundingGraph(payload, true);
         renderRoundsTable(rounds);
@@ -3220,10 +3409,11 @@
     if (box) box.classList.toggle('is-company-filtered', state.feedMode !== 'all' || vnHasAnyFilter());
   }
 
-  function showAllStoriesFeed() {
+  function showAllStoriesFeed(opts) {
     state.feedMode = 'all';
     state.boardPage = 1;
     saveView();
+    if (!(opts && opts.skipHistory)) syncUrlState('push');
     if (vnHasAnyFilter()) {
       renderVnFilteredAll();
     } else {
@@ -3271,18 +3461,19 @@
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
 
-  function showArticleBoard(mode) {
+  function showArticleBoard(mode, opts) {
     var cfg = VN_BOARD_CFG[mode] || VN_BOARD_CFG.opinions;
     state.feedMode = mode;
     state.boardPage = 1;
     saveView();
+    if (!(opts && opts.skipHistory)) syncUrlState('push');
     updateFeedTabs('Loading ' + cfg.pill.toLowerCase() + '…');
     syncVnFilterChrome();
     fetchBoardCache(cfg.only).then(function () { renderArticleBoard(mode); }).catch(function () {
       var p = el('venture-feed-panel'); if (p) p.textContent = cfg.title + ' temporarily unavailable.';
     });
   }
-  function showOpinionsFeed() { showArticleBoard('opinions'); }
+  function showOpinionsFeed(opts) { showArticleBoard('opinions', opts); }
 
   function renderFundingFeed() {
     var panel = el('venture-feed-panel'); if (!panel) return;
@@ -3416,10 +3607,11 @@
     });
   }
 
-  function showFundingFeed() {
+  function showFundingFeed(opts) {
     state.feedMode = 'funding';
     state.boardPage = 1;
     saveView();
+    if (!(opts && opts.skipHistory)) syncUrlState('push');
     updateFeedTabs('Loading funding rounds…');
     fetchAllRoundsCache().then(renderFundingFeed).catch(function () {
       var p = el('venture-feed-panel'); if (p) p.textContent = 'Funding rounds are temporarily unavailable.';
@@ -3435,7 +3627,7 @@
     var expandBtn = el('venture-expand');
     if (expandBtn) expandBtn.addEventListener('click', function () {
       var layout = document.querySelector('.trader-layout');
-      setExpanded(!(layout && layout.classList.contains('is-market-expanded')));
+      setExpanded(!(layout && layout.classList.contains('is-market-expanded')), { pushHistory: true });
     });
     var previewExpand = el('venture-preview-expand');
     if (previewExpand) previewExpand.addEventListener('click', function () { setCollapsed(false, true); });
@@ -3499,6 +3691,7 @@
         state.focusedRound = null;
         state.focusedHistory = null;
         saveView();
+        syncUrlState('push');
         renderWatchBar();
         if (state.payload) {
           updateRadarControls(state.payload);
@@ -3518,16 +3711,19 @@
     if (viewDeckBtn) viewDeckBtn.addEventListener('click', function () {
       if (state.viewMode === 'deck') return;
       state.viewMode = 'deck';
+      syncUrlState('replace');
       if (state.payload) drawFundingGraph(state.payload, true);
     });
     if (viewSqBtn) viewSqBtn.addEventListener('click', function () {
       if (state.viewMode === 'squares') return;
       state.viewMode = 'squares';
+      syncUrlState('replace');
       if (state.payload) drawFundingGraph(state.payload, true);
     });
     if (viewLiBtn) viewLiBtn.addEventListener('click', function () {
       if (state.viewMode === 'list') return;
       state.viewMode = 'list';
+      syncUrlState('replace');
       if (state.payload) drawFundingGraph(state.payload, true);
     });
     var backBtn = el('venture-bubble-back');
@@ -3551,8 +3747,11 @@
         popBackOneLevel();
       } else {
         var layout = document.querySelector('.trader-layout');
-        if (layout && layout.classList.contains('is-market-expanded')) setExpanded(false);
+        if (layout && layout.classList.contains('is-market-expanded')) setExpanded(false, { pushHistory: true });
       }
+    });
+    window.addEventListener('popstate', function () {
+      applyUrlState(window.location.search, false);
     });
     var resizeTimer = null;
     window.addEventListener('resize', function () {
@@ -3602,9 +3801,9 @@
     });
 
     var bAll = el('feed-mode-all'), bOp = el('feed-mode-opinions'), bFund = el('feed-mode-funding'), bTech = el('feed-mode-technical'), bPod = el('feed-mode-podcasts');
-    if (bAll) bAll.addEventListener('click', showAllStoriesFeed);
-    if (bOp) bOp.addEventListener('click', showOpinionsFeed);
-    if (bFund) bFund.addEventListener('click', showFundingFeed);
+    if (bAll) bAll.addEventListener('click', function () { showAllStoriesFeed(); });
+    if (bOp) bOp.addEventListener('click', function () { showOpinionsFeed(); });
+    if (bFund) bFund.addEventListener('click', function () { showFundingFeed(); });
     if (bTech) bTech.addEventListener('click', function () { showArticleBoard('technical'); });
     if (bPod) bPod.addEventListener('click', function () { showArticleBoard('podcasts'); });
   }
@@ -3623,23 +3822,21 @@
     if (['stage','sector','all','watchlist'].indexOf(saved.groupBy) >= 0) {
       state.groupBy = (saved.groupBy === 'watchlist' && !readWatchlist().length) ? 'stage' : saved.groupBy;
     }
-    if (['all','opinions','funding','technical','podcasts'].indexOf(saved.feedMode) >= 0) state.feedMode = saved.feedMode;
 
     var startCollapsed = isCompactViewport() ? true : false;
     setCollapsed(startCollapsed, false);
 
-    loadRadarWindow(false);
-    fetchAllRoundsCache().then(function () { populateVnFilterOptions(); }).catch(function () {});
-
     if (isHomeFeedPage()) {
       bindVnUniversalFilterBar();
       ensureVnCorpus(false).catch(function () {});
-      if (state.feedMode === 'opinions') showOpinionsFeed();
-      else if (state.feedMode === 'funding') showFundingFeed();
-      else if (state.feedMode === 'technical') showArticleBoard('technical');
-      else if (state.feedMode === 'podcasts') showArticleBoard('podcasts');
-      else showAllStoriesFeed();
+      applyUrlState(window.location.search, true);
     }
+
+    loadRadarWindow(!!historyCtrl.pendingStartupSlug);
+    fetchAllRoundsCache().then(function () {
+      populateVnFilterOptions();
+      openPendingStartupIfReady();
+    }).catch(function () {});
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
