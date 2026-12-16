@@ -185,6 +185,26 @@ def submit_indexnow(urls: list[str]) -> bool:
         return False
 
 
+def render_faq_card_and_ld(qa_pairs: list[tuple[str, str]]) -> tuple[str, dict[str, Any]]:
+    clean = [(q.strip(), a.strip()) for q, a in qa_pairs if q and a]
+    if not clean:
+        return "", {}
+    rows = "".join(
+        f'<div class="seo-faq-item"><dt class="seo-faq-q">{esc(q)}</dt><dd class="seo-faq-a">{esc(a)}</dd></div>'
+        for q, a in clean
+    )
+    card = f'<div class="seo-card"><h2>Quick Answers</h2><dl class="seo-faq">{rows}</dl></div>'
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in clean
+        ],
+    }
+    return card, ld
+
+
 def _seo_css() -> str:
     return """
 :root {
@@ -411,6 +431,11 @@ a:hover { text-decoration: underline; }
 }
 .seo-foot-links { display: flex; gap: 12px; flex-wrap: wrap; }
 .seo-foot-links a { color: var(--seo-muted); }
+.seo-faq { margin: 0; display: flex; flex-direction: column; gap: 11px; }
+.seo-faq-item { padding-bottom: 10px; border-bottom: 1px solid var(--seo-border); }
+.seo-faq-item:last-child { padding-bottom: 0; border-bottom: none; }
+.seo-faq-q { font-weight: 600; font-size: 14px; color: var(--seo-ink); }
+.seo-faq-a { margin: 3px 0 0; font-size: 13.5px; color: var(--seo-muted); }
 """
 
 
@@ -601,6 +626,10 @@ class VentureSEO:
 
         if clean_path == "/robots.txt":
             return 200, "text/plain; charset=utf-8", self.render_robots()
+        if clean_path == "/llms.txt":
+            return 200, "text/plain; charset=utf-8", self.render_llms_txt(full=False)
+        if clean_path == "/llms-full.txt":
+            return 200, "text/plain; charset=utf-8", self.render_llms_txt(full=True)
         if clean_path == INDEXNOW_PATH:
             return 200, "text/plain; charset=utf-8", INDEXNOW_KEY
         if clean_path == "/sitemap.xml":
@@ -652,8 +681,65 @@ class VentureSEO:
             "Disallow: /venture-click",
             "",
             f"Sitemap: {SITE_URL}/sitemap.xml",
+            f"# LLMs / AI Answer Engines: {SITE_URL}/llms.txt",
             "",
         ])
+
+    def render_llms_txt(self, full: bool = False) -> str:
+        rounds = self._load_all_rounds()
+        inv_map = self._build_investor_index(rounds)
+        top_invs = sorted(inv_map.values(), key=lambda x: (len(x["rounds"]), x["lead_count"]), reverse=True)[:15]
+        sec_counts = Counter(r.get("sector") or "AI & Software" for r in rounds)
+        today = datetime.date.today().isoformat()
+        lines = [
+            f"# {SITE_NAME}",
+            "",
+            "> Free, daily-updated global startup funding radar, company dossiers, active VC investor tracker, and curated founder essays, technical deep dives, and VC podcasts.",
+            "",
+            f"- Site: {SITE_URL}/",
+            f"- Full live funding digest for AI agents: {SITE_URL}/llms-full.txt",
+            f"- Sitemap: {SITE_URL}/sitemap.xml",
+            f"- RSS Feeds: {SITE_URL}/rss | {SITE_URL}/rss/funding | {SITE_URL}/rss/opinions | {SITE_URL}/rss/technical | {SITE_URL}/rss/podcasts",
+            f"- Snapshot Date: {today} ({len(rounds)} verified global startup funding rounds tracked)",
+            "",
+            "## Core Directories",
+            f"- [Recently Funded Startups]({SITE_URL}/startups): Daily log of newly funded startups with plain-English descriptions, investors, and direct homepages.",
+            f"- [Active VC Investors]({SITE_URL}/investors): Track which venture firms and lead investors are actively deploying capital.",
+            f"- [Funding by Sector]({SITE_URL}/sectors): Startup rounds organized across {len(sec_counts)} industries.",
+            f"- [Funding by Stage]({SITE_URL}/stages): Pre-Seed & Seed, Series A, Series B, and Series C+ hubs.",
+            "",
+            "## Sector Hubs",
+        ]
+        for sec, cnt in sec_counts.most_common():
+            lines.append(f"- [{sec}]({SITE_URL}/sector/{slugify(sec)}): {cnt} funded startups")
+        lines.extend(["", "## Stage Hubs"])
+        for s_slug, s_label, _, s_desc in STAGE_HUBS:
+            lines.append(f"- [{s_label}]({SITE_URL}/stage/{s_slug}): {s_desc}")
+        lines.extend(["", "## Most Active Investors"])
+        for inv in top_invs:
+            lines.append(f"- [{inv['name']}]({SITE_URL}/investor/{inv['slug']}): {len(inv['rounds'])} rounds ({inv['lead_count']} led)")
+
+        limit = 80 if full else 15
+        lines.extend(["", f"## Latest Verified Startup Funding Rounds (Top {min(limit, len(rounds))})"])
+        for r in rounds[:limit]:
+            amt = r.get("amount_display") or fmt_usd_clean(r.get("amount_usd"))
+            stg = r.get("stage") or r.get("stage_group") or "Funding"
+            sec = r.get("sector") or "AI & Software"
+            leads = ", ".join((r.get("lead_investors") or r.get("investors") or [])[:3]) or "Undisclosed"
+            desc = (r.get("description") or r.get("short_description") or r.get("summary") or "").replace("\n", " ").strip()
+            hq = f" | HQ: {r['hq']}" if r.get("hq") else ""
+            lines.append(
+                f"- **{r['name']}** ({amt}, {stg}, {sec}, {r.get('announced_date', '')}{hq}) — Lead: {leads}. {desc} "
+                f"Dossier: {SITE_URL}/startup/{r['company_slug']}"
+            )
+        if full:
+            arts = fetch_arc_articles()[:30]
+            if arts:
+                lines.extend(["", "## Latest Curated Essays, Technical Posts & Podcasts"])
+                for a in arts:
+                    lines.append(f"- [{a.get('title', '')}]({a.get('url', '')}) ({a.get('category', '')}, {a.get('source', '')})")
+        lines.append("")
+        return "\n".join(lines)
 
     def render_sitemap(self) -> str:
         rounds = self._load_all_rounds()
@@ -949,6 +1035,35 @@ class VentureSEO:
         ym = (latest.get("announced_date") or "")[:7]
         ym_pill = f'<a class="seo-pill" href="/funding/{esc(ym)}">{esc(fmt_date(latest.get("announced_date", "")))}</a>' if re.match(r"^\d{4}-\d{2}$", ym) else ""
 
+        faq_pairs = [
+            (
+                f"How much funding has {comp_d['name']} raised?",
+                f"{comp_d['name']} announced a {amt_str} {stage_str} funding round"
+                + (f" on {fmt_date(latest.get('announced_date', ''))}" if latest.get("announced_date") else "")
+                + (f", bringing tracked funding on Venture News to {fmt_usd_clean(total_raised)} across {len(rounds)} rounds." if len(rounds) > 1 and total_raised > 0 else "."),
+            ),
+            (
+                f"Who invested in {comp_d['name']}?",
+                (f"Lead investors include {', '.join(leads_all[:4])}" if leads_all else f"Investors in {comp_d['name']} include {', '.join((leads_all + co_invs)[:6])}")
+                + (f", alongside {', '.join(co_invs[:5])}." if leads_all and co_invs else ".")
+                if (leads_all or co_invs)
+                else f"Specific investors for {comp_d['name']}'s {stage_str} round were not publicly disclosed.",
+            ),
+            (
+                f"What does {comp_d['name']} do?",
+                desc_full,
+            ),
+        ]
+        if founders_list or comp_d.get("hq"):
+            f_str = ", ".join(nm for nm, _ in founders_list[:5])
+            ans = ""
+            if f_str:
+                ans += f"{comp_d['name']}'s leadership includes {f_str}."
+            if comp_d.get("hq"):
+                ans += (" " if ans else "") + f"The company is headquartered in {comp_d['hq']}."
+            faq_pairs.append((f"Who founded {comp_d['name']} and where is it based?", ans))
+        faq_html, faq_ld = render_faq_card_and_ld(faq_pairs)
+
         body = f"""
 <nav class="seo-crumb" aria-label="Breadcrumb">
   <a href="/">Venture News</a><span>/</span>
@@ -988,6 +1103,7 @@ class VentureSEO:
         <tbody>{rounds_rows}</tbody>
       </table>
     </div>
+    {faq_html}
     {news_html}
     {peers_html}
   </div>
@@ -1026,12 +1142,13 @@ class VentureSEO:
                 {"@type": "ListItem", "position": 4, "name": comp_d["name"], "item": f"{SITE_URL}/startup/{slug}"},
             ],
         }
+        lds = [org_ld, crumb_ld] + ([faq_ld] if faq_ld else [])
         return 200, "text/html; charset=utf-8", render_layout(
             title=page_title,
             description=meta_desc,
             canonical_path=f"/startup/{slug}",
             body_html=body,
-            json_ld=[org_ld, crumb_ld],
+            json_ld=lds,
             active_nav="startups",
         )
 
@@ -1117,6 +1234,17 @@ class VentureSEO:
         )
         cards = "".join(self._round_card_html(r) for r in inv_rounds)
         meta_desc = f"{inv['name']} recent startup investments: {len(inv_rounds)} tracked funding rounds ({inv['lead_count']} led) totaling {fmt_usd_clean(inv['total_usd'])}."
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                f"How many recent startups has {inv['name']} invested in?",
+                f"Venture News currently tracks {len(inv_rounds)} recent funding rounds involving {inv['name']} ({inv['lead_count']} led), totaling {fmt_usd_clean(inv['total_usd'])} in round volume.",
+            ),
+            (
+                f"What sectors does {inv['name']} focus on?",
+                f"{inv['name']}'s most active tracked sectors are {', '.join(s for s, _ in top_sectors[:4])}."
+                if top_sectors else f"{inv['name']} invests across multiple technology sectors.",
+            ),
+        ])
         body = f"""
 <nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/investors">Investors</a><span>/</span><span>{esc(inv['name'])}</span></nav>
 <section class="seo-hero">
@@ -1129,9 +1257,12 @@ class VentureSEO:
   </div>
 </section>
 <div class="seo-grid">
-  <div class="seo-card">
-    <h2>Funded Startups ({len(inv_rounds)})</h2>
-    <div class="seo-list">{cards}</div>
+  <div>
+    <div class="seo-card">
+      <h2>Funded Startups ({len(inv_rounds)})</h2>
+      <div class="seo-list">{cards}</div>
+    </div>
+    {faq_html}
   </div>
   <aside>
     <div class="seo-card"><h2>Focus Sectors</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
@@ -1143,6 +1274,7 @@ class VentureSEO:
             description=meta_desc,
             canonical_path=f"/investor/{slug}",
             body_html=body,
+            json_ld=[faq_ld] if faq_ld else None,
             noindex=(len(inv_rounds) < 2),
             active_nav="investors",
         )
@@ -1202,6 +1334,28 @@ class VentureSEO:
             for nm, c in inv_counts.most_common(12)
         )
         cards = "".join(self._round_card_html(r) for r in matched[:120])
+        top_names = ", ".join(r["name"] for r in matched[:5])
+        top_inv_names = ", ".join(nm for nm, _ in inv_counts.most_common(5))
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                f"Which {sec_name} startups recently raised funding?",
+                f"Recent {sec_name} funding rounds tracked on Venture News include {top_names}, among {len(matched)} total tracked rounds ({fmt_usd_clean(total_usd)} combined).",
+            ),
+            (
+                f"Who are the most active investors in {sec_name}?",
+                f"Active investors backing {sec_name} startups include {top_inv_names}." if top_inv_names else f"Venture capital funds globally back {sec_name} startups from Seed to Series C+.",
+            ),
+        ])
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": f"{sec_name} Startup Funding Rounds",
+            "numberOfItems": len(matched),
+            "itemListElement": [
+                {"@type": "ListItem", "position": idx + 1, "name": r["name"], "url": f"{SITE_URL}/startup/{r['company_slug']}"}
+                for idx, r in enumerate(matched[:20])
+            ],
+        }
         body = f"""
 <nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/sectors">Sectors</a><span>/</span><span>{esc(sec_name)}</span></nav>
 <section class="seo-hero">
@@ -1213,7 +1367,10 @@ class VentureSEO:
   </div>
 </section>
 <div class="seo-grid">
-  <div class="seo-card"><h2>Latest {esc(sec_name)} Rounds</h2><div class="seo-list">{cards}</div></div>
+  <div>
+    <div class="seo-card"><h2>Latest {esc(sec_name)} Rounds</h2><div class="seo-list">{cards}</div></div>
+    {faq_html}
+  </div>
   <aside>
     <div class="seo-card"><h2>Active Investors in {esc(sec_name)}</h2><div class="seo-chip-list">{top_invs or '<span class="seo-row-desc">—</span>'}</div></div>
     <div class="seo-card"><h2>Other Sectors</h2><p class="seo-row-desc"><a href="/sectors">Browse all sectors →</a></p></div>
@@ -1224,6 +1381,7 @@ class VentureSEO:
             description=f"Track the latest {sec_name} startup funding rounds ({len(matched)} rounds, {fmt_usd_clean(total_usd)} logged), lead investors, and direct company websites.",
             canonical_path=f"/sector/{slug}",
             body_html=body,
+            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
             active_nav="sectors",
         )
 

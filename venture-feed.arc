@@ -120,7 +120,7 @@
 ; Programmatic SEO, sitemap, robots.txt, RSS, and IndexNow proxy fallback
 ; (production nginx routes these directly to Python; this hook keeps local dev identical).
 (def venture-seo-path? (p)
-  (or (in p "robots.txt" "sitemap.xml" "rss" "feed" "feed.xml"
+  (or (in p "robots.txt" "sitemap.xml" "llms.txt" "llms-full.txt" "rss" "feed" "feed.xml"
             "startups" "investors" "sectors" "stages")
       (begins p "rss/")
       (begins p "startup/")

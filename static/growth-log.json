@@ -1,0 +1,65 @@
+{
+  "site": "Venture News",
+  "updatedAt": "2026-12-16",
+  "entries": [
+    {
+      "day": 1,
+      "date": "2026-12-16",
+      "status": "watching",
+      "statusLabel": "Shipped · Watching",
+      "category": "AEO + SEO",
+      "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
+      "thoughts": "5 days after shipping our programmatic SEO pages, Venture News is already pulling 148 Google + 6 Bing visitors/wk — and /item pages alone drew 204 visitors even though they still had generic homepage meta descriptions! Next big wave is AI answer engines (ChatGPT Search, Perplexity, Claude) plus Google rich snippets. Because Crunchbase/PitchBook sit behind paywalls, exposing crisp machine-readable Q&A and a live /llms-full.txt feed gives LLMs and search engines clean, citable funding facts.",
+      "shipped": [
+        { "label": "Live /llms.txt directory", "href": "/llms.txt" },
+        { "label": "Live /llms-full.txt funding digest (top 80 rounds)", "href": "/llms-full.txt" },
+        { "label": "Quick Answers + FAQPage JSON-LD on /startup/, /investor/, /sector/", "href": "/startup/datologyai" },
+        { "label": "ItemList JSON-LD on sector hubs", "href": "/sector/ai-infrastructure" },
+        { "label": "Dynamic title/description + DiscussionForumPosting JSON-LD on /item pages", "href": "/" }
+      ],
+      "baseline": {
+        "visitors7d": 938,
+        "pageviews7d": 1772,
+        "searchVisitors7d": 154,
+        "aiVisitors7d": 0,
+        "bounceRate": 63.1,
+        "avgDurationSec": 23.7,
+        "outboundClicks7d": 65
+      },
+      "evaluations": []
+    },
+    {
+      "day": 0,
+      "date": "2026-12-11",
+      "status": "early_positive",
+      "statusLabel": "Early Positive (+5d)",
+      "category": "SEO + Feeds",
+      "title": "Programmatic SEO Hubs (624 Sitemap URLs), RSS Feeds & IndexNow",
+      "thoughts": "Both sites had zero SEO plumbing (no sitemap, no robots.txt, soft-404s, all 468+ startups hidden behind client JS). Unlocking clean server-rendered /startup/, /investor/, /sector/, /stage/, and /funding/YYYY-MM URLs routed directly from nginx to Python gives Google and Bing hundreds of free, non-paywalled pages to index.",
+      "shipped": [
+        { "label": "Dynamic /sitemap.xml (624+ URLs) & /robots.txt", "href": "/sitemap.xml" },
+        { "label": "Startup dossiers (/startup/<slug>) & Investor hubs (/investor/<slug>)", "href": "/startups" },
+        { "label": "Sector, Stage & Monthly Digest hubs", "href": "/sectors" },
+        { "label": "RSS 2.0 feeds (/rss, /rss/funding, /rss/opinions, /rss/technical, /rss/podcasts)", "href": "/rss" },
+        { "label": "Auto IndexNow pings on daily funding imports", "href": "/stages" }
+      ],
+      "baseline": {
+        "visitors7d": 171,
+        "pageviews7d": 210,
+        "searchVisitors7d": 23,
+        "aiVisitors7d": 0,
+        "bounceRate": 73.4,
+        "avgDurationSec": 55.5,
+        "outboundClicks7d": 15
+      },
+      "evaluations": [
+        {
+          "date": "2026-12-16",
+          "daysAfter": 5,
+          "verdict": "Early Positive",
+          "note": "Strong initial crawl & click signal in just 5 days: Google referrals jumped from ~22 to 148/wk (+6 Bing), and newly created pages are already landing real traffic — /funding/2026-12 (24 uv), /sector/fintech (15 uv), /stage/series-b (9 uv), /startup/minds (6 uv), /startup/niroda-therapeutics (5 uv). Still very early for full organic compounding; will re-evaluate at +14d and +30d."
+        }
+      ]
+    }
+  ]
+}
