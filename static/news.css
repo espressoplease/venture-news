@@ -5814,10 +5814,41 @@ html[data-theme="dark"] .vn-logo {
   border-color: #39435e;
   color: #1e2438;
 }
-html[data-theme="dark"] .market-preview-chip {
-  background: #1c2130;
-  border-color: #2f374f;
+html[data-theme="dark"] .market-preview-chip,
+html[data-theme="dark"] .vn-preview-chip {
+  background: #171c2b;
+  border-color: #2b3450;
   color: #eef0f8;
+}
+html[data-theme="dark"] .vn-preview-chip:hover {
+  background: #1d2438;
+  border-color: #3d4a70;
+}
+html[data-theme="dark"] .vn-preview-name {
+  color: #f1f4ff;
+}
+html[data-theme="dark"] .vn-preview-amt {
+  color: #dde3ff;
+}
+html[data-theme="dark"] .vn-preview-meta {
+  color: #939db9;
+}
+html[data-theme="dark"] .vn-preview-chip .vn-stage-dot {
+  filter: brightness(0.88) saturate(1.1);
+}
+html[data-theme="dark"] .market-preview-wrap::after {
+  background: linear-gradient(to right, rgba(20, 24, 36, 0), #141824);
+}
+html[data-theme="dark"] .market-preview-hint {
+  color: #8c96b2;
+}
+html[data-theme="dark"] .market-preview-expand {
+  background: #242c44;
+  border: 1px solid #384366;
+  color: #f1f4ff;
+}
+html[data-theme="dark"] .market-preview-expand:hover {
+  background: #2e3857;
 }
 html[data-theme="dark"] .trader-chat-msg,
 html[data-theme="dark"] .trader-chat-form {
