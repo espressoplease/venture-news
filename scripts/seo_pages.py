@@ -44,6 +44,46 @@ STAGE_SLUG_TO_GROUP = {slug: grp for slug, _, grp, _ in STAGE_HUBS}
 STAGE_GROUP_TO_SLUG = {grp: slug for slug, _, grp, _ in STAGE_HUBS}
 STAGE_GROUP_TO_LABEL = {grp: label for _, label, grp, _ in STAGE_HUBS}
 
+REGION_HUBS = [
+    ("us", "United States", "US startup funding rounds across San Francisco, New York, Boston, Austin, Seattle, and nationwide."),
+    ("europe", "Europe", "European startup funding rounds across France, Germany, Nordics, Benelux, Switzerland, Spain, and CEE."),
+    ("uk", "United Kingdom", "UK startup funding rounds across London, Cambridge, Oxford, Manchester, and Edinburgh."),
+    ("india", "India", "Indian startup funding rounds across Bengaluru, Mumbai, Delhi NCR, Hyderabad, and Chennai."),
+    ("israel", "Israel", "Israeli startup funding rounds across Tel Aviv, Herzliya, Haifa, and Jerusalem."),
+    ("apac", "Asia-Pacific", "APAC startup funding rounds across Japan, South Korea, Singapore, Australia, and Southeast Asia."),
+    ("canada", "Canada", "Canadian startup funding rounds across Toronto, Montreal, Vancouver, and Waterloo."),
+    ("latam", "Latin America", "Latin American startup funding rounds across Brazil, Mexico, Colombia, Argentina, and Chile."),
+    ("mena-africa", "Middle East & Africa", "MENA and African startup funding rounds across UAE, Saudi Arabia, Egypt, Nigeria, Kenya, and South Africa."),
+]
+REGION_SLUG_MAP = {s: (lbl, desc) for s, lbl, desc in REGION_HUBS}
+_US_STATES_RE = re.compile(r",\s*(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\b")
+
+
+def classify_region(hq: str) -> Optional[str]:
+    s = (hq or "").strip()
+    if not s:
+        return None
+    low = s.lower()
+    if any(k in low for k in ("united kingdom", ", uk", "london", "cambridge, uk", "oxford", "edinburgh", "manchester", "bristol", "scotland", "england", "britain")):
+        return "uk"
+    if any(k in low for k in ("india", "bengaluru", "bangalore", "mumbai", "hyderabad", "gurugram", "gurgaon", "noida", "new delhi", "delhi", "pune", "chennai", "ahmedabad", "kolkata")):
+        return "india"
+    if any(k in low for k in ("israel", "tel aviv", "herzliya", "haifa", "jerusalem", "ramat gan", "petah tikva")):
+        return "israel"
+    if any(k in low for k in ("canada", "toronto", "vancouver", "montreal", "montréal", "ottawa", "calgary", "waterloo, on", "kitchener")):
+        return "canada"
+    if any(k in low for k in ("brazil", "brasil", "são paulo", "sao paulo", "rio de janeiro", "mexico", "méxico", "colombia", "bogot", "argentina", "buenos aires", "chile", "santiago", "peru", "uruguay", "latam")):
+        return "latam"
+    if any(k in low for k in ("uae", "dubai", "abu dhabi", "saudi", "riyadh", "qatar", "doha", "egypt", "cairo", "nigeria", "lagos", "kenya", "nairobi", "south africa", "cape town", "johannesburg", "algeria", "algiers", "morocco", "tunisia", "bahrain", "jordan", "oman", "kuwait", "ghana", "mena", "africa")):
+        return "mena-africa"
+    if any(k in low for k in ("japan", "tokyo", "osaka", "south korea", "korea", "seoul", "singapore", "australia", "sydney", "melbourne", "new zealand", "auckland", "hong kong", "taiwan", "taipei", "china", "beijing", "shanghai", "shenzhen", "indonesia", "jakarta", "vietnam", "thailand", "bangkok", "malaysia", "philippines", "apac")):
+        return "apac"
+    if any(k in low for k in ("europe", "france", "paris", "germany", "berlin", "munich", "hamburg", "netherlands", "amsterdam", "rotterdam", "switzerland", "zurich", "zürich", "geneva", "lausanne", "sweden", "stockholm", "norway", "oslo", "denmark", "copenhagen", "finland", "helsinki", "spain", "madrid", "barcelona", "italy", "milan", "rome", "poland", "warsaw", "krakow", "ireland", "dublin", "belgium", "brussels", "austria", "vienna", "portugal", "lisbon", "czech", "prague", "estonia", "tallinn", "lithuania", "vilnius", "greece", "athens", "romania", "bucharest", "luxembourg")):
+        return "europe"
+    if _US_STATES_RE.search(s) or any(k in low for k in ("united states", "usa", "u.s.", "san francisco", "new york", "silicon valley", "palo alto", "mountain view", "menlo park", "boston", "seattle", "austin", "miami", "los angeles", "chicago", "denver", "atlanta", "washington", "dallas", "houston", "san diego", "brooklyn", "redwood city", "san mateo", "oakland", "cambridge, ma")):
+        return "us"
+    return None
+
 _ARTICLES_LOCK = threading.Lock()
 _ARTICLES_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
 
@@ -458,6 +498,8 @@ def render_layout(
     nav_items = [
         ("/", "Live Radar", "home"),
         ("/startups", "Startups", "startups"),
+        ("/biggest-rounds", "Biggest", "biggest"),
+        ("/regions", "Regions", "regions"),
         ("/investors", "Investors", "investors"),
         ("/sectors", "Sectors", "sectors"),
         ("/stages", "Stages", "stages"),
@@ -661,6 +703,13 @@ class VentureSEO:
         if clean_path.startswith("/stage/"):
             slug = clean_path.split("/", 2)[2]
             return self.render_stage_page(slug)
+        if clean_path == "/regions":
+            return 200, "text/html; charset=utf-8", self.render_regions_index()
+        if clean_path.startswith("/region/"):
+            slug = clean_path.split("/", 2)[2].lower()
+            return self.render_region_page(slug)
+        if clean_path == "/biggest-rounds":
+            return 200, "text/html; charset=utf-8", self.render_biggest_rounds_page()
         if clean_path.startswith("/funding/"):
             ym = clean_path.split("/", 2)[2]
             return self.render_month_page(ym)
@@ -707,6 +756,8 @@ class VentureSEO:
             f"- [Active VC Investors]({SITE_URL}/investors): Track which venture firms and lead investors are actively deploying capital.",
             f"- [Funding by Sector]({SITE_URL}/sectors): Startup rounds organized across {len(sec_counts)} industries.",
             f"- [Funding by Stage]({SITE_URL}/stages): Pre-Seed & Seed, Series A, Series B, and Series C+ hubs.",
+            f"- [Funding by Region]({SITE_URL}/regions): US, Europe, UK, India, Israel, APAC, Canada, LATAM, and MENA/Africa hubs.",
+            f"- [Biggest Funding Rounds]({SITE_URL}/biggest-rounds): Leaderboard of the largest verified startup funding rounds.",
             "",
             "## Sector Hubs",
         ]
@@ -747,10 +798,15 @@ class VentureSEO:
         urls: list[tuple[str, str, str, str]] = [
             ("/", today, "hourly", "1.0"),
             ("/startups", today, "daily", "0.9"),
+            ("/biggest-rounds", today, "daily", "0.85"),
+            ("/regions", today, "daily", "0.85"),
             ("/investors", today, "daily", "0.8"),
             ("/sectors", today, "daily", "0.8"),
             ("/stages", today, "daily", "0.8"),
         ]
+        # Regions
+        for r_slug, _, _ in REGION_HUBS:
+            urls.append((f"/region/{r_slug}", today, "daily", "0.8"))
         # Stages
         for slug, _, _, _ in STAGE_HUBS:
             urls.append((f"/stage/{slug}", today, "daily", "0.8"))
@@ -1484,4 +1540,190 @@ class VentureSEO:
             canonical_path=f"/funding/{ym}",
             body_html=body,
             active_nav="startups",
+        )
+
+    def render_regions_index(self) -> str:
+        rounds = self._load_all_rounds()
+        by_reg: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for r in rounds:
+            reg = classify_region(r.get("hq") or "")
+            if reg:
+                by_reg[reg].append(r)
+        cards = []
+        for slug, label, desc in REGION_HUBS:
+            m = by_reg.get(slug) or []
+            tot = sum(float(r.get("amount_usd") or 0) for r in m)
+            cards.append(
+                f'<a class="seo-hub-card" href="/region/{slug}">'
+                f'<div class="seo-hub-name">{esc(label)}</div>'
+                f'<div class="seo-hub-meta">{len(m)} rounds · {esc(fmt_usd_clean(tot))}</div>'
+                f'<div class="seo-row-desc" style="margin-top:6px">{esc(desc)}</div>'
+                f'</a>'
+            )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Regions</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Startup Funding by Region</h1>
+  <p class="seo-sub">Track newly funded startups across the United States, Europe, the UK, India, Israel, Asia-Pacific, Canada, Latin America, and MENA &amp; Africa — updated daily.</p>
+</section>
+<div class="seo-hub-grid">{"".join(cards)}</div>"""
+        return render_layout(
+            title=f"Global Startup Funding by Region (Updated Daily) | {SITE_NAME}",
+            description="Browse daily startup funding rounds by region: United States, Europe, UK, India, Israel, Asia-Pacific, Canada, Latin America, and Middle East & Africa.",
+            canonical_path="/regions",
+            body_html=body,
+            active_nav="regions",
+        )
+
+    def render_region_page(self, slug: str) -> tuple[int, str, str]:
+        if slug not in REGION_SLUG_MAP:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Region Not Found | {SITE_NAME}",
+                description="This funding region page was not found.",
+                canonical_path=f"/region/{slug}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Region not found</h1><p class="seo-sub">Browse all regions on <a href="/regions">Venture News</a>.</p></div>',
+                noindex=True,
+            )
+        label, desc = REGION_SLUG_MAP[slug]
+        matched = [r for r in self._load_all_rounds() if classify_region(r.get("hq") or "") == slug]
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in matched)
+        sec_counts = Counter(r.get("sector") or "AI & Software" for r in matched)
+        inv_counts = Counter()
+        for r in matched:
+            for x in (r["lead_investors"] or r["investors"]):
+                if x:
+                    inv_counts[x] += 1
+        top_secs = "".join(
+            f'<a class="seo-chip" href="/sector/{esc(slugify(s))}">{esc(s)} <span class="seo-chip-sub">({c})</span></a>'
+            for s, c in sec_counts.most_common(8)
+        )
+        top_invs = "".join(
+            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
+            for nm, c in inv_counts.most_common(12)
+        )
+        cards = "".join(self._round_card_html(r) for r in matched[:120])
+        top_names = ", ".join(r["name"] for r in matched[:5])
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                f"Which {label} startups recently raised funding?",
+                f"Recently funded {label} startups tracked on Venture News include {top_names}, among {len(matched)} rounds totaling {fmt_usd_clean(total_usd)}."
+                if matched else f"Venture News tracks {label} startup funding rounds daily.",
+            ),
+            (
+                f"What sectors are getting funded in {label}?",
+                f"Top sectors in {label} include {', '.join(s for s, _ in sec_counts.most_common(4))}."
+                if sec_counts else f"{label} startups raise across AI, fintech, biotech, and SaaS.",
+            ),
+        ])
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": f"{label} Startup Funding Rounds",
+            "numberOfItems": len(matched),
+            "itemListElement": [
+                {"@type": "ListItem", "position": idx + 1, "name": r["name"], "url": f"{SITE_URL}/startup/{r['company_slug']}"}
+                for idx, r in enumerate(matched[:20])
+            ],
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/regions">Regions</a><span>/</span><span>{esc(label)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">{esc(label)} Startup Funding Rounds</h1>
+  <p class="seo-sub">{esc(desc)}</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Tracked Rounds</div><div class="seo-stat-v">{len(matched)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Total Capital</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Sector</div><div class="seo-stat-v" style="font-size:16px">{esc(sec_counts.most_common(1)[0][0] if sec_counts else "—")}</div></div>
+  </div>
+</section>
+<div class="seo-grid">
+  <div>
+    <div class="seo-card"><h2>Latest {esc(label)} Rounds</h2><div class="seo-list">{cards or '<p class="seo-row-desc">No rounds recorded yet.</p>'}</div></div>
+    {faq_html}
+  </div>
+  <aside>
+    <div class="seo-card"><h2>Top Sectors in {esc(label)}</h2><div class="seo-chip-list">{top_secs or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Active Investors in {esc(label)}</h2><div class="seo-chip-list">{top_invs or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Other Regions</h2><p class="seo-row-desc"><a href="/regions">Browse all regions →</a></p></div>
+  </aside>
+</div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{label} Startup Funding Rounds (Updated Daily) | {SITE_NAME}",
+            description=f"Track the latest {label} startup funding rounds ({len(matched)} rounds, {fmt_usd_clean(total_usd)} logged), lead investors, and direct company websites.",
+            canonical_path=f"/region/{slug}",
+            body_html=body,
+            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="regions",
+        )
+
+    def render_biggest_rounds_page(self) -> str:
+        rounds = [r for r in self._load_all_rounds() if (r.get("amount_usd") or 0) > 0]
+        ranked = sorted(rounds, key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
+        top_100 = ranked[:100]
+        total_top = sum(float(r.get("amount_usd") or 0) for r in top_100)
+        rows = []
+        for idx, r in enumerate(top_100, 1):
+            leads = r.get("lead_investors") or r.get("investors") or []
+            lead_html = f'<a href="/investor/{esc(slugify(leads[0]))}">{esc(leads[0])}</a>' if leads else "—"
+            sec = r.get("sector") or "AI & Software"
+            rows.append(
+                f'<tr>'
+                f'<td><strong>#{idx}</strong></td>'
+                f'<td><a href="/startup/{esc(r["company_slug"])}"><strong>{esc(r["name"])}</strong></a>'
+                f'<div class="seo-row-desc">{esc(r.get("short_description") or "")}</div></td>'
+                f'<td><strong style="color:var(--seo-accent)">{esc(r.get("amount_display") or fmt_usd_clean(r.get("amount_usd")))}</strong></td>'
+                f'<td>{esc(r.get("stage") or r.get("stage_group"))}</td>'
+                f'<td><a href="/sector/{esc(slugify(sec))}">{esc(sec)}</a></td>'
+                f'<td>{lead_html}</td>'
+                f'<td style="white-space:nowrap">{esc(fmt_date(r.get("announced_date", "")))}</td>'
+                f'</tr>'
+            )
+        top5 = ", ".join(f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in top_100[:5])
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                "What are the biggest recent startup funding rounds?",
+                f"The largest recent startup funding rounds tracked on Venture News include {top5}.",
+            ),
+            (
+                "How often is this funding leaderboard updated?",
+                "The Biggest Funding Rounds leaderboard updates automatically every day as new verified Seed through Series C+ and Growth announcements are logged.",
+            ),
+        ])
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": "Biggest Startup Funding Rounds",
+            "numberOfItems": len(top_100),
+            "itemListElement": [
+                {"@type": "ListItem", "position": idx + 1, "name": r["name"], "url": f"{SITE_URL}/startup/{r['company_slug']}"}
+                for idx, r in enumerate(top_100[:20])
+            ],
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Biggest Funding Rounds</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Biggest Startup Funding Rounds (Live Leaderboard)</h1>
+  <p class="seo-sub">The largest verified startup funding announcements tracked on Venture News, ranked by round size and updated daily.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Top {len(top_100)} Combined</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_top))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Largest Round</div><div class="seo-stat-v">{esc(top_100[0].get("amount_display") if top_100 else "—")}</div></div>
+  </div>
+</section>
+<div class="seo-card">
+  <h2>Top {len(top_100)} Largest Funding Rounds</h2>
+  <div style="overflow-x:auto">
+    <table class="seo-table">
+      <thead><tr><th>#</th><th>Startup</th><th>Amount</th><th>Stage</th><th>Sector</th><th>Lead Investor</th><th>Date</th></tr></thead>
+      <tbody>{"".join(rows)}</tbody>
+    </table>
+  </div>
+</div>
+{faq_html}"""
+        return render_layout(
+            title=f"Biggest Startup Funding Rounds (2026 Live Leaderboard) | {SITE_NAME}",
+            description=f"See the largest recent startup funding rounds ({fmt_usd_clean(total_top)} across the top {len(top_100)} deals), ranked by size with lead investors and dossiers.",
+            canonical_path="/biggest-rounds",
+            body_html=body,
+            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="biggest",
         )

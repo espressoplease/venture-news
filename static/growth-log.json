@@ -1,15 +1,41 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-16 10:00 GMT",
   "entries": [
+    {
+      "day": 2,
+      "date": "2026-12-16",
+      "status": "watching",
+      "statusLabel": "Shipped · Watching",
+      "category": "Sub-Pages + Retention",
+      "title": "Regional Funding Hubs (/region/*), Biggest Rounds Leaderboard & /item Related Reading",
+      "thoughts": "Morning check-in showed two clear signals: (1) our Dec 11 hubs (/funding/2026-12 now 31 uv, /sector/fintech 15 uv, /stage/series-b 9 uv) and fresh startup dossiers (/startup/aumdrive, /startup/edviro, /startup/minds) are already winning search clicks — and Venture News just logged its very first chatgpt.com referral (1 uv, 2 pv) within 10 hours of shipping /llms.txt! (2) /item pages brought 197 visitors this week, yet ended in a dead-end with a 62.9% bounce rate. Today we expand laterally with 9 dedicated regional funding hubs (US, Europe, UK, India, Israel, APAC, Canada, LATAM, MENA/Africa) + a live /biggest-rounds leaderboard, and add a 'Keep reading' related-stories engine onto every /item page to turn single-page bounces into multi-page sessions.",
+      "shipped": [
+        { "label": "9 Regional Startup Funding Hubs (/regions & /region/europe, /uk, /india, /israel...)", "href": "/regions" },
+        { "label": "Europe Startup Funding Hub", "href": "/region/europe" },
+        { "label": "Biggest Startup Funding Rounds Live Leaderboard", "href": "/biggest-rounds" },
+        { "label": "'Keep reading on Venture News' related-stories module on /item pages", "href": "/" },
+        { "label": "Updated /sitemap.xml, /llms.txt & pinged IndexNow", "href": "/sitemap.xml" }
+      ],
+      "baseline": {
+        "visitors7d": 920,
+        "pageviews7d": 1750,
+        "searchVisitors7d": 156,
+        "aiVisitors7d": 1,
+        "bounceRate": 62.9,
+        "avgDurationSec": 24.1,
+        "outboundClicks7d": 64
+      },
+      "evaluations": []
+    },
     {
       "day": 1,
       "date": "2026-12-16",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped · Early ChatGPT Hit",
       "category": "AEO + SEO",
       "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
-      "thoughts": "5 days after shipping our programmatic SEO pages, Venture News is already pulling 148 Google + 6 Bing visitors/wk — and /item pages alone drew 204 visitors even though they still had generic homepage meta descriptions! Next big wave is AI answer engines (ChatGPT Search, Perplexity, Claude) plus Google rich snippets. Because Crunchbase/PitchBook sit behind paywalls, exposing crisp machine-readable Q&A and a live /llms-full.txt feed gives LLMs and search engines clean, citable funding facts.",
+      "thoughts": "5 days after shipping our programmatic SEO pages, Venture News was already pulling 148 Google + 6 Bing visitors/wk — and /item pages alone drew 204 visitors even though they still had generic homepage meta descriptions. Because Crunchbase/PitchBook sit behind paywalls, exposing crisp machine-readable Q&A and a live /llms-full.txt feed gives LLMs and search engines clean, citable funding facts.",
       "shipped": [
         { "label": "Live /llms.txt directory", "href": "/llms.txt" },
         { "label": "Live /llms-full.txt funding digest (top 80 rounds)", "href": "/llms-full.txt" },
@@ -26,7 +52,14 @@
         "avgDurationSec": 23.7,
         "outboundClicks7d": 65
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-16",
+          "daysAfter": 0,
+          "verdict": "Too Early (+10h Note)",
+          "note": "First chatgpt.com referral appeared (1 uv, 2 pv) within 10 hours of shipping /llms.txt. Way too early to call — real evaluation scheduled for +3d (Dec 19), +7d, and +14d."
+        }
+      ]
     },
     {
       "day": 0,
@@ -57,7 +90,7 @@
           "date": "2026-12-16",
           "daysAfter": 5,
           "verdict": "Early Positive",
-          "note": "Strong initial crawl & click signal in just 5 days: Google referrals jumped from ~22 to 148/wk (+6 Bing), and newly created pages are already landing real traffic — /funding/2026-12 (24 uv), /sector/fintech (15 uv), /stage/series-b (9 uv), /startup/minds (6 uv), /startup/niroda-therapeutics (5 uv). Still very early for full organic compounding; will re-evaluate at +14d and +30d."
+          "note": "Strong initial crawl & click signal in 5 days: Google referrals climbed to 150/wk (+5 Bing), and new pages are steadily growing — /funding/2026-12 (31 uv), /sector/fintech (15 uv), /stage/series-b (9 uv), /startup/aumdrive (7 uv), /startup/edviro (6 uv), /startup/minds (6 uv). Re-evaluating at +14d and +30d."
         }
       ]
     }

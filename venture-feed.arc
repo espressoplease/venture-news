@@ -121,12 +121,13 @@
 ; (production nginx routes these directly to Python; this hook keeps local dev identical).
 (def venture-seo-path? (p)
   (or (in p "robots.txt" "sitemap.xml" "llms.txt" "llms-full.txt" "rss" "feed" "feed.xml"
-            "startups" "investors" "sectors" "stages")
+            "startups" "investors" "sectors" "stages" "regions" "biggest-rounds")
       (begins p "rss/")
       (begins p "startup/")
       (begins p "investor/")
       (begins p "sector/")
       (begins p "stage/")
+      (begins p "region/")
       (begins p "funding/")
       (begins p "indexnow-")))
 

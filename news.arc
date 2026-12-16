@@ -909,6 +909,8 @@
       (w/bars
         (link "Home"      "/")
         (link "Startups"  "/startups")
+        (link "Biggest"   "/biggest-rounds")
+        (link "Regions"   "/regions")
         (link "Investors" "/investors")
         (link "Sectors"   "/sectors")
         (link "Stages"    "/stages")
