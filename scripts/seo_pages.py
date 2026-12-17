@@ -610,6 +610,8 @@ def render_layout(
         <a href="/rss">RSS</a>
         <a href="/submit">Submit</a>
         <a href="/advertise">Advertise</a>
+        <a href="https://tradernews.fyi">Trader News</a>
+        <a href="https://mlnews.fyi">ML News</a>
         <a href="mailto:{SITE_EMAIL}">Contact</a>
       </div>
     </footer>
