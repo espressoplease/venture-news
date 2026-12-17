@@ -859,8 +859,8 @@ class VentureHandler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
-    def send_raw(self, status: int, content_type: str, text: str, cache_sec: int = 120):
-        body = text.encode("utf-8")
+    def send_raw(self, status: int, content_type: str, text, cache_sec: int = 120):
+        body = text if isinstance(text, (bytes, bytearray)) else str(text).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Cache-Control", f"public, max-age={cache_sec}" if status == 200 else "no-store")
@@ -896,7 +896,8 @@ class VentureHandler(BaseHTTPRequestHandler):
                 seo_res = SEO.handle(parsed.path, q)
                 if seo_res is not None:
                     st, ct, body = seo_res
-                    self.send_raw(st, ct, body, cache_sec=300 if parsed.path == "/sitemap.xml" else 120)
+                    csec = 1800 if parsed.path.startswith("/og/") else (300 if parsed.path == "/sitemap.xml" else 120)
+                    self.send_raw(st, ct, body, cache_sec=csec)
                 else:
                     self.send_json(404, {"ok": False, "error": "Not found"})
         except Exception as exc:

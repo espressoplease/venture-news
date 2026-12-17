@@ -1,7 +1,33 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-16 10:00 GMT",
+  "updatedAt": "2026-12-17 10:40 GMT",
   "entries": [
+    {
+      "day": 3,
+      "date": "2026-12-17",
+      "status": "watching",
+      "statusLabel": "Shipped · Watching",
+      "category": "Shareability + Weekly Hub",
+      "title": "Live /this-week Report, Dynamic 1200x630 PNG OG Share Cards & 1-Click Copy Brief",
+      "thoughts": "Today's data gave a loud signal: /funding/2026-12 jumped from 31 to 41 visitors (+11 in 24h alone!), proving founders and investors actively search for current-period funding roundups — and our brand-new /region/apac hub already landed its first visit within 24h. At the same time, sharing any Venture News link on X, LinkedIn, Slack, or WhatsApp showed only a plain text preview with no visual card. Today we lean directly into both: (1) an evergreen /this-week Live 7-Day Startup Funding Report with sector/stage bar charts and top active investors, (2) server-rendered 1200x630 PNG OpenGraph cards (/og/default.png, /og/this-week.png, /og/startup/<slug>.png, /og/region/<slug>.png, /og/biggest-rounds.png) wired into both SEO pages and the main homepage, and (3) a 1-click Copy Markdown Brief / Copy Link / Share on X bar on dossiers and weekly reports.",
+      "shipped": [
+        { "label": "Live /this-week 7-Day Startup Funding Report (with charts & investors)", "href": "/this-week" },
+        { "label": "Dynamic 1200x630 PNG OG Share Cards (/og/default.png, /og/this-week.png, /og/startup/<slug>.png)", "href": "/og/this-week.png" },
+        { "label": "1-Click Copy Brief (Markdown), Copy Link & Share on X bar on dossiers & /this-week", "href": "/startup/goodfire" },
+        { "label": "Deep-link bridge from /startup/<slug> directly into live Funding Radar (/?startup=<slug>)", "href": "/?startup=goodfire" },
+        { "label": "Updated /sitemap.xml, /llms.txt & pinged IndexNow", "href": "/sitemap.xml" }
+      ],
+      "baseline": {
+        "visitors7d": 904,
+        "pageviews7d": 1738,
+        "searchVisitors7d": 154,
+        "aiVisitors7d": 1,
+        "bounceRate": 62.3,
+        "avgDurationSec": 30.0,
+        "outboundClicks7d": 60
+      },
+      "evaluations": []
+    },
     {
       "day": 2,
       "date": "2026-12-16",
@@ -26,7 +52,14 @@
         "avgDurationSec": 24.1,
         "outboundClicks7d": 64
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-17",
+          "daysAfter": 1,
+          "verdict": "Too Early (+1d Note)",
+          "note": "First regional hub visit already landed (/region/apac, 1 uv within 24h). Overall 7d bounce nudged down 62.9% -> 62.3% and avg duration rose 24.1s -> 30.0s (24h avg 128.9s). Too early for a call — formal +3d evaluation on Dec 19."
+        }
+      ]
     },
     {
       "day": 1,
@@ -91,6 +124,12 @@
           "daysAfter": 5,
           "verdict": "Early Positive",
           "note": "Strong initial crawl & click signal in 5 days: Google referrals climbed to 150/wk (+5 Bing), and new pages are steadily growing — /funding/2026-12 (31 uv), /sector/fintech (15 uv), /stage/series-b (9 uv), /startup/aumdrive (7 uv), /startup/edviro (6 uv), /startup/minds (6 uv). Re-evaluating at +14d and +30d."
+        },
+        {
+          "date": "2026-12-17",
+          "daysAfter": 6,
+          "verdict": "Sustained Positive",
+          "note": "/funding/2026-12 climbed further to 41 uv / 50 pv (+11 uv in 24h alone), investor hubs started landing organic hits (/investor/medley, /investor/voyager-ventures), and Google delivered 13 more visitors in the last 24h (167 in 30d)."
         }
       ]
     }
