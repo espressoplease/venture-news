@@ -507,8 +507,9 @@ a:hover { text-decoration: underline; }
 }
 .seo-share-btn:hover { border-color: var(--seo-accent); color: var(--seo-accent); }
 .seo-share-btn.is-done { border-color: #16a34a; color: #16a34a; }
-.seo-bar-row { display: grid; grid-template-columns: 145px 1fr 90px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
-.seo-bar-track { height: 10px; border-radius: 99px; background: var(--seo-bg); border: 1px solid var(--seo-border); overflow: hidden; }
+.seo-bar-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; font-size: 13px; }
+.seo-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.seo-bar-track { height: 8px; width: 100%; border-radius: 99px; background: var(--seo-bg); border: 1px solid var(--seo-border); overflow: hidden; }
 .seo-bar-fill { height: 100%; border-radius: 99px; background: var(--seo-accent); }
 """
 
@@ -1833,9 +1834,9 @@ class VentureSEO:
         max_sec_cnt = max(sector_counts.values()) if sector_counts else 1
         sec_bars = "".join(
             f'<div class="seo-bar-row">'
-            f'<a href="/sector/{esc(slugify(sec))}" style="font-weight:600;color:var(--seo-ink)">{esc(sec)}</a>'
+            f'<div class="seo-bar-head"><a href="/sector/{esc(slugify(sec))}" style="font-weight:600;color:var(--seo-ink)">{esc(sec)}</a>'
+            f'<span style="color:var(--seo-muted);font-size:12px">{cnt} · {esc(fmt_usd_clean(sector_totals[sec]))}</span></div>'
             f'<div class="seo-bar-track"><div class="seo-bar-fill" style="width:{max(6, int(cnt / max_sec_cnt * 100))}%"></div></div>'
-            f'<span style="text-align:right;color:var(--seo-muted)">{cnt} · {esc(fmt_usd_clean(sector_totals[sec]))}</span>'
             f'</div>'
             for sec, cnt in sector_counts.most_common(8)
         )
@@ -1843,9 +1844,9 @@ class VentureSEO:
         max_stg_cnt = max(stage_counts.values()) if stage_counts else 1
         stg_bars = "".join(
             f'<div class="seo-bar-row">'
-            f'<span style="font-weight:600;color:var(--seo-ink)">{esc(stg)}</span>'
+            f'<div class="seo-bar-head"><span style="font-weight:600;color:var(--seo-ink)">{esc(stg)}</span>'
+            f'<span style="color:var(--seo-muted);font-size:12px">{cnt} · {esc(fmt_usd_clean(stage_totals[stg]))}</span></div>'
             f'<div class="seo-bar-track"><div class="seo-bar-fill" style="width:{max(6, int(cnt / max_stg_cnt * 100))}%"></div></div>'
-            f'<span style="text-align:right;color:var(--seo-muted)">{cnt} · {esc(fmt_usd_clean(stage_totals[stg]))}</span>'
             f'</div>'
             for stg, cnt in stage_counts.most_common()
         )
