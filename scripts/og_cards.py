@@ -66,30 +66,48 @@ def _text_w(draw, text: str, font) -> int:
         return len(text) * 10
 
 
+def _truncate(draw, text: str, font, max_w: int) -> str:
+    raw = (text or "").strip()
+    if not raw or _text_w(draw, raw, font) <= max_w:
+        return raw
+    # Binary search / guaranteed-terminating shrink on original string (never grows!)
+    lo, hi = 1, len(raw)
+    best = raw[:1] + "..."
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        cand = raw[:mid].rstrip(" .,;:-") + "..."
+        if _text_w(draw, cand, font) <= max_w:
+            best = cand
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
 def _wrap(draw, text: str, font, max_w: int, max_lines: int = 2) -> list[str]:
     words = (text or "").split()
     if not words:
         return []
     lines: list[str] = []
     cur = ""
+    used = 0
     for w in words:
         cand = f"{cur} {w}".strip()
         if _text_w(draw, cand, font) <= max_w:
             cur = cand
+            used += 1
         else:
             if cur:
                 lines.append(cur)
-            cur = w
             if len(lines) >= max_lines:
+                cur = ""
                 break
+            cur = w
+            used += 1
     if cur and len(lines) < max_lines:
         lines.append(cur)
-    if len(lines) == max_lines:
-        last = lines[-1]
-        while _text_w(draw, last + "...", font) > max_w and len(last) > 6:
-            last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
-        if len(words) > sum(len(l.split()) for l in lines):
-            lines[-1] = last.rstrip(".,;:") + "..."
+    if lines and (used < len(words) or _text_w(draw, lines[-1], font) > max_w):
+        lines[-1] = _truncate(draw, lines[-1], font, max_w)
     return lines
 
 
@@ -165,9 +183,7 @@ def _draw_stat_strip(draw, stats: list[tuple[str, str]], y: int = 415):
         draw.rounded_rectangle((x0, y, x1, y + 96), radius=14, fill=(24, 34, 56), outline=(44, 58, 92), width=1)
         draw.text((x0 + 22, y + 16), k.upper(), font=_font(15, bold=True), fill=(148, 163, 184))
         vf = _font(28, bold=True)
-        val = v or "—"
-        while _text_w(draw, val, vf) > box_w - 44 and len(val) > 5:
-            val = val[:-2].rstrip() + "..."
+        val = _truncate(draw, v or "—", vf, box_w - 44)
         draw.text((x0 + 22, y + 44), val, font=vf, fill=(248, 250, 252))
 
 
@@ -189,9 +205,7 @@ def render_generic_card(cache_key: str, *, badge: str, title: str, highlight: st
         if highlight:
             y += 6
             hf = _font(40, bold=True)
-            h_txt = highlight
-            while _text_w(draw, h_txt, hf) > W - 144 and len(h_txt) > 10:
-                h_txt = h_txt[:-2].rstrip() + "..."
+            h_txt = _truncate(draw, highlight, hf, W - 144)
             draw.text((72, y), h_txt, font=hf, fill=(129, 140, 248))
             y += 56
 
