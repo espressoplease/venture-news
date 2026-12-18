@@ -23,7 +23,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import quote, urlparse
+from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlsplit, urlunsplit
 
 try:
     import og_cards
@@ -35,6 +35,38 @@ log = logging.getLogger("venture-seo")
 SITE_URL = os.environ.get("SITE_URL", "https://venturenews.fyi").rstrip("/")
 SITE_NAME = "Venture News"
 SITE_EMAIL = "hi@venturenews.fyi"
+REF_SOURCE = "venturenews.fyi"
+SISTER_HOSTS = {
+    "venturenews.fyi", "www.venturenews.fyi",
+    "tradernews.fyi", "www.tradernews.fyi",
+    "mlnews.fyi", "www.mlnews.fyi",
+}
+SIGNED_PARAMS = {"x-amz-signature", "signature", "googleaccessid", "sig", "token"}
+
+
+def with_ref(url: str) -> str:
+    """Append ?utm_source=<site> to outbound external HTTP(S) URLs safely."""
+    if not url or not isinstance(url, str):
+        return url or ""
+    raw = url.strip()
+    if not raw.startswith(("http://", "https://")):
+        return raw
+    try:
+        parts = urlsplit(raw)
+        host = (parts.hostname or "").lower()
+        if not host or host in SISTER_HOSTS:
+            return raw
+        if host in ("x.com", "twitter.com") and parts.path.startswith("/intent/"):
+            return raw
+        qsl = parse_qsl(parts.query, keep_blank_values=True)
+        low_keys = {k.lower() for k, _ in qsl}
+        if "utm_source" in low_keys or (low_keys & SIGNED_PARAMS):
+            return raw
+        qsl.append(("utm_source", REF_SOURCE))
+        path = parts.path or "/"
+        return urlunsplit((parts.scheme, parts.netloc, path, urlencode(qsl, doseq=True), parts.fragment))
+    except Exception:
+        return raw
 ARC_PORT = int(os.environ.get("VENTURE_ARC_PORT", "8081"))
 INDEXNOW_KEY = "vn94c7e2a81b5f3d0e6a4c2b8f1e9d7a3c"
 INDEXNOW_PATH = f"/indexnow-{INDEXNOW_KEY}.txt"
@@ -520,7 +552,7 @@ def render_share_bar(share_url: str, tweet_text: str, markdown_summary: str) -> 
         '<div class="seo-share-bar">'
         f'<button type="button" class="seo-share-btn" data-copy-text="{esc(markdown_summary)}">Copy brief (Markdown)</button>'
         f'<button type="button" class="seo-share-btn" data-copy-text="{esc(share_url)}">Copy link</button>'
-        f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener noreferrer">Share on X ↗</a>'
+        f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X ↗</a>'
         '</div>'
     )
 
@@ -703,7 +735,7 @@ class VentureSEO:
             lead_html = f'<span>Lead: <a href="/investor/{esc(slugify(lead_name))}">{esc(lead_name)}</a></span>'
         site_html = ""
         if r.get("website"):
-            site_html = f'<a href="{esc(r["website"])}" target="_blank" rel="noopener noreferrer">{esc(domain_of(r["website"]) or "Website")} ↗</a>'
+            site_html = f'<a href="{esc(with_ref(r["website"]))}" target="_blank" rel="noopener">{esc(domain_of(r["website"]) or "Website")} ↗</a>'
         hq_html = f'<span>{esc(r["hq"])}</span>' if r.get("hq") else ""
         date_html = f'<span>{esc(fmt_date(r.get("announced_date", "")))}</span>' if r.get("announced_date") else ""
         return (
@@ -1106,7 +1138,7 @@ class VentureSEO:
             fav_html = f'<img class="seo-fav" src="{esc(comp_d["favicon_url"])}" alt="" loading="lazy" referrerpolicy="no-referrer">'
         website_btn = ""
         if comp_d.get("website"):
-            website_btn = f'<a class="seo-cta-btn" href="{esc(comp_d["website"])}" target="_blank" rel="noopener noreferrer">Visit {esc(domain_of(comp_d["website"]) or comp_d["name"])} ↗</a>'
+            website_btn = f'<a class="seo-cta-btn" href="{esc(with_ref(comp_d["website"]))}" target="_blank" rel="noopener">Visit {esc(domain_of(comp_d["website"]) or comp_d["name"])} ↗</a>'
 
         rounds_rows = "".join(
             f"<tr>"
@@ -1137,7 +1169,7 @@ class VentureSEO:
         news_html = ""
         if news_items:
             n_rows = "".join(
-                f'<div class="seo-row-card"><div><div class="seo-row-title"><a href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(t)}</a></div>'
+                f'<div class="seo-row-card"><div><div class="seo-row-title"><a href="{esc(with_ref(u))}" target="_blank" rel="noopener">{esc(t)}</a></div>'
                 f'<div class="seo-row-meta"><span>{esc(src)}</span></div></div></div>'
                 for t, u, src in news_items[:8]
             )

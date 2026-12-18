@@ -46,7 +46,12 @@
     if (!url) return '';
     try {
       var u = new URL(url, location.origin);
-      return (u.origin + u.pathname + u.search).replace(/\/+$/, '').toLowerCase();
+      var src = (u.searchParams.get('utm_source') || '').toLowerCase();
+      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi') {
+        u.searchParams.delete('utm_source');
+      }
+      var qs = u.searchParams.toString();
+      return (u.origin + u.pathname + (qs ? '?' + qs : '')).replace(/\/+$/, '').toLowerCase();
     } catch (_) {
       return String(url).trim().replace(/\/+$/, '').toLowerCase();
     }
@@ -205,7 +210,7 @@
     if (!info) return '';
     var vis = isVisitedUrl(info.href) ? ' is-visited' : '';
     return '<div class="vn-item-url-row' + (extraClass ? ' ' + extraClass : '') + '">' +
-      '<a class="vn-item-url' + vis + '" href="' + esc(info.href) + '" target="_blank" rel="noopener noreferrer" title="' + (vis ? 'Visited · ' : '') + 'Open ' + esc(info.label) + ' in a new tab">' +
+      '<a class="vn-item-url' + vis + '" href="' + esc(info.href) + '" target="_blank" rel="noopener" title="' + (vis ? 'Visited · ' : '') + 'Open ' + esc(info.label) + ' in a new tab">' +
         '<span class="vn-item-url-check" aria-hidden="true">' + LUCIDE_CHECK_SVG + '</span>' +
         '<span class="vn-item-url-label">' + esc(info.label) + '</span>' +
         '<svg class="vn-item-url-ext" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>' +
@@ -804,11 +809,11 @@
         wrap.className = 'vn-inline-actions';
         var html = '';
         if (round.company.website) {
-          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(round.company.website) + '" target="_blank" rel="noopener noreferrer">Visit ' + esc(round.company.domain || 'site') + ' ↗</a>';
+          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(round.company.website) + '" target="_blank" rel="noopener">Visit ' + esc(round.company.domain || 'site') + ' ↗</a>';
         }
         var press = round.newsLinks && round.newsLinks[0];
         if (press && press.url && press.url !== link.getAttribute('href')) {
-          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(press.url) + '" target="_blank" rel="noopener noreferrer">' + esc(press.source || 'Funding info') + ' ↗</a>';
+          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(press.url) + '" target="_blank" rel="noopener">' + esc(press.source || 'Funding info') + ' ↗</a>';
         }
         html += '<span class="feed-dot"> · </span><button type="button" class="vn-sub-radar-btn">On radar →</button>';
         wrap.innerHTML = html;
@@ -2566,10 +2571,10 @@
 
     var linksHtml = '';
     if (co.website) {
-      linksHtml += '<a class="vn-link-btn is-primary" href="' + esc(co.website) + '" target="_blank" rel="noopener noreferrer" data-click-kind="company_website" data-click-slug="' + esc(round.companySlug) + '">Visit ' + esc(co.domain || 'website') + ' ↗</a>';
+      linksHtml += '<a class="vn-link-btn is-primary" href="' + esc(co.website) + '" target="_blank" rel="noopener" data-click-kind="company_website" data-click-slug="' + esc(round.companySlug) + '">Visit ' + esc(co.domain || 'website') + ' ↗</a>';
     }
     (round.newsLinks || []).forEach(function (nl) {
-      linksHtml += '<a class="vn-link-btn" href="' + esc(nl.url) + '" target="_blank" rel="noopener noreferrer" data-click-kind="round_news" data-click-slug="' + esc(round.companySlug) + '">' + esc(nl.source || hostname(nl.url) || 'Funding news') + ' ↗</a>';
+      linksHtml += '<a class="vn-link-btn" href="' + esc(nl.url) + '" target="_blank" rel="noopener" data-click-kind="round_news" data-click-slug="' + esc(round.companySlug) + '">' + esc(nl.source || hostname(nl.url) || 'Funding news') + ' ↗</a>';
     });
     if (round.companySlug) {
       linksHtml += '<a class="vn-link-btn" href="/startup/' + encodeURIComponent(round.companySlug) + '">Dossier page</a>';
@@ -3188,7 +3193,7 @@
       '<div class="feed-card-inner">' +
         '<div class="feed-body">' +
           '<div class="feed-content">' +
-            '<div class="feed-hl"><a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.title) + '</a></div>' +
+            '<div class="feed-hl"><a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.title) + '</a></div>' +
             '<div class="feed-foot">' +
               feedFaviconHtml(fav, cleanSrc || dom) +
               (dom ? '<span class="feed-foot-domain">' + esc(dom) + '</span>' : '') +
@@ -3549,12 +3554,12 @@
             '<div class="feed-card-inner">' +
               '<div class="feed-body">' +
                 '<div class="feed-content">' +
-                  '<div class="feed-hl"><a href="' + esc(primaryUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(headline) + '</a></div>' +
+                  '<div class="feed-hl"><a href="' + esc(primaryUrl) + '" target="_blank" rel="noopener">' + esc(headline) + '</a></div>' +
                   '<div class="feed-foot">' +
                     feedFaviconHtml(r.company.faviconUrl, r.company.name) +
                     (showPressDom ? '<span class="feed-foot-domain">' + esc(pressDom) + '</span><span class="feed-dot"> · </span>' : '') +
                     (storyId ? '<a class="feed-foot-link" href="/item?id=' + encodeURIComponent(storyId) + '">comments</a><span class="feed-dot"> · </span>' : '') +
-                    (r.company.website ? '<a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener noreferrer">Visit ' + esc(coDom || 'site') + ' ↗</a><span class="feed-dot"> · </span>' : '') +
+                    (r.company.website ? '<a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener">Visit ' + esc(coDom || 'site') + ' ↗</a><span class="feed-dot"> · </span>' : '') +
                     '<button type="button" class="vn-sub-radar-btn" data-focus-round="' + esc(r.id) + '">On radar →</button>' +
                     (hasDetails ? '<span class="feed-dot"> · </span><button type="button" class="feed-desc-toggle" data-toggle-desc="1" aria-expanded="false">Details ▾</button>' : '') +
                     '<span class="feed-dot"> · </span><button type="button" class="vn-sub-watch-btn' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '">' + (watched ? '★ Watching' : '☆ Watch') + '</button>' +
@@ -3900,10 +3905,10 @@
     row.className = 'pod-listen-row';
     row.innerHTML =
       '<span class="pod-listen-lbl">Listen:</span>' +
-      '<a class="pod-listen-pill is-spotify" href="' + spotifyUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer" title="Open on Spotify">' +
+      '<a class="pod-listen-pill is-spotify" href="' + spotifyUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Spotify">' +
         SPOTIFY_SVG + '<span>Spotify</span>' +
       '</a>' +
-      '<a class="pod-listen-pill is-apple" href="' + appleUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer" title="Open on Apple Podcasts">' +
+      '<a class="pod-listen-pill is-apple" href="' + appleUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Apple Podcasts">' +
         APPLE_SVG + '<span>Apple Podcasts</span>' +
       '</a>';
     return row;
