@@ -52,6 +52,7 @@
   favorites  nil   ; ids of items this user has marked as favorite
   collapsed  nil   ; ids of comments this user has collapsed
   visited    nil   ; normalized URLs this user has clicked/visited
+  saved      nil   ; saved reading-list records ("url\ttitle\tsource\tid\tts")
   delay      0
   fetched    nil)  ; for imported profiles, the time we last re-fetched them
 
@@ -866,6 +867,7 @@
        (gen-css-url)
        (gentag link rel "shortcut icon" href favicon-url*)
        (tag (script src (static-src "hn.js")))
+       (tag (script src (static-src "reader-kit.js")))
        (tag (script src (static-src "native-filters.js")))
        (tag (script src (static-src "venture-explorer.js")))
        (tag (script src (static-src "cohort-analytics.js")))
