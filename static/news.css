@@ -11733,7 +11733,7 @@ html[data-theme="dark"] .pane-size-btn.is-active {
 @media only screen and (min-width: 1100px) {
   .pane-size-group { display: inline-flex; }
   .trader-layout.is-market-slim {
-    grid-template-columns: minmax(0, 1fr) 316px !important;
+    grid-template-columns: minmax(0, 1fr) 332px !important;
     gap: 22px;
   }
   .trader-layout.is-market-slim .vn-deck-grid,
@@ -11743,6 +11743,24 @@ html[data-theme="dark"] .pane-size-btn.is-active {
   }
   .trader-layout.is-market-slim .vn-slim-bar {
     flex-wrap: wrap;
+    gap: 6px;
+  }
+  .trader-layout.is-market-slim .vn-subbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .trader-layout.is-market-slim .vn-subbar-left {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .trader-layout.is-market-slim .vn-search-box {
+    width: 100%;
+    max-width: none;
+  }
+  .trader-layout.is-market-slim .vn-subbar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
     gap: 6px;
   }
 }
