@@ -6319,6 +6319,12 @@ html[data-theme="dark"] {
   --vote-accent-hover-ink: #a5b4fc;
 }
 
+.trader-news-pane #bigbox > td > table,
+#bigbox > td > table:has(td.feed-card-cell) {
+  width: 100%;
+  table-layout: fixed;
+}
+
 tr.athing.submission > td.feed-card-cell {
   padding: 0 0 7px 0 !important;
   border: 0 !important;
@@ -6329,6 +6335,8 @@ tr.athing.submission + tr.spacer {
 }
 
 .feed-card {
+  box-sizing: border-box;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
