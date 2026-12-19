@@ -615,6 +615,31 @@
     else feedCell.insertBefore(panel, feedCell.firstChild);
   }
 
+  function setSlim(slim, persist) {
+    var layout = document.querySelector('.trader-layout');
+    var btn = el('venture-slim');
+    var on = !!slim && window.innerWidth >= 1100;
+    if (on && layout && layout.classList.contains('is-market-expanded')) {
+      setExpanded(false, { pushHistory: true });
+    }
+    if (layout) layout.classList.toggle('is-market-slim', on);
+    if (btn) {
+      btn.classList.toggle('is-active', on);
+      var iN = btn.querySelector('.vn-slim-ico-narrow');
+      var iW = btn.querySelector('.vn-slim-ico-wide');
+      if (iN) iN.classList.toggle('noshow', on);
+      if (iW) iW.classList.toggle('noshow', !on);
+      btn.title = on ? 'Default split width' : 'Narrow sidebar (wider article feed)';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (persist) {
+      try { localStorage.setItem('venture-news.pane-slim.v1', on ? '1' : '0'); } catch (_) {}
+    }
+    if (state.payload) {
+      window.requestAnimationFrame(function () { drawFundingGraph(state.payload, false); });
+    }
+  }
+
   function setExpanded(expanded, opts) {
     var layout = document.querySelector('.trader-layout');
     var btn = el('venture-expand');
@@ -622,17 +647,27 @@
     if (on) {
       var strip = el('venture-strip');
       if (strip && strip.classList.contains('is-collapsed')) setCollapsed(false, false);
+      if (layout) layout.classList.remove('is-market-slim');
+      var sBtn = el('venture-slim');
+      if (sBtn) { sBtn.classList.remove('is-active'); sBtn.setAttribute('aria-pressed', 'false'); }
+    } else if (layout) {
+      var wantSlim = false;
+      try { wantSlim = localStorage.getItem('venture-news.pane-slim.v1') === '1'; } catch (_) {}
+      layout.classList.toggle('is-market-slim', wantSlim && window.innerWidth >= 1100);
+      var sBtn2 = el('venture-slim');
+      if (sBtn2) {
+        sBtn2.classList.toggle('is-active', wantSlim);
+        sBtn2.setAttribute('aria-pressed', wantSlim ? 'true' : 'false');
+      }
     }
     if (layout) layout.classList.toggle('is-market-expanded', on);
     if (btn) {
       btn.classList.toggle('is-active', on);
-      var lbl = btn.querySelector('.vn-fs-label');
       var icoOpen = btn.querySelector('.vn-fs-ico-open');
       var icoClose = btn.querySelector('.vn-fs-ico-close');
-      if (lbl) lbl.textContent = on ? 'Exit full screen' : 'Full screen';
       if (icoOpen) icoOpen.classList.toggle('noshow', on);
       if (icoClose) icoClose.classList.toggle('noshow', !on);
-      btn.title = on ? 'Return to split view (Esc)' : 'Expand to full screen';
+      btn.title = on ? 'Exit full screen (Esc)' : 'Full screen';
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     if (opts && opts.pushHistory) syncUrlState('push');
@@ -3646,6 +3681,14 @@
       var strip = el('venture-strip');
       setCollapsed(!strip.classList.contains('is-collapsed'), true);
     });
+    var slimBtn = el('venture-slim');
+    if (slimBtn) slimBtn.addEventListener('click', function () {
+      var layout = document.querySelector('.trader-layout');
+      setSlim(!(layout && layout.classList.contains('is-market-slim')), true);
+    });
+    try {
+      if (localStorage.getItem('venture-news.pane-slim.v1') === '1') setSlim(true, false);
+    } catch (_) {}
     var expandBtn = el('venture-expand');
     if (expandBtn) expandBtn.addEventListener('click', function () {
       var layout = document.querySelector('.trader-layout');
