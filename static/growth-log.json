@@ -1,7 +1,44 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-18 18:10 GMT",
+  "updatedAt": "2026-12-19 11:15 GMT",
   "entries": [
+    {
+      "day": 5,
+      "date": "2026-12-19",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Analytics + Retention Measurement",
+      "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
+      "thoughts": "Venture News climbed to 949 weekly visitors (147 Google, 55 HN, plus first cross-site referrals from both mlnews.fyi and tradernews.fyi as ML News exploded on Hacker News with 855 humans in 10 hours). Until today, however, our only cohort table was the legacy Arc cohort tracker \u2014 which counted crawlers and bots and lived in a separate old UI below the dashboard. Today we replace it completely across all 3 sites: persistent first-party localStorage cohort IDs recorded strictly AFTER our human/bot/WebDriver/0px filters in analytics_store.py, surfaced in a sleek Daily & Weekly Cohort Retention Heatmap right inside the updated /analytics dashboard, while stripping out the legacy cohort UI and script entirely.",
+      "shipped": [
+        {
+          "label": "Bot-Filtered Cohort Retention Heatmap (Daily D1\u2013D14 & Weekly W1\u2013W4) inside /analytics",
+          "href": "/analytics#cohort-retention"
+        },
+        {
+          "label": "New vs. Returning Human Reader KPIs & Multi-Day Reader counter",
+          "href": "/analytics"
+        },
+        {
+          "label": "Stripped legacy bot-polluted cohort-analytics UI & extra browser beacon",
+          "href": "/analytics"
+        },
+        {
+          "label": "Bold 2x Light-Mode OpenGraph Share Cards (?v=2) live across all 3 sites",
+          "href": "/og/default.png?v=2"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 949,
+        "pageviews7d": 1788,
+        "searchVisitors7d": 151,
+        "aiVisitors7d": 1,
+        "bounceRate": 62.3,
+        "avgDurationSec": 24.6,
+        "outboundClicks7d": 49
+      },
+      "evaluations": []
+    },
     {
       "day": 4,
       "date": "2026-12-18",
@@ -84,6 +121,12 @@
           "daysAfter": 1,
           "verdict": "Too Early (+1d Note)",
           "note": "Only 24h since /this-week and PNG OG cards shipped. Formal +3d evaluation scheduled for Dec 20."
+        },
+        {
+          "date": "2026-12-19",
+          "daysAfter": 2,
+          "verdict": "Too Early (+2d Note)",
+          "note": "Redesigned all PNG OG cards to bold 2x light-mode (?v=2) yesterday evening. Formal +3d evaluation tomorrow (Dec 20)."
         }
       ]
     },
@@ -91,7 +134,7 @@
       "day": 2,
       "date": "2026-12-16",
       "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "statusLabel": "Mixed / Holding (+3d)",
       "category": "Sub-Pages + Retention",
       "title": "Regional Funding Hubs (/region/*), Biggest Rounds Leaderboard & /item Related Reading",
       "thoughts": "Morning check-in showed two clear signals: (1) our Dec 11 hubs (/funding/2026-12 now 31 uv, /sector/fintech 15 uv, /stage/series-b 9 uv) and fresh startup dossiers (/startup/aumdrive, /startup/edviro, /startup/minds) are already winning search clicks \u2014 and Venture News just logged its very first chatgpt.com referral (1 uv, 2 pv) within 10 hours of shipping /llms.txt! (2) /item pages brought 197 visitors this week, yet ended in a dead-end with a 62.9% bounce rate. Today we expand laterally with 9 dedicated regional funding hubs (US, Europe, UK, India, Israel, APAC, Canada, LATAM, MENA/Africa) + a live /biggest-rounds leaderboard, and add a 'Keep reading' related-stories engine onto every /item page to turn single-page bounces into multi-page sessions.",
@@ -138,14 +181,20 @@
           "daysAfter": 2,
           "verdict": "Early Signal (+2d Note)",
           "note": "7d bounce ticked down for the second straight day (62.9% -> 62.3% -> 61.9%) with 9 signed-in visitors/wk. Formal +3d evaluation tomorrow (Dec 19)."
+        },
+        {
+          "date": "2026-12-19",
+          "daysAfter": 3,
+          "verdict": "Mixed / Holding (+3d)",
+          "note": "Formal +3d check: 7d visitors grew 920 -> 949, pageviews 1,750 -> 1,788, and 7d bounce improved slightly 62.9% -> 62.3% (avg duration 24.1s -> 24.6s). Regional hubs (/region/*) and /biggest-rounds are indexed but still early in SERPs \u2014 re-evaluating at +7d (Dec 23)."
         }
       ]
     },
     {
       "day": 1,
       "date": "2026-12-16",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Early ChatGPT Hit",
+      "status": "early_positive",
+      "statusLabel": "Early Positive (+3d)",
       "category": "AEO + SEO",
       "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
       "thoughts": "5 days after shipping our programmatic SEO pages, Venture News was already pulling 148 Google + 6 Bing visitors/wk \u2014 and /item pages alone drew 204 visitors even though they still had generic homepage meta descriptions. Because Crunchbase/PitchBook sit behind paywalls, exposing crisp machine-readable Q&A and a live /llms-full.txt feed gives LLMs and search engines clean, citable funding facts.",
@@ -186,6 +235,12 @@
           "daysAfter": 0,
           "verdict": "Too Early (+10h Note)",
           "note": "First chatgpt.com referral appeared (1 uv, 2 pv) within 10 hours of shipping /llms.txt. Way too early to call \u2014 real evaluation scheduled for +3d (Dec 19), +7d, and +14d."
+        },
+        {
+          "date": "2026-12-19",
+          "daysAfter": 3,
+          "verdict": "Early Positive (+3d)",
+          "note": "Formal +3d check: Google referrals climbed to 147/wk (+10 in 24h) + 4 Bing + 1 chatgpt.com, /item pages drew 169 uv/wk with rich dynamic meta & DiscussionForumPosting schema, and /funding/2026-12 hit 58 uv (+3 in 24h). Re-evaluating at +7d (Dec 23) for stronger AI-referral signal."
         }
       ]
     },
