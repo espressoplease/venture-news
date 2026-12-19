@@ -1418,7 +1418,11 @@
   function buildUrlFromState() {
     var sp = new URLSearchParams(window.location.search || '');
     VN_MANAGED_PARAMS.forEach(function (k) { sp.delete(k); });
-    if (state.feedMode && state.feedMode !== 'all') sp.set('tab', state.feedMode);
+    if (state.feedMode && state.feedMode !== 'all') {
+      sp.set('tab', state.feedMode);
+      if (state.boardPage && state.boardPage > 1) sp.set('p', String(state.boardPage));
+      else sp.delete('p');
+    }
     if (state.activeGroup && state.activeGroup.key) {
       if (state.activeGroup.kind === 'stage') sp.set('stage', state.activeGroup.key);
       else if (state.activeGroup.kind === 'sector') sp.set('sector', state.activeGroup.key);
@@ -1553,10 +1557,12 @@
       }
       renderWatchBar();
 
+      var rawPage = parseInt(sp.get('p') || '1', 10);
+      var initPage = (!isNaN(rawPage) && rawPage >= 1) ? rawPage : 1;
       var tabMode = VN_VALID_TABS.indexOf(rawTab) >= 0 ? rawTab : 'all';
-      if (tabMode === 'opinions') showOpinionsFeed({ skipHistory: true });
-      else if (tabMode === 'funding') showFundingFeed({ skipHistory: true });
-      else if (tabMode === 'technical' || tabMode === 'podcasts') showArticleBoard(tabMode, { skipHistory: true });
+      if (tabMode === 'opinions') showOpinionsFeed({ skipHistory: true, page: initPage });
+      else if (tabMode === 'funding') showFundingFeed({ skipHistory: true, page: initPage });
+      else if (tabMode === 'technical' || tabMode === 'podcasts') showArticleBoard(tabMode, { skipHistory: true, page: initPage });
       else showAllStoriesFeed({ skipHistory: true });
 
       var title = computeDocumentTitle();
@@ -3260,6 +3266,7 @@
         var next = parseInt(btn.getAttribute('data-board-page'), 10);
         if (!isNaN(next) && next >= 1) {
           state.boardPage = next;
+          syncUrlState('push');
           onPage();
           var intro = el('feed-intro');
           if (intro && intro.scrollIntoView) intro.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3479,7 +3486,7 @@
   function showArticleBoard(mode, opts) {
     var cfg = VN_BOARD_CFG[mode] || VN_BOARD_CFG.opinions;
     state.feedMode = mode;
-    state.boardPage = 1;
+    state.boardPage = (opts && opts.page >= 1) ? opts.page : 1;
     saveView();
     if (!(opts && opts.skipHistory)) syncUrlState('push');
     updateFeedTabs('Loading ' + cfg.pill.toLowerCase() + '…');
@@ -3624,7 +3631,7 @@
 
   function showFundingFeed(opts) {
     state.feedMode = 'funding';
-    state.boardPage = 1;
+    state.boardPage = (opts && opts.page >= 1) ? opts.page : 1;
     saveView();
     if (!(opts && opts.skipHistory)) syncUrlState('push');
     updateFeedTabs('Loading funding rounds…');
