@@ -913,9 +913,40 @@
 (def footer ()
   (when (me) (referral-banner))
   (tag (div class "site-footer")
+    (pr "<div class=\"footer-hub-dir\" aria-label=\"Explore Venture News hubs\">"
+        "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Digests &amp; Lists</span>"
+          "<a href=\"/this-week\" data-hub-link=\"footer:this-week\">This Week</a>"
+          "<a href=\"/biggest-rounds\" data-hub-link=\"footer:biggest-rounds\">Biggest Rounds</a>"
+          "<a href=\"/funding/2026-12\" data-hub-link=\"footer:funding-2026-12\">Dec 2026 Rounds</a>"
+          "<a href=\"/startups\" data-hub-link=\"footer:startups\">Startups Directory</a>"
+          "<a href=\"/investors\" data-hub-link=\"footer:investors\">Top Investors</a>"
+          "<a href=\"/rss\" data-rss-modal=\"1\" data-hub-link=\"footer:rss\">RSS Feed</a>"
+          "<a href=\"/llms.txt\" data-hub-link=\"footer:llms\">llms.txt</a>"
+        "</div>"
+        "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Sectors</span>"
+          "<a href=\"/sector/ai-infrastructure\" data-hub-link=\"footer:sec-ai-infra\">AI Infra</a>"
+          "<a href=\"/sector/ai-software\" data-hub-link=\"footer:sec-ai-sw\">AI Software</a>"
+          "<a href=\"/sector/fintech\" data-hub-link=\"footer:sec-fintech\">Fintech</a>"
+          "<a href=\"/sector/bio-health\" data-hub-link=\"footer:sec-bio\">Bio &amp; Health</a>"
+          "<a href=\"/sector/climate-industry\" data-hub-link=\"footer:sec-climate\">Climate</a>"
+          "<a href=\"/sector/defense-space\" data-hub-link=\"footer:sec-defense\">Defense &amp; Space</a>"
+          "<a href=\"/sector/cybersecurity\" data-hub-link=\"footer:sec-cyber\">Cybersecurity</a>"
+        "</div>"
+        "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Stages &amp; Regions</span>"
+          "<a href=\"/stage/seed\" data-hub-link=\"footer:stage-seed\">Seed</a>"
+          "<a href=\"/stage/series-a\" data-hub-link=\"footer:stage-a\">Series A</a>"
+          "<a href=\"/stage/series-b\" data-hub-link=\"footer:stage-b\">Series B</a>"
+          "<a href=\"/stage/series-c-plus\" data-hub-link=\"footer:stage-c\">Series C+</a>"
+          "<a href=\"/region/us\" data-hub-link=\"footer:reg-us\">US</a>"
+          "<a href=\"/region/europe\" data-hub-link=\"footer:reg-eu\">Europe</a>"
+          "<a href=\"/region/uk\" data-hub-link=\"footer:reg-uk\">UK</a>"
+          "<a href=\"/region/apac\" data-hub-link=\"footer:reg-apac\">APAC</a>"
+        "</div>"
+        "</div>")
     (spanclass yclinks
       (w/bars
         (link "Home"      "/")
+        (link "This Week" "/this-week")
         (link "Startups"  "/startups")
         (link "Biggest"   "/biggest-rounds")
         (link "Regions"   "/regions")
@@ -1507,7 +1538,11 @@
           (pr "Technical"))
         (tag (button id "feed-mode-podcasts" class "feed-mode-btn" type "button")
           (pr "Podcasts")))
-      (tag (span class "vn-intro-quiet") (pr "Updated daily · No login to upvote")))
+      (pr "<div class=\"feed-quick-links\" aria-label=\"Digests and feeds\">"
+          "<a class=\"feed-ql-pill\" href=\"/this-week\" data-hub-link=\"top:this-week\">This Week</a>"
+          "<a class=\"feed-ql-pill\" href=\"/biggest-rounds\" data-hub-link=\"top:biggest-rounds\">Biggest</a>"
+          "<button type=\"button\" class=\"feed-ql-pill feed-rss-btn\" data-rss-modal=\"1\" title=\"Subscribe via RSS\" aria-label=\"Subscribe via RSS\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 11a9 9 0 0 1 9 9\"/><path d=\"M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/></svg><span>RSS</span></button>"
+          "</div>"))
     (pr "<div id=\"universal-filter-shell\" class=\"uf-shell\">"
         "<div class=\"uf-bar\">"
           "<div id=\"uf-search-wrap\" class=\"uf-search-wrap\" role=\"search\" aria-label=\"Search stories\">"

@@ -1,7 +1,48 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-19 11:15 GMT",
+  "updatedAt": "2026-12-20 11:45 GMT",
   "entries": [
+    {
+      "day": 6,
+      "date": "2026-12-20",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Retention + Internal SEO",
+      "title": "Homepage Digest/RSS Quick-Strip, 1-Click RSS Modal, Returning-Reader NEW Catch-Up & SSR Hub Directory",
+      "thoughts": "Our first D1 human cohort check showed 159 tracked humans on Venture News (96 Dec 19, 63 Dec 20) and 0 homepage click-throughs into /this-week or /biggest-rounds despite strong organic search demand for /funding/2026-12 (74 views). Today we close both the return-habit loop and the homepage PageRank gap across all 3 sites: (1) a compact above-the-fold This Week \u00b7 Biggest \u00b7 RSS strip in the feed header, (2) a 1-click RSS Subscribe modal (Copy URL + Feedly + Inoreader), (3) a returning-reader \"New since your last visit\" catch-up bar & NEW story badges (zero cookies, localStorage) for visitors returning after 4+ hours, and (4) a structured SSR Explore Hubs footer directory flowing homepage link equity into /this-week, /biggest-rounds, /funding/2026-12, and top sector/stage/region hubs.",
+      "shipped": [
+        {
+          "label": "Above-the-fold This Week \u00b7 Biggest \u00b7 RSS quick-links strip on homepage",
+          "href": "/"
+        },
+        {
+          "label": "1-Click RSS Subscribe Modal (Copy URL, Feedly, Inoreader, Raw XML)",
+          "href": "/rss"
+        },
+        {
+          "label": "Returning-Reader \"New since last visit\" badges & Show-New-Only catch-up bar",
+          "href": "/"
+        },
+        {
+          "label": "SSR Explore Hubs Footer Directory linking /this-week, top sectors, stages & regions",
+          "href": "/this-week"
+        },
+        {
+          "label": "Also shipped today: ML-News-scale readable company details typography across all funding lists",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 794,
+        "pageviews7d": 919,
+        "searchVisitors7d": 133,
+        "aiVisitors7d": 1,
+        "bounceRate": 78.3,
+        "avgDurationSec": 50.2,
+        "outboundClicks7d": 58
+      },
+      "evaluations": []
+    },
     {
       "day": 5,
       "date": "2026-12-19",
@@ -79,8 +120,8 @@
     {
       "day": 3,
       "date": "2026-12-17",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "mixed",
+      "statusLabel": "Mixed Signal (+3d)",
       "category": "Shareability + Weekly Hub",
       "title": "Live /this-week Report, Dynamic 1200x630 PNG OG Share Cards & 1-Click Copy Brief",
       "thoughts": "Today's data gave a loud signal: /funding/2026-12 jumped from 31 to 41 visitors (+11 in 24h alone!), proving founders and investors actively search for current-period funding roundups \u2014 and our brand-new /region/apac hub already landed its first visit within 24h. At the same time, sharing any Venture News link on X, LinkedIn, Slack, or WhatsApp showed only a plain text preview with no visual card. Today we lean directly into both: (1) an evergreen /this-week Live 7-Day Startup Funding Report with sector/stage bar charts and top active investors, (2) server-rendered 1200x630 PNG OpenGraph cards (/og/default.png, /og/this-week.png, /og/startup/<slug>.png, /og/region/<slug>.png, /og/biggest-rounds.png) wired into both SEO pages and the main homepage, and (3) a 1-click Copy Markdown Brief / Copy Link / Share on X bar on dossiers and weekly reports.",
@@ -127,6 +168,12 @@
           "daysAfter": 2,
           "verdict": "Too Early (+2d Note)",
           "note": "Redesigned all PNG OG cards to bold 2x light-mode (?v=2) yesterday evening. Formal +3d evaluation tomorrow (Dec 20)."
+        },
+        {
+          "date": "2026-12-20",
+          "window": "+3d",
+          "verdict": "Mixed \u2014 /funding/2026-12 hit 74 views (61 uv) & outbound clicks jumped +48.7% WoW (58), but /this-week got 0 homepage click-throughs because it was not linked from /.",
+          "note": "Honest readout: 7d visitors are 794 (+37.8% WoW; 30d=1,368) with 129 Google, 67 HN, 21 mlnews.fyi, 9 tradernews.fyi, 4 Bing, 1 chatgpt.com, and avg duration doubled to 50.2s. However, /this-week and /biggest-rounds were invisible from the homepage \u2014 fixing internal link discovery directly on Day 6."
         }
       ]
     },
