@@ -1716,6 +1716,10 @@
     var inStageView = !!(state.activeGroup && state.activeGroup.kind === 'stage');
     var showStagePill = inSectorView || (!inStageView && w >= 145);
     var botLeft = lead || (inSectorView ? r.stage : shortSectorLabel(r.company.sector));
+    var tileDate = formatShortDate(r.announcedDate);
+    if (!showSub && tileDate) {
+      botLeft = botLeft ? (tileDate + ' · ' + botLeft) : tileDate;
+    }
 
     var topRow =
       '<div class="vn-tile-head">' +
@@ -1795,10 +1799,7 @@
       ? sectorBadgeHtml(sectorLabel, shortSectorLabel(sectorLabel), 'is-deck', 11)
       : stageBadgeHtml(r.stageGroup, sm.short, 'is-deck');
     var dateStr = formatShortDate(r.announcedDate);
-    var subParts = [];
-    if (dateStr) subParts.push(dateStr);
-    if (lead && lead !== 'Undisclosed') subParts.push(lead);
-    var subTail = subParts.join(' · ');
+    var subTail = (lead && lead !== 'Undisclosed') ? lead : '';
 
     var btn = document.createElement('div');
     btn.setAttribute('role', 'button');
@@ -1815,10 +1816,13 @@
           '<span class="vn-list-sub">' +
             badgeHtml +
             (subTail ? '<span class="vn-list-sub-tail" title="' + esc(subTail) + '">' + esc(subTail) + '</span>' : '') +
-            (hq ? '<span class="vn-list-hq" title="' + esc(hq) + '">· ' + esc(hq) + '</span>' : '') +
+            (hq ? '<span class="vn-list-hq" title="' + esc(hq) + '">' + (subTail ? '· ' : '') + esc(hq) + '</span>' : '') +
           '</span>' +
         '</div>' +
-        '<span class="vn-list-amt">' + esc(r.amountDisplay) + '</span>' +
+        '<span class="vn-list-right">' +
+          '<span class="vn-list-amt">' + esc(r.amountDisplay) + '</span>' +
+          (dateStr ? '<span class="vn-list-date">' + esc(dateStr) + '</span>' : '') +
+        '</span>' +
       '</div>' +
       (desc ? '<div class="vn-list-desc">' + esc(desc) + '</div>' : '') +
       companyUrlRowHtml(r.company, 'is-list');
@@ -2083,7 +2087,8 @@
         var subBadgeHtml = g.kind === 'stage'
           ? sectorBadgeHtml(sectorLabel, shortSectorLabel(sectorLabel), 'is-deck', 10)
           : stageBadgeHtml(r.stageGroup, sm.short, 'is-deck', 10);
-        var subTail = lead || (r.announcedDate ? formatShortDate(r.announcedDate) : '');
+        var subTail = (lead && lead !== 'Undisclosed') ? lead : '';
+        var dateStr = r.announcedDate ? formatShortDate(r.announcedDate) : '';
 
         var row = document.createElement('div');
         row.setAttribute('role', 'button');
@@ -2102,7 +2107,10 @@
                 (subTail ? '<span class="vn-deck-sub-tail">' + esc(subTail) + '</span>' : '') +
               '</span>' +
             '</div>' +
-            '<span class="vn-deck-item-amt">' + esc(r.amountDisplay) + '</span>' +
+            '<span class="vn-deck-item-right">' +
+              '<span class="vn-deck-item-amt">' + esc(r.amountDisplay) + '</span>' +
+              (dateStr ? '<span class="vn-deck-item-date">' + esc(dateStr) + '</span>' : '') +
+            '</span>' +
           '</div>' +
           (splitDesc ? '<div class="vn-deck-item-short">' + esc(splitDesc) + '</div>' : '') +
           (desc ? '<div class="vn-deck-item-desc">' + esc(desc) + '</div>' : '') +
@@ -3591,7 +3599,7 @@
           var compactLabel = fullLabel.length > 13 ? (r.amountDisplay + ' · ' + compactStageText(r.stage)) : fullLabel;
           var coDom = r.company.domain || hostname(r.company.website) || '';
           var showPressDom = pressDom && pressDom.toLowerCase() !== coDom.toLowerCase();
-          var relAge = formatRelativeAge(r.announcedDate) || formatShortDate(r.announcedDate);
+          var relAge = formatShortDate(r.announcedDate) || formatRelativeAge(r.announcedDate);
           var rRegion = (r.company && (r.company.region || inferGeoRegion(r.company.hq))) || '';
           var geoLabel = (r.company && r.company.hq) || rRegion;
           var hasDetails = !!(r.company.description || leadStr);

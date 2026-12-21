@@ -4181,12 +4181,25 @@ html[data-theme="dark"] .vn-view-btn.is-selected {
   overflow: visible;
   text-overflow: clip;
 }
+.vn-list-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
 .vn-list-amt {
-  font: 700 13.5px var(--font-mono);
+  font: 700 13.5px/1.2 var(--font-mono);
   color: var(--b-ink, #2d3a9f);
   white-space: nowrap;
   flex-shrink: 0;
-  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.vn-list-date {
+  font: 500 11.5px/1.2 var(--font-mono);
+  color: #6d7591;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .trader-layout.is-market-expanded .vn-list-rows {
@@ -10203,12 +10216,26 @@ html[data-theme="dark"] .vn-mobile-toggle:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.vn-deck-item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
 .vn-deck-item-amt {
-  font: 700 13.5px var(--font-mono);
+  font: 700 13.5px/1.2 var(--font-mono);
   color: var(--b-ink, #2d3a9f);
   white-space: nowrap;
   flex-shrink: 0;
-  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.vn-deck-item-date {
+  font: 500 11.5px/1.2 var(--font-mono);
+  color: #6d7591;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .vn-deck-item-short {
   font: 400 13.5px/1.42 var(--font-sans);
@@ -10637,7 +10664,8 @@ html[data-theme="dark"] .vn-deck-item-name {
   color: #edf0fa;
 }
 html[data-theme="dark"] .vn-deck-cnt,
-html[data-theme="dark"] .vn-deck-item-sub {
+html[data-theme="dark"] .vn-deck-item-sub,
+html[data-theme="dark"] .vn-deck-item-date {
   color: #848eae;
 }
 html[data-theme="dark"] .vn-deck-tot,
