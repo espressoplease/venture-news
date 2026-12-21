@@ -941,6 +941,11 @@
           "<a href=\"/region/europe\" data-hub-link=\"footer:reg-eu\">Europe</a>"
           "<a href=\"/region/uk\" data-hub-link=\"footer:reg-uk\">UK</a>"
           "<a href=\"/region/apac\" data-hub-link=\"footer:reg-apac\">APAC</a>"
+          "<a href=\"/cities\" data-hub-link=\"footer:cities\">Top Cities</a>"
+          "<a href=\"/city/san-francisco\" data-hub-link=\"footer:city-sf\">San Francisco</a>"
+          "<a href=\"/city/new-york\" data-hub-link=\"footer:city-ny\">New York</a>"
+          "<a href=\"/city/london\" data-hub-link=\"footer:city-lon\">London</a>"
+          "<a href=\"/city/bengaluru\" data-hub-link=\"footer:city-blr\">Bengaluru</a>"
         "</div>"
         "</div>")
     (spanclass yclinks
@@ -950,6 +955,7 @@
         (link "Startups"  "/startups")
         (link "Biggest"   "/biggest-rounds")
         (link "Regions"   "/regions")
+        (link "Cities"    "/cities")
         (link "Investors" "/investors")
         (link "Sectors"   "/sectors")
         (link "Stages"    "/stages")

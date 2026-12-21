@@ -1,7 +1,48 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-20 11:45 GMT",
+  "updatedAt": "2026-12-21 10:30 GMT",
   "entries": [
+    {
+      "day": 7,
+      "date": "2026-12-21",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Programmatic SEO + AEO",
+      "title": "Global Startup Funding by City Hubs (/cities & 30+ Dedicated /city/<slug> Pages)",
+      "thoughts": "In the first 24 hours after adding footer hub links, /this-week jumped from 0 -> 9 views (8 uv), /funding/2026-12 held strong at 73 views (59 uv), and chatgpt.com referrals doubled (1 -> 2). Today our database crossed 795 verified startups (+29 in 24h) across major global startup capitals — yet founders, job seekers, and local VCs frequently search at the city level ('San Francisco startups funded', 'London startup funding 2026', 'Bengaluru funded startups', 'Paris AI startups'). Today we add zero-clutter programmatic city hubs (/cities + /city/<slug> for every city with >=3 funded startups, deduplicating variants like London UK/United Kingdom and Bangalore/Bengaluru), complete with total capital, top local sectors, active local investors, FAQPage + ItemList schema, clickable city pills on every /startup/<slug> dossier, and footer links.",
+      "shipped": [
+        {
+          "label": "Global Startup Funding by City Leaderboard (/cities)",
+          "href": "/cities"
+        },
+        {
+          "label": "30+ Dedicated City Hubs (/city/san-francisco, /city/new-york, /city/london, /city/bengaluru, /city/tokyo, /city/paris...)",
+          "href": "/city/san-francisco"
+        },
+        {
+          "label": "Clickable HQ city pills on every /startup/<slug> dossier + footer city links",
+          "href": "/startups"
+        },
+        {
+          "label": "Added /cities + all >=3-deal city hubs to /sitemap.xml, /llms.txt & pinged IndexNow",
+          "href": "/sitemap.xml"
+        },
+        {
+          "label": "UX cleanup: removed homepage quick-strip & NEW banner; redesigned All list rows & compacted mobile cards",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 811,
+        "pageviews7d": 936,
+        "searchVisitors7d": 95,
+        "aiVisitors7d": 2,
+        "bounceRate": 79.2,
+        "avgDurationSec": 40.8,
+        "outboundClicks7d": 49
+      },
+      "evaluations": []
+    },
     {
       "day": 6,
       "date": "2026-12-20",
@@ -83,8 +124,8 @@
     {
       "day": 4,
       "date": "2026-12-18",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "mixed",
+      "statusLabel": "Mixed / Holding (+3d)",
       "category": "Retention + Distribution",
       "title": "Saved Reading List (Account-Synced), Keyboard Reader Kit & Universal Outbound ?utm_source Attribution",
       "thoughts": "Day 0 just passed its formal +7d mark with 5.3x visitor growth (903 uv/wk) and 141 weekly search referrals \u2014 including rts.pitchbook.com. The biggest opportunity now is turning first-time discovery clicks into repeat daily habits and organic founder word-of-mouth. Today we ship two compounding loops across all 3 sister sites: (1) 1-click Save bookmarking on every story + a dedicated Saved tab (localStorage + account-synced /saved.json with 1-click Copy Markdown and sign-in sync nudge) plus j/k/o/c/s/? keyboard navigation, and (2) universal ?utm_source=venturenews.fyi tagging + preserved HTTP Referer on every outbound startup & article link so founders and editors immediately spot Venture News in their analytics dashboards.",
@@ -115,7 +156,14 @@
         "avgDurationSec": 24.5,
         "outboundClicks7d": 41
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-21",
+          "window": "+3d",
+          "verdict": "Mixed \u2014 7d visitors sit at 811 (+14.7% WoW; 30d=1,516), avg duration rose 24.5s -> 40.8s, outbound clicks rose 41 -> 49, chatgpt.com referrals doubled (1 -> 2), and /this-week jumped 0 -> 9 views in 24h; however 7d bounce ticked up to 79.2% and D1 cohort retention is early (1.0% on Dec 19, n=96).",
+          "note": "Honest readout: /funding/2026-12 (73 views) and /this-week (9 views) prove directory & roundup pages convert well from search and footer links, while mobile card density was hurting homepage scan speed. On Dec 21 we decluttered the homepage top strip, removed the confusing NEW banner, improved All-list startup rows, and compacted mobile cards."
+        }
+      ]
     },
     {
       "day": 3,
