@@ -1792,8 +1792,13 @@
     var fullDesc = (r.company && r.company.description) || r.summary || '';
     var desc = shortDesc || fullDesc;
     var badgeHtml = groupKind === 'stage'
-      ? sectorBadgeHtml(sectorLabel, shortSectorLabel(sectorLabel), 'is-sub', 11)
-      : stageBadgeHtml(r.stageGroup, sm.short, 'is-xs');
+      ? sectorBadgeHtml(sectorLabel, shortSectorLabel(sectorLabel), 'is-deck', 11)
+      : stageBadgeHtml(r.stageGroup, sm.short, 'is-deck');
+    var dateStr = formatShortDate(r.announcedDate);
+    var subParts = [];
+    if (dateStr) subParts.push(dateStr);
+    if (lead && lead !== 'Undisclosed') subParts.push(lead);
+    var subTail = subParts.join(' · ');
 
     var btn = document.createElement('div');
     btn.setAttribute('role', 'button');
@@ -1803,21 +1808,20 @@
     btn.style.setProperty('--b-ink', sm.ink);
     btn.style.setProperty('--b-ink-dark', sm.inkDark || '#9aaaff');
     btn.innerHTML =
-      '<div class="vn-list-main">' +
+      '<div class="vn-list-top">' +
         faviconImgHtml(r.company && r.company.faviconUrl, r.company && r.company.name, 'is-xs') +
-        '<div class="vn-list-main-text">' +
-          '<div class="vn-list-name-line"><span class="vn-list-name">' + esc((r.company && r.company.name) || '') + '</span></div>' +
-          (desc ? '<div class="vn-list-desc">' + esc(desc) + '</div>' : '') +
-          companyUrlRowHtml(r.company, 'is-list') +
+        '<div class="vn-list-id">' +
+          '<span class="vn-list-name">' + esc((r.company && r.company.name) || '') + '</span>' +
+          '<span class="vn-list-sub">' +
+            badgeHtml +
+            (subTail ? '<span class="vn-list-sub-tail" title="' + esc(subTail) + '">' + esc(subTail) + '</span>' : '') +
+            (hq ? '<span class="vn-list-hq" title="' + esc(hq) + '">· ' + esc(hq) + '</span>' : '') +
+          '</span>' +
         '</div>' +
-      '</div>' +
-      '<div class="vn-list-meta">' + badgeHtml + '</div>' +
-      '<div class="vn-list-lead" title="' + esc(lead) + '">' + esc(lead) + '</div>' +
-      '<div class="vn-list-hq" title="' + esc(hq) + '">' + esc(hq) + '</div>' +
-      '<div class="vn-list-right">' +
-        '<span class="vn-list-date">' + esc(formatShortDate(r.announcedDate)) + '</span>' +
         '<span class="vn-list-amt">' + esc(r.amountDisplay) + '</span>' +
-      '</div>';
+      '</div>' +
+      (desc ? '<div class="vn-list-desc">' + esc(desc) + '</div>' : '') +
+      companyUrlRowHtml(r.company, 'is-list');
     btn.addEventListener('click', function (ev) {
       if (ev.target && ev.target.closest && ev.target.closest('a.vn-item-url')) return;
       popIntoCompany(r, null, null, sm.color, false);
