@@ -1,7 +1,48 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-21 10:30 GMT",
+  "updatedAt": "2026-12-22 10:15 GMT",
   "entries": [
+    {
+      "day": 8,
+      "date": "2026-12-22",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Freshness SEO + Social Distribution",
+      "title": "Live /today Startup Funding Daily Briefing, /og/today.png & 1-Click X Thread / Slack / Markdown Share Bar",
+      "thoughts": "Freshness hubs continue to be Venture News's strongest acquisition engine: /funding/2026-12 reached 78 views (61 uv), /this-week climbed to 11 views (9 uv, up from 0 two days ago), chatgpt.com referrals grew 1 -> 2 -> 3, and signed-in weekly visitors hit 9 (18 in 30d) while our database reached 825 verified deals (+30 in 24h). Today we capture the daily high-intent wedge ('startup funding today', 'startups funded today') with /today — a live Daily Startup Funding Briefing featuring today's verified deals, capital totals, top sectors, active investors, curated essays/podcasts, NewsArticle + FAQPage JSON-LD, a bespoke /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
+      "shipped": [
+        {
+          "label": "Live /today Startup Funding Daily Briefing (Verified Deals, Sectors, Investors & Curated Reads)",
+          "href": "/today"
+        },
+        {
+          "label": "Dynamic 1200x630 /og/today.png Daily Funding Card + NewsArticle & FAQPage JSON-LD",
+          "href": "/og/today.png"
+        },
+        {
+          "label": "1-Click Copy X Thread, Copy Slack Brief, Copy Markdown & Share on X bar",
+          "href": "/today"
+        },
+        {
+          "label": "Added /today to footer directory, /sitemap.xml (hourly), /llms.txt & pinged IndexNow",
+          "href": "/sitemap.xml"
+        },
+        {
+          "label": "UX polish today: always-visible round dates in every list view, icon-only comments & save cluster, broadcaster-prefixed podcast titles & removed ads",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 813,
+        "pageviews7d": 953,
+        "searchVisitors7d": 73,
+        "aiVisitors7d": 3,
+        "bounceRate": 78.4,
+        "avgDurationSec": 38.4,
+        "outboundClicks7d": 43
+      },
+      "evaluations": []
+    },
     {
       "day": 7,
       "date": "2026-12-21",
@@ -87,8 +128,8 @@
     {
       "day": 5,
       "date": "2026-12-19",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "positive",
+      "statusLabel": "Validated (+3d)",
       "category": "Analytics + Retention Measurement",
       "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
       "thoughts": "Venture News climbed to 949 weekly visitors (147 Google, 55 HN, plus first cross-site referrals from both mlnews.fyi and tradernews.fyi as ML News exploded on Hacker News with 855 humans in 10 hours). Until today, however, our only cohort table was the legacy Arc cohort tracker \u2014 which counted crawlers and bots and lived in a separate old UI below the dashboard. Today we replace it completely across all 3 sites: persistent first-party localStorage cohort IDs recorded strictly AFTER our human/bot/WebDriver/0px filters in analytics_store.py, surfaced in a sleek Daily & Weekly Cohort Retention Heatmap right inside the updated /analytics dashboard, while stripping out the legacy cohort UI and script entirely.",
@@ -119,7 +160,14 @@
         "avgDurationSec": 24.6,
         "outboundClicks7d": 49
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-22",
+          "window": "+3d",
+          "verdict": "Validated \u2014 444 bot-filtered human cohorts tracked cleanly (3 multi-day readers across Dec 19\u201321; 0.8% avg D1), while 30d visitors reached 1,658, signed-in weekly readers hit 9, and chatgpt.com referrals grew to 3.",
+          "note": "Bot-free cohort tracking makes clear that Venture News converts search & AI discovery well (/funding/2026-12=78 views, /this-week=11 views) while D1 habit retention (0.8%) still has huge upside once daily briefings & mailing lists launch."
+        }
+      ]
     },
     {
       "day": 4,

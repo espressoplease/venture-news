@@ -648,6 +648,7 @@ def render_layout(
         ld_scripts += f'<script type="application/ld+json">{raw_ld}</script>'
     nav_items = [
         ("/", "Live Radar", "home"),
+        ("/today", "Today", "today"),
         ("/this-week", "This Week", "this-week"),
         ("/startups", "Startups", "startups"),
         ("/biggest-rounds", "Biggest", "biggest"),
@@ -707,6 +708,7 @@ def render_layout(
       <div><strong>{SITE_NAME}</strong> — Daily global startup funding radar, founder essays &amp; VC podcasts.</div>
       <div class="seo-foot-links">
         <a href="/">Home</a>
+        <a href="/today">Today</a>
         <a href="/this-week">This Week</a>
         <a href="/startups">Startups</a>
         <a href="/biggest-rounds">Biggest</a>
@@ -882,6 +884,8 @@ class VentureSEO:
             return self.render_city_page(slug)
         if clean_path == "/biggest-rounds":
             return 200, "text/html; charset=utf-8", self.render_biggest_rounds_page()
+        if clean_path == "/today":
+            return 200, "text/html; charset=utf-8", self.render_today_page()
         if clean_path == "/this-week":
             return 200, "text/html; charset=utf-8", self.render_this_week_page()
         if clean_path.startswith("/og/") and clean_path.endswith(".png"):
@@ -930,6 +934,7 @@ class VentureSEO:
             f"- Snapshot Date: {today} ({len(rounds)} verified global startup funding rounds tracked)",
             "",
             "## Core Directories",
+            f"- [Startup Funding Today — Live Daily Briefing]({SITE_URL}/today): Newly announced global startup funding rounds today with capital totals, lead investors, and curated essays & podcasts.",
             f"- [Startup Funding This Week]({SITE_URL}/this-week): Live 7-day funding report with total capital, stage/sector charts, and every verified deal.",
             f"- [Recently Funded Startups]({SITE_URL}/startups): Daily log of newly funded startups with plain-English descriptions, investors, and direct homepages.",
             f"- [Active VC Investors]({SITE_URL}/investors): Track which venture firms and lead investors are actively deploying capital.",
@@ -977,6 +982,7 @@ class VentureSEO:
         today = datetime.date.today().isoformat()
         urls: list[tuple[str, str, str, str]] = [
             ("/", today, "hourly", "1.0"),
+            ("/today", today, "hourly", "0.95"),
             ("/this-week", today, "daily", "0.95"),
             ("/startups", today, "daily", "0.9"),
             ("/biggest-rounds", today, "daily", "0.85"),
@@ -2140,6 +2146,159 @@ class VentureSEO:
             recent = rounds[:30]
         return recent
 
+    def _today_rounds(self) -> tuple[list[dict[str, Any]], str]:
+        rounds = self._load_all_rounds()
+        today_dt = datetime.date.today()
+        today_iso = today_dt.isoformat()
+        exact = [r for r in rounds if (r.get("announced_date") or "")[:10] == today_iso]
+        if len(exact) >= 3:
+            return exact, "Today"
+        cut_48h = (today_dt - datetime.timedelta(days=1)).isoformat()
+        recent_48h = [r for r in rounds if (r.get("announced_date") or "")[:10] >= cut_48h]
+        if len(recent_48h) >= 3:
+            return recent_48h, "Last 48 Hours"
+        return rounds[:15], "Latest Session"
+
+    def render_today_page(self) -> str:
+        today_dt = datetime.date.today()
+        today_iso = today_dt.isoformat()
+        today_label = today_dt.strftime("%b %d, %Y").replace(" 0", " ")
+        todays, win_lbl = self._today_rounds()
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in todays)
+        ranked = sorted(todays, key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
+        biggest = ranked[0] if ranked else None
+        big_lbl = f"{biggest['name']} ({biggest.get('amount_display') or fmt_usd_clean(biggest.get('amount_usd'))})" if biggest else "—"
+
+        sec_counts: Counter[str] = Counter()
+        inv_counts: Counter[str] = Counter()
+        for r in todays:
+            sec_counts[r.get("sector") or "AI & Software"] += 1
+            for inv in (r.get("lead_investors") or r.get("investors") or []):
+                if inv:
+                    inv_counts[inv] += 1
+
+        top_sec = sec_counts.most_common(1)[0][0] if sec_counts else "AI & Software"
+        sec_chips = "".join(
+            f'<a class="seo-chip" href="/sector/{esc(slugify(s))}">{esc(s)} <span class="seo-chip-sub">({c})</span></a>'
+            for s, c in sec_counts.most_common(8)
+        )
+        inv_chips = "".join(
+            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
+            for nm, c in inv_counts.most_common(12)
+        )
+        cards = "".join(self._round_card_html(r) for r in todays[:60])
+
+        arts = fetch_arc_articles()
+        cutoff_36h = time.time() - 36 * 3600
+        editorial = [
+            a for a in arts
+            if int(a.get("time") or 0) >= cutoff_36h and (a.get("category") or "").lower() in ("opinion", "technical", "podcast")
+        ][:8]
+        ed_rows = "".join(
+            f'<div class="seo-row-card"><div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-meta"><span>{esc((a.get("category") or "").title())}</span><span>{esc(a.get("source") or domain_of(a.get("url") or ""))}</span>'
+            + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
+            + '</div></div></div>'
+            for a in editorial
+        )
+
+        x_lines = [f"Startup Funding Today ({today_label}) — {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds:", ""]
+        for i, r in enumerate(ranked[:5], 1):
+            amt = r.get("amount_display") or fmt_usd_clean(r.get("amount_usd"))
+            stg = r.get("stage") or r.get("stage_group") or "Funding"
+            desc = r.get("short_description") or r.get("sector") or ""
+            x_lines.append(f"{i}/ {r['name']} — {amt} {stg} ({desc})")
+        x_lines.append(f"\nAll {len(todays)} verified rounds + investor dossiers: {SITE_URL}/today")
+        x_thread = "\n".join(x_lines)
+
+        slack_lines = [f"*Startup Funding Today ({today_label})* — {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds"]
+        for r in ranked[:6]:
+            amt = r.get("amount_display") or fmt_usd_clean(r.get("amount_usd"))
+            slack_lines.append(f"• <{SITE_URL}/startup/{r['company_slug']}|{r['name']}> — *{amt}* ({r.get('stage') or 'Funding'}) · {r.get('short_description') or r.get('sector') or ''}")
+        slack_lines.append(f"Full live briefing: {SITE_URL}/today")
+        slack_brief = "\n".join(slack_lines)
+
+        md_brief = "\n".join(
+            [f"## Startup Funding Today ({today_label}) — Venture News", f"- **{fmt_usd_clean(total_usd)}** across **{len(todays)} verified rounds** (Top sector: {top_sec})", ""]
+            + [
+                f"- **[{r['name']}]({SITE_URL}/startup/{r['company_slug']})** ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))}, {r.get('stage') or 'Funding'}) — {r.get('short_description') or r.get('sector') or ''}"
+                for r in ranked[:8]
+            ]
+            + [f"\nFull daily briefing: {SITE_URL}/today"]
+        )
+        x_href = f"https://x.com/intent/tweet?text={quote(f'Startup Funding Today ({today_label}): {fmt_usd_clean(total_usd)} across {len(todays)} verified global rounds. Largest: {big_lbl}')}&url={quote(f'{SITE_URL}/today')}"
+        share_bar = (
+            '<div class="seo-share-bar">'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(x_thread)}">Copy X Thread</button>'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(slack_brief)}">Copy Slack Brief</button>'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown</button>'
+            f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X ↗</a>'
+            '</div>'
+        )
+
+        top5_txt = ", ".join(f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in ranked[:5])
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                f"Which startups raised funding today ({today_label})?",
+                f"Venture News verified {len(todays)} global startup funding rounds ({win_lbl.lower()}) totaling {fmt_usd_clean(total_usd)}, led by {top5_txt}.",
+            ),
+            (
+                f"What is the most active startup funding sector today?",
+                f"{top_sec} leads deal volume today across Seed through Series C+ rounds on Venture News.",
+            ),
+        ])
+        news_ld = {
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            "headline": f"Startup Funding Today — {today_label}",
+            "datePublished": f"{today_iso}T08:45:00Z",
+            "dateModified": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "mainEntityOfPage": f"{SITE_URL}/today",
+            "image": [f"{SITE_URL}/og/today.png"],
+            "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Today</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Startup Funding Today — {esc(today_label)}</h1>
+  <p class="seo-sub">Every newly verified global startup funding round ({esc(win_lbl.lower())}) with round sizes, lead investors, plain-English descriptions, and direct startup links.</p>
+  <div class="seo-pills">
+    <span class="seo-pill is-accent">{esc(win_lbl)}</span>
+    <a class="seo-cta-btn" href="/">Open Live Funding Radar →</a>
+    <a class="seo-pill" href="/this-week">7-Day Report</a>
+    <a class="seo-pill" href="/cities">By City</a>
+  </div>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Capital Logged</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Verified Rounds</div><div class="seo-stat-v">{len(todays)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Largest Deal</div><div class="seo-stat-v" style="font-size:15px">{esc(big_lbl)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Sector</div><div class="seo-stat-v" style="font-size:15px">{esc(top_sec)}</div></div>
+  </div>
+  {share_bar}
+</section>
+<div class="seo-grid">
+  <div>
+    <div class="seo-card"><h2>Verified Funding Rounds ({len(todays)})</h2><div class="seo-list">{cards}</div></div>
+    {f'<div class="seo-card"><h2>Founder Essays, Technical Deep Dives &amp; VC Podcasts</h2><div class="seo-list">{ed_rows}</div></div>' if ed_rows else ''}
+    {faq_html}
+  </div>
+  <aside>
+    <div class="seo-card"><h2>Top Sectors ({esc(win_lbl)})</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Active Investors ({esc(win_lbl)})</h2><div class="seo-chip-list">{inv_chips or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/biggest-rounds">Biggest Rounds</a><a class="seo-chip" href="/cities">Top Cities</a><a class="seo-chip" href="/investors">Investors</a></div></div>
+  </aside>
+</div>"""
+        return render_layout(
+            title=f"Startup Funding Today ({today_label} · {fmt_usd_clean(total_usd)} across {len(todays)} Rounds) | {SITE_NAME}",
+            description=f"Daily global startup funding briefing for {today_label}: {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds including {top5_txt}.",
+            canonical_path="/today",
+            body_html=body,
+            json_ld=[news_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="today",
+            og_image="/og/today.png",
+        )
+
     def render_this_week_page(self) -> str:
         weekly = self._weekly_rounds(7)
         total_usd = sum(float(r.get("amount_usd") or 0) for r in weekly)
@@ -2305,6 +2464,27 @@ class VentureSEO:
                     ("Tracked Rounds", f"{len(rounds):,}"),
                     ("Last 7 Days", f"{len(weekly)} deals"),
                     ("Top Deal (7D)", f"{top_w['name']} {top_w.get('amount_display') or ''}" if top_w else "—"),
+                ],
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        if subpath == "today":
+            todays, win_lbl = self._today_rounds()
+            t_usd = sum(float(r.get("amount_usd") or 0) for r in todays)
+            ranked = sorted(todays, key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
+            top3 = " · ".join(f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in ranked[:3])
+            sec_counts = Counter(r.get("sector") or "AI & Software" for r in todays)
+            today_lbl = datetime.date.today().strftime("%b %d, %Y").replace(" 0", " ")
+            png = og_cards.render_generic_card(
+                f"vn:today:{today}:{len(todays)}",
+                badge=f"Daily Funding Briefing · {today_lbl}",
+                title="Startup Funding Today",
+                highlight=f"{fmt_usd_clean(t_usd)} across {len(todays)} rounds",
+                subtitle=f"Top deals: {top3}" if top3 else "Verified global startup funding announcements.",
+                stats=[
+                    (win_lbl, fmt_usd_clean(t_usd)),
+                    ("Verified Rounds", str(len(todays))),
+                    ("Top Sector", sec_counts.most_common(1)[0][0] if sec_counts else "AI & Software"),
                 ],
             )
             return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
