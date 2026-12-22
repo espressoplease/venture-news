@@ -601,27 +601,34 @@
 (def mix-frontpage-stories (items (o window 60))
   (if (no items)
       nil
-      (let head (firstn window items)
-        (let tail (nthcdr window items)
-          (let funding (keep story-is-funding-cat head)
-            (let editorial (rem story-is-funding-cat head)
-              (if (or (no funding) (no editorial))
-                  items
-                  (let out nil
-                    (let consec-funding 0
-                      (while (or funding editorial)
-                        (with (e-time (if editorial ((car editorial) 'time) 0)
-                               f-time (if funding ((car funding) 'time) 0))
-                          (if (and editorial
-                                   (or (>= consec-funding 1)
-                                       (no funding)
-                                       (>= (or e-time 0)
-                                           (- (or f-time 0) (* 18 hour*)))))
-                              (do (push (pop editorial) out)
-                                  (= consec-funding 0))
-                              (do (push (pop funding) out)
-                                  (++ consec-funding))))))
-                    (+ (rev out) tail)))))))))
+      (with (head (firstn window items)
+             tail (if (> (len items) window) (cut items window) nil))
+        (with (funding (keep story-is-funding-cat head)
+               editorial (rem story-is-funding-cat head))
+          (if (or (no funding) (no editorial))
+              items
+              (with (acc nil
+                     consec-funding 0
+                     consec-ed 0)
+                (while (or funding editorial)
+                  (with (e-item (car editorial)
+                         f-item (car funding))
+                    (with (e-time (if e-item (or e-item!time 0) 0)
+                           f-time (if f-item (or f-item!time 0) 0))
+                      (if (and e-item
+                               (or (no f-item)
+                                   (>= consec-funding 1)
+                                   (and (< consec-ed 2)
+                                        (>= e-time f-time))))
+                          (do (push e-item acc)
+                              (= editorial (cdr editorial))
+                              (= consec-funding 0)
+                              (++ consec-ed))
+                          (do (push f-item acc)
+                              (= funding (cdr funding))
+                              (= consec-ed 0)
+                              (++ consec-funding))))))
+                (+ (rev acc) tail)))))))
 
 ; The normal score threshold remains honest. Fresh stories get a meaningful
 ; discovery allocation before the ranked list fills the remaining slots, and
