@@ -610,15 +610,17 @@
                   (let out nil
                     (let consec-funding 0
                       (while (or funding editorial)
-                        (if (and editorial
-                                 (or (>= consec-funding 1)
-                                     (no funding)
-                                     (>= (or (car editorial)!time 0)
-                                         (- (or (car funding)!time 0) (* 18 hour*)))))
-                            (do (push (pop editorial) out)
-                                (= consec-funding 0))
-                            (do (push (pop funding) out)
-                                (++ consec-funding)))))
+                        (with (e-time (if editorial ((car editorial) 'time) 0)
+                               f-time (if funding ((car funding) 'time) 0))
+                          (if (and editorial
+                                   (or (>= consec-funding 1)
+                                       (no funding)
+                                       (>= (or e-time 0)
+                                           (- (or f-time 0) (* 18 hour*)))))
+                              (do (push (pop editorial) out)
+                                  (= consec-funding 0))
+                              (do (push (pop funding) out)
+                                  (++ consec-funding))))))
                     (+ (rev out) tail)))))))))
 
 ; The normal score threshold remains honest. Fresh stories get a meaningful
