@@ -15,6 +15,7 @@ import { spawnSync } from "node:child_process";
 const args = process.argv.slice(2);
 let publishAll = false;
 let publishNow = 0;
+let maxFunding = 8;
 let offlineMode = false;
 let skipVerify = false;
 const files = [];
@@ -27,6 +28,12 @@ for (let i = 0; i < args.length; i++) {
     offlineMode = true;
   } else if (arg === "--no-verify") {
     skipVerify = true;
+  } else if (arg === "--max-funding") {
+    const next = Number.parseInt(args[++i] || "", 10);
+    if (Number.isFinite(next) && next >= 0) maxFunding = next;
+  } else if (arg.startsWith("--max-funding=")) {
+    const next = Number.parseInt(arg.split("=")[1] || "", 10);
+    if (Number.isFinite(next) && next >= 0) maxFunding = next;
   } else if (arg === "--publish-now") {
     const next = Number.parseInt(args[++i] || "", 10);
     if (!Number.isFinite(next) || next < 0) {
@@ -232,14 +239,32 @@ function entryCategory(e) {
   return "opinion";
 }
 
+// Cap funding rounds promoted to the main `All` homepage queue (default 8 notable
+// deals per batch) so comprehensive Funding Radar coverage never buries Opinions,
+// Technical essays, and Podcasts. Prioritize largest disclosed rounds first.
+function extractHeadlineUsd(title) {
+  const m = String(title || "").match(/(?:\$|€|£|USD\s*)\s*([0-9]+(?:\.[0-9]+)?)\s*([BMK])\b/i);
+  if (!m) return 0;
+  const val = parseFloat(m[1]);
+  const mult = m[2].toUpperCase() === "B" ? 1e9 : m[2].toUpperCase() === "M" ? 1e6 : 1e3;
+  return Number.isFinite(val) ? val * mult : 0;
+}
+
 const buckets = new Map();
 for (const entry of verifiedEntries) {
   const cat = entryCategory(entry);
   if (!buckets.has(cat)) buckets.set(cat, []);
   buckets.get(cat).push(entry);
 }
+if (buckets.has("funding") && maxFunding >= 0 && buckets.get("funding").length > maxFunding) {
+  const fList = buckets.get("funding");
+  fList.sort((a, b) => extractHeadlineUsd(b.title) - extractHeadlineUsd(a.title));
+  const dropped = fList.length - maxFunding;
+  buckets.set("funding", fList.slice(0, maxFunding));
+  console.log(`Capped main-feed funding stories to top ${maxFunding} notable rounds (${dropped} radar-only rounds omitted from homepage queue).`);
+}
 const interleaved = [];
-const catOrder = ["funding", "opinion", "technical", "podcast"];
+const catOrder = ["opinion", "technical", "podcast", "funding"];
 const keys = [...catOrder.filter((k) => buckets.has(k)), ...[...buckets.keys()].filter((k) => !catOrder.includes(k))];
 let addedInRound = true;
 while (addedInRound) {

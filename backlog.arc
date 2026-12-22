@@ -585,6 +585,42 @@
                                (/ frontpage-new-story-grace-secs* min*))))
                      stories*))))
 
+; Ensure the `All` frontpage stays a balanced editorial mix (Opinions, Technical,
+; Podcasts, and notable Funding) instead of letting a burst of funding rounds
+; bury non-funding pieces. Keeps relative order within funding and non-funding
+; pools and prevents more than 1 funding item in a row whenever non-funding
+; stories are available in the recent window.
+(def story-is-funding-cat (s)
+  (when s
+    (let tags (or s!tags (and s!url (backlog-url-tags s!url)))
+      (and (mem "funding" tags)
+           (~mem "podcast" tags)
+           (~mem "opinion" tags)
+           (~mem "technical" tags)))))
+
+(def mix-frontpage-stories (items (o window 60))
+  (if (no items)
+      nil
+      (let head (firstn window items)
+        (let tail (nthcdr window items)
+          (let funding (keep story-is-funding-cat head)
+            (let editorial (rem story-is-funding-cat head)
+              (if (or (no funding) (no editorial))
+                  items
+                  (let out nil
+                    (let consec-funding 0
+                      (while (or funding editorial)
+                        (if (and editorial
+                                 (or (>= consec-funding 1)
+                                     (no funding)
+                                     (>= (or (car editorial)!time 0)
+                                         (- (or (car funding)!time 0) (* 18 hour*)))))
+                            (do (push (pop editorial) out)
+                                (= consec-funding 0))
+                            (do (push (pop funding) out)
+                                (++ consec-funding)))))
+                    (+ (rev out) tail)))))))))
+
 ; The normal score threshold remains honest. Fresh stories get a meaningful
 ; discovery allocation before the ranked list fills the remaining slots, and
 ; remaining visible archive stories follow on deeper pages (?p=2, ?p=3, ...).
@@ -598,8 +634,8 @@
             (let rest (rem (fn (item) (seen item!id))
                            (newstories nil))
               (let combined (+ front-base rest)
-                (let result (or combined (topstories nil))
-                  (if n (firstn n result) result))))))))))
+                (let mixed (mix-frontpage-stories (or combined (topstories nil)))
+                  (if n (firstn n mixed) mixed))))))))))
 
 (def latest-home-stories ()
   (firstn 5 (or (keep fresh-frontpage-story (newstories))
