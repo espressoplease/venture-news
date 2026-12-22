@@ -3241,12 +3241,21 @@
           return '<button type="button" class="feed-topic-pill" data-uf-tag="' + esc(t) + '" title="Filter by #' + esc(t) + '">' + esc(t) + '</button>';
         }).join('') + '</span>'
       : '';
+    var dispTitle = String(a.title || '');
+    var rawBroadcaster = String(a.source || '').replace(/\s*\((?:youtube|apple(?:\s+podcasts)?|spotify|podcast|video|audio)\)\s*$/i, '').trim();
+    var isPodOrGeneric = (cfg.only === 'podcast' || (a.category || '').toLowerCase() === 'podcast') || /^(?:youtube\.com|youtu\.be|podcasts\.apple\.com|open\.spotify\.com|spotify\.com|overcast\.fm|pocketcasts\.com|transistor\.fm|simplecast\.com|megaphone\.fm|omny\.fm|anchor\.fm|vimeo\.com|medium\.com|substack\.com)$/i.test(dom || '');
+    if (isPodOrGeneric && rawBroadcaster && !/^(?:podcast|podcasts|episode|video|youtube|apple podcasts|spotify|substack|medium|venture news)$/i.test(rawBroadcaster)) {
+      var tl0 = dispTitle.toLowerCase(), sl0 = rawBroadcaster.toLowerCase(), fw0 = sl0.split(/\s+/)[0] || '';
+      if (tl0.indexOf(sl0) < 0 && !(fw0.length >= 5 && tl0.indexOf(fw0) === 0)) {
+        dispTitle = rawBroadcaster + ': ' + dispTitle;
+      }
+    }
     return '<article class="feed-card vn-feed-card">' +
       upvoteControlHtml({ id: a.id, url: a.url, title: a.title, source: a.source || dom, tags: a.tags || [cfg.only], score: liveScore, voted: a.voted === true }) +
       '<div class="feed-card-inner">' +
         '<div class="feed-body">' +
           '<div class="feed-content">' +
-            '<div class="feed-hl"><a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.title) + '</a></div>' +
+            '<div class="feed-hl"><a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(dispTitle) + '</a></div>' +
             '<div class="feed-foot">' +
               feedFaviconHtml(fav, cleanSrc || dom) +
               (dom ? '<span class="feed-foot-domain">' + esc(dom) + '</span>' : '') +
@@ -3930,7 +3939,7 @@
     var t = String(title || '').replace(/\s+/g, ' ').trim();
     if (t.indexOf(' | ') > 18) t = t.split(' | ')[0].trim();
     t = t.replace(/\s+[—–-]\s+(?:podcast|episode)$/i, '').replace(/["“”]/g, '').trim();
-    var show = String(showName || '').replace(/\s+/g, ' ').trim();
+    var show = String(showName || '').replace(/\s*\((?:youtube|apple(?:\s+podcasts)?|spotify|podcast|video|audio)\)\s*$/i, '').replace(/\s+/g, ' ').trim();
     if (show && /^(?:episode|podcast|startup|essay|deep dive|show)$/i.test(show)) show = '';
     var q = t;
     if (show && t.toLowerCase().indexOf(show.toLowerCase()) < 0) {
