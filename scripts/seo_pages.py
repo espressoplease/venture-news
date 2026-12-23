@@ -126,6 +126,30 @@ _ARTICLES_LOCK = threading.Lock()
 _ARTICLES_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
 
 
+
+_TOPIC_ACRONYMS = {
+    "ai": "AI", "ml": "ML", "llm": "LLM", "llms": "LLMs", "gpu": "GPU", "gpus": "GPUs",
+    "cpu": "CPU", "tpu": "TPU", "npu": "NPU", "ev": "EV", "evs": "EVs", "etf": "ETF",
+    "etfs": "ETFs", "ipo": "IPO", "vc": "VC", "pe": "PE", "fx": "FX", "fed": "Fed",
+    "ecb": "ECB", "boe": "BoE", "boj": "BoJ", "bis": "BIS", "sec": "SEC", "fda": "FDA",
+    "us": "US", "uk": "UK", "eu": "EU", "gdp": "GDP", "cpi": "CPI", "pce": "PCE",
+    "saas": "SaaS", "b2b": "B2B", "b2c": "B2C", "api": "API", "sdk": "SDK", "rag": "RAG",
+    "rl": "RL", "rlhf": "RLHF", "nlp": "NLP", "cv": "CV", "3d": "3D", "vlm": "VLM",
+    "vlms": "VLMs", "moe": "MoE", "kv": "KV", "cuda": "CUDA", "fp8": "FP8", "fp4": "FP4",
+    "lng": "LNG", "esg": "ESG", "defi": "DeFi", "web3": "Web3", "bci": "BCI", "dna": "DNA",
+    "rna": "RNA", "m-and-a": "M&A", "r-and-d": "R&D", "glp-1": "GLP-1", "s-and-p": "S&P",
+}
+
+def format_topic_label(slug: str) -> str:
+    s = (slug or "").strip().lower()
+    if s in _TOPIC_ACRONYMS:
+        return _TOPIC_ACRONYMS[s]
+    parts = [p for p in re.split(r"[-_]+", s) if p]
+    out = []
+    for p in parts:
+        out.append(_TOPIC_ACRONYMS.get(p, p.capitalize()))
+    return " ".join(out) or s.title()
+
 def slugify(text: str) -> str:
     norm = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode("ascii")
     s = re.sub(r"[^a-z0-9]+", "-", norm.lower()).strip("-")
@@ -847,11 +871,21 @@ class VentureSEO:
             return 200, "application/xml; charset=utf-8", self.render_sitemap()
         if clean_path in ("/rss", "/feed", "/feed.xml"):
             return 200, "application/rss+xml; charset=utf-8", self.render_rss(None)
+        if clean_path.startswith("/rss/topic/"):
+            tslug = unquote(clean_path.split("/", 3)[3]).strip().lower()
+            if tslug.endswith(".xml"):
+                tslug = tslug[:-4]
+            return self.render_topic_rss(tslug)
         if clean_path.startswith("/rss/"):
             cat = clean_path.split("/", 2)[2].lower()
             if cat in ("funding", "opinions", "technical", "podcasts"):
                 return 200, "application/rss+xml; charset=utf-8", self.render_rss(cat)
             return 404, "text/plain; charset=utf-8", "Unknown RSS feed"
+        if clean_path == "/topics":
+            return 200, "text/html; charset=utf-8", self.render_topics_page()
+        if clean_path.startswith("/topic/"):
+            tslug = unquote(clean_path.split("/", 2)[2]).strip().lower()
+            return self.render_topic_page(tslug)
         if clean_path == "/startups":
             return 200, "text/html; charset=utf-8", self.render_startups_index()
         if clean_path.startswith("/startup/"):
@@ -943,6 +977,7 @@ class VentureSEO:
             f"- [Funding by Region]({SITE_URL}/regions): US, Europe, UK, India, Israel, APAC, Canada, LATAM, and MENA/Africa hubs.",
             f"- [Funding by City]({SITE_URL}/cities): Dedicated startup funding hubs for San Francisco, New York, London, Bengaluru, Paris, Tokyo, Tel Aviv, São Paulo, Austin, Berlin, and 30+ global startup hubs.",
             f"- [Biggest Funding Rounds]({SITE_URL}/biggest-rounds): Leaderboard of the largest verified startup funding rounds.",
+            f"- [Curated Startup & VC Topics]({SITE_URL}/topics): Dedicated topic archives and per-topic RSS feeds (`/topic/<slug>`, `/rss/topic/<slug>`) across AI agents, fintech, bio-health, robotics, defense-space, climate, and enterprise SaaS.",
             "",
             "## Sector Hubs",
         ]
@@ -991,7 +1026,10 @@ class VentureSEO:
             ("/investors", today, "daily", "0.8"),
             ("/sectors", today, "daily", "0.8"),
             ("/stages", today, "daily", "0.8"),
+            ("/topics", today, "daily", "0.85"),
         ]
+        for tslug, tinfo in self._top_topics(min_count=2, limit=80):
+            urls.append((f"/topic/{quote(tslug)}", tinfo["latest_date"] or today, "daily", "0.75"))
         # Regions
         for r_slug, _, _ in REGION_HUBS:
             urls.append((f"/region/{r_slug}", today, "daily", "0.8"))
@@ -2158,6 +2196,213 @@ class VentureSEO:
         if len(recent_48h) >= 3:
             return recent_48h, "Last 48 Hours"
         return rounds[:15], "Latest Session"
+
+    def _build_topic_index(self) -> dict[str, dict[str, Any]]:
+        skip = {
+            "macro", "opinion", "technical", "company", "podcast", "funding", "news",
+            "seed", "pre-seed", "series-a", "series-b", "series-c", "series-d", "growth",
+        }
+        arts = fetch_arc_articles()
+        topics: dict[str, dict[str, Any]] = {}
+        for a in arts:
+            tags = [str(t).strip().lower() for t in (a.get("tags") or []) if str(t).strip()]
+            clean = [t for t in tags if t not in skip and not t.startswith("geo:") and re.match(r"^[a-z0-9][a-z0-9-]{1,48}$", t)]
+            ts = int(a.get("time") or 0)
+            dt = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%d") if ts else ""
+            for t in set(clean):
+                entry = topics.setdefault(t, {"slug": t, "label": format_topic_label(t), "articles": [], "related": Counter(), "latest_ts": 0, "latest_date": ""})
+                entry["articles"].append(a)
+                if ts > entry["latest_ts"]:
+                    entry["latest_ts"] = ts
+                    entry["latest_date"] = dt
+                for other in set(clean):
+                    if other != t:
+                        entry["related"][other] += 1
+        for entry in topics.values():
+            entry["articles"].sort(key=lambda x: int(x.get("time") or 0), reverse=True)
+        return topics
+
+    def _top_topics(self, min_count: int = 2, limit: int = 100) -> list[tuple[str, dict[str, Any]]]:
+        tmap = self._build_topic_index()
+        ranked = [(k, v) for k, v in tmap.items() if len(v["articles"]) >= min_count]
+        ranked.sort(key=lambda kv: (len(kv[1]["articles"]), kv[1]["latest_ts"]), reverse=True)
+        return ranked[:limit]
+
+    def _vn_article_row(self, a: dict[str, Any]) -> str:
+        url = a.get("url") or "/"
+        cat = (a.get("category") or "venture").title()
+        src = a.get("source") or domain_of(url)
+        disc = f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else ""
+        return (
+            '<div class="seo-row-card"><div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(url))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-meta"><span>{esc(cat)}</span><span>{esc(src)}</span>{disc}</div>'
+            '</div></div>'
+        )
+
+    def render_topic_rss(self, slug: str) -> tuple[int, str, str]:
+        tmap = self._build_topic_index()
+        info = tmap.get(slug)
+        if not info:
+            return 404, "text/plain; charset=utf-8", "Unknown topic RSS feed"
+        items_xml = []
+        for a in info["articles"][:50]:
+            title = a.get("title") or "Untitled"
+            link = a.get("url") or f"{SITE_URL}/"
+            comments = f"{SITE_URL}/item?id={a['id']}" if a.get("id") else SITE_URL
+            ts = int(a.get("time") or time.time())
+            pub_date = email.utils.formatdate(ts, usegmt=True)
+            src = a.get("source") or domain_of(link)
+            desc = f"{src} — {info['label']} coverage on Venture News." if src else f"{info['label']} coverage on Venture News."
+            items_xml.append("\n".join([
+                "    <item>",
+                f"      <title>{esc(title)}</title>",
+                f"      <link>{esc(link)}</link>",
+                f'      <guid isPermaLink="false">{esc(link)}</guid>',
+                f"      <pubDate>{esc(pub_date)}</pubDate>",
+                f"      <comments>{esc(comments)}</comments>",
+                f"      <description>{esc(desc)}</description>",
+                "    </item>",
+            ]))
+        xml = "\n".join([
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+            "  <channel>",
+            f"    <title>{esc(info['label'])} Startup &amp; VC News | {SITE_NAME}</title>",
+            f"    <link>{SITE_URL}/topic/{esc(quote(slug))}</link>",
+            f'    <atom:link href="{SITE_URL}/rss/topic/{esc(quote(slug))}" rel="self" type="application/rss+xml" />',
+            f"    <description>Curated {esc(info['label'])} funding rounds, founder essays, and podcasts on {SITE_NAME}.</description>",
+            *items_xml,
+            "  </channel>",
+            "</rss>",
+        ])
+        return 200, "application/rss+xml; charset=utf-8", xml
+
+    def render_topics_page(self) -> str:
+        ranked = self._top_topics(min_count=2, limit=120)
+        chips = "".join(
+            f'<a class="seo-chip" href="/topic/{esc(quote(slug))}"><strong>{esc(info["label"])}</strong> '
+            f'<span class="seo-chip-sub">({len(info["articles"])})</span></a>'
+            for slug, info in ranked
+        )
+        rows = "".join(
+            f'<tr><td><a href="/topic/{esc(quote(slug))}"><strong>{esc(info["label"])}</strong></a></td>'
+            f'<td class="seo-num">{len(info["articles"])}</td>'
+            f'<td>{esc(info["latest_date"] or "—")}</td>'
+            f'<td><a href="/rss/topic/{esc(quote(slug))}">RSS ↗</a></td></tr>'
+            for slug, info in ranked[:40]
+        )
+        ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"Startup & VC Topics Directory | {SITE_NAME}",
+            "url": f"{SITE_URL}/topics",
+            "description": f"Browse {len(ranked)} curated startup funding, VC, and tech topics with dedicated RSS feeds on {SITE_NAME}.",
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Topics</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Startup &amp; Venture Topics Directory</h1>
+  <p class="seo-sub">Explore {len(ranked)} curated themes across newly funded startups, founder essays, technical deep dives, and VC podcasts—each with its own archive and RSS feed.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Active Topics</div><div class="seo-stat-v">{len(ranked)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Theme</div><div class="seo-stat-v" style="font-size:15px">{esc(ranked[0][1]["label"]) if ranked else "—"}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Per-Topic RSS</div><div class="seo-stat-v">100%</div></div>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>All Topics ({len(ranked)})</h2>
+  <div class="seo-chip-list">{chips}</div>
+</div>
+<div class="seo-card">
+  <h2>Most Active Startup Beats</h2>
+  <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Topic</th><th class="seo-num">Stories</th><th>Latest</th><th>Feed</th></tr></thead><tbody>{rows}</tbody></table></div>
+</div>"""
+        return render_layout(
+            title=f"Startup & VC Topics Directory ({len(ranked)} Themes) | {SITE_NAME}",
+            description=f"Explore {len(ranked)} startup and venture capital topics on Venture News including AI agents, fintech, bio-health, robotics, defense-space, and enterprise SaaS.",
+            canonical_path="/topics",
+            body_html=body,
+            json_ld=[ld],
+            active_nav="topics",
+        )
+
+    def render_topic_page(self, slug: str) -> tuple[int, str, str]:
+        tmap = self._build_topic_index()
+        info = tmap.get(slug)
+        if not info:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Topic Not Found | {SITE_NAME}",
+                description="Topic not found on Venture News.",
+                canonical_path=f"/topic/{slug}",
+                body_html=f'<section class="seo-hero"><h1 class="seo-h1">Topic not found</h1><p class="seo-sub">Browse all active startup themes in the <a href="/topics">Topics Directory</a>.</p></section>',
+            )
+        label = info["label"]
+        arts = info["articles"]
+        cats = Counter((a.get("category") or "venture").lower() for a in arts)
+        rel = [(rs, c) for rs, c in info["related"].most_common(12) if rs in tmap and len(tmap[rs]["articles"]) >= 2]
+        rel_chips = "".join(
+            f'<a class="seo-chip" href="/topic/{esc(quote(rs))}">{esc(tmap[rs]["label"])} <span class="seo-chip-sub">({len(tmap[rs]["articles"])})</span></a>'
+            for rs, _ in rel
+        )
+        md_brief = "\n".join(
+            [f"## {label} — Venture News", ""]
+            + [f"- [{a.get('title', '')}]({a.get('url', '')}) ({a.get('source') or domain_of(a.get('url') or '')})" for a in arts[:8]]
+            + [f"\nFull archive: {SITE_URL}/topic/{slug}"]
+        )
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (f"What are the latest {label} startup deals and reads?", f"Venture News tracks {len(arts)} curated {label} funding rounds and essays, including: " + "; ".join(str(a.get("title") or "") for a in arts[:3]) + "."),
+            (f"How can I subscribe to {label} startup updates?", f"Follow the dedicated {label} RSS feed at {SITE_URL}/rss/topic/{slug} or browse live at {SITE_URL}/?q={slug}."),
+        ])
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"{label} — Startup Funding & Venture News",
+            "url": f"{SITE_URL}/topic/{slug}",
+            "dateModified": info["latest_date"] or datetime.date.today().isoformat(),
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(arts),
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "name": a.get("title") or "", "url": a.get("url") or f"{SITE_URL}/topic/{slug}"}
+                    for i, a in enumerate(arts[:15], 1)
+                ],
+            },
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/topics">Topics</a><span>/</span><span>{esc(label)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">{esc(label)} — Startup Funding &amp; Essays</h1>
+  <p class="seo-sub">Verified {esc(label)} startup funding rounds, founder essays, technical deep dives, and VC podcasts tracked on Venture News.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{len(arts)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Latest Update</div><div class="seo-stat-v" style="font-size:15px">{esc(info["latest_date"] or "—")}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Primary Mix</div><div class="seo-stat-v" style="font-size:15px">{esc(cats.most_common(1)[0][0].title()) if cats else "Funding"}</div></div>
+  </div>
+  <div class="seo-share-bar">
+    <a class="seo-share-btn" href="/rss/topic/{esc(quote(slug))}">Topic RSS Feed</a>
+    <a class="seo-share-btn" href="/?q={esc(quote(slug))}">Filter on Live Feed →</a>
+    <button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown Brief</button>
+  </div>
+</section>
+<div class="seo-grid">
+  <div>
+    <div class="seo-card"><h2>Curated {esc(label)} Coverage ({len(arts)})</h2><div class="seo-list">{"".join(self._vn_article_row(a) for a in arts[:60])}</div></div>
+    {faq_html}
+  </div>
+  <aside>
+    {f'<div class="seo-card"><h2>Related Topics</h2><div class="seo-chip-list">{rel_chips}</div></div>' if rel_chips else ''}
+    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/topics">All Topics</a><a class="seo-chip" href="/today">Today</a><a class="seo-chip" href="/sectors">Sectors</a><a class="seo-chip" href="/cities">Top Cities</a></div></div>
+  </aside>
+</div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{label} Startup Funding, News & Essays ({len(arts)} Stories) | {SITE_NAME}",
+            description=f"Track {len(arts)} curated {label} startup funding rounds, founder essays, and VC podcasts on Venture News with a dedicated RSS feed.",
+            canonical_path=f"/topic/{slug}",
+            body_html=body,
+            json_ld=[col_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="topics",
+        )
 
     def render_today_page(self) -> str:
         today_dt = datetime.date.today()

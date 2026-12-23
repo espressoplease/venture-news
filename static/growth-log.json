@@ -1,7 +1,48 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-22 10:15 GMT",
+  "updatedAt": "2026-12-23 10:15 GMT",
   "entries": [
+    {
+      "day": 9,
+      "date": "2026-12-23",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Programmatic SEO + Retention RSS",
+      "title": "Curated Startup & VC Topic Hubs (/topics & /topic/<slug>), Per-Topic RSS Feeds & Feed Card Polish",
+      "thoughts": "Venture News shows strong organic search momentum (66 Google visitors + 3 chatgpt.com referrals in 7d; /item=173 views, /funding/2026-12=88 views, /from=71 views), proving that structured archive hubs earn real discovery. Meanwhile 50+ high-intent topic tags (ai-agents, bio-health, fintech, climate-industry, ai-infrastructure, enterprise-saas, commerce-logistics) had no indexable topic landing pages or topic RSS feeds. Today we launch /topics + dedicated /topic/<slug> SEO/AEO hubs with semantic related-topic links, CollectionPage + ItemList + FAQPage schema, and per-topic RSS feeds (/rss/topic/<slug>), alongside today's approved article card spacing & SmallDocs explainer pill sizing polish.",
+      "shipped": [
+        {
+          "label": "Startup & Venture Topics Directory (/topics \u2014 50+ active themes)",
+          "href": "/topics"
+        },
+        {
+          "label": "Dedicated /topic/<slug> SEO/AEO Hubs (e.g. /topic/ai-agents, /topic/bio-health, /topic/fintech)",
+          "href": "/topic/ai-agents"
+        },
+        {
+          "label": "Per-Topic RSS 2.0 Feeds (/rss/topic/<slug>) + Copy Markdown Brief button",
+          "href": "/rss/topic/ai-agents"
+        },
+        {
+          "label": "Added /topics + top /topic/<slug> hubs to /sitemap.xml, /llms.txt, footer & pinged IndexNow",
+          "href": "/sitemap.xml"
+        },
+        {
+          "label": "Article card spacing polish (.feed-card / .feed-stub padding) & SmallDocs explainer pill font parity",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 813,
+        "pageviews7d": 1051,
+        "searchVisitors7d": 66,
+        "aiVisitors7d": 3,
+        "bounceRate": 80.5,
+        "avgDurationSec": 33.2,
+        "outboundClicks7d": 42
+      },
+      "evaluations": []
+    },
     {
       "day": 8,
       "date": "2026-12-22",
@@ -9,7 +50,7 @@
       "statusLabel": "Shipped \u00b7 Watching",
       "category": "Freshness SEO + Social Distribution",
       "title": "Live /today Startup Funding Daily Briefing, /og/today.png & 1-Click X Thread / Slack / Markdown Share Bar",
-      "thoughts": "Freshness hubs continue to be Venture News's strongest acquisition engine: /funding/2026-12 reached 78 views (61 uv), /this-week climbed to 11 views (9 uv, up from 0 two days ago), chatgpt.com referrals grew 1 -> 2 -> 3, and signed-in weekly visitors hit 9 (18 in 30d) while our database reached 825 verified deals (+30 in 24h). Today we capture the daily high-intent wedge ('startup funding today', 'startups funded today') with /today — a live Daily Startup Funding Briefing featuring today's verified deals, capital totals, top sectors, active investors, curated essays/podcasts, NewsArticle + FAQPage JSON-LD, a bespoke /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
+      "thoughts": "Freshness hubs continue to be Venture News's strongest acquisition engine: /funding/2026-12 reached 78 views (61 uv), /this-week climbed to 11 views (9 uv, up from 0 two days ago), chatgpt.com referrals grew 1 -> 2 -> 3, and signed-in weekly visitors hit 9 (18 in 30d) while our database reached 825 verified deals (+30 in 24h). Today we capture the daily high-intent wedge ('startup funding today', 'startups funded today') with /today \u2014 a live Daily Startup Funding Briefing featuring today's verified deals, capital totals, top sectors, active investors, curated essays/podcasts, NewsArticle + FAQPage JSON-LD, a bespoke /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
       "shipped": [
         {
           "label": "Live /today Startup Funding Daily Briefing (Verified Deals, Sectors, Investors & Curated Reads)",
@@ -50,7 +91,7 @@
       "statusLabel": "Shipped \u00b7 Watching",
       "category": "Programmatic SEO + AEO",
       "title": "Global Startup Funding by City Hubs (/cities & 30+ Dedicated /city/<slug> Pages)",
-      "thoughts": "In the first 24 hours after adding footer hub links, /this-week jumped from 0 -> 9 views (8 uv), /funding/2026-12 held strong at 73 views (59 uv), and chatgpt.com referrals doubled (1 -> 2). Today our database crossed 795 verified startups (+29 in 24h) across major global startup capitals — yet founders, job seekers, and local VCs frequently search at the city level ('San Francisco startups funded', 'London startup funding 2026', 'Bengaluru funded startups', 'Paris AI startups'). Today we add zero-clutter programmatic city hubs (/cities + /city/<slug> for every city with >=3 funded startups, deduplicating variants like London UK/United Kingdom and Bangalore/Bengaluru), complete with total capital, top local sectors, active local investors, FAQPage + ItemList schema, clickable city pills on every /startup/<slug> dossier, and footer links.",
+      "thoughts": "In the first 24 hours after adding footer hub links, /this-week jumped from 0 -> 9 views (8 uv), /funding/2026-12 held strong at 73 views (59 uv), and chatgpt.com referrals doubled (1 -> 2). Today our database crossed 795 verified startups (+29 in 24h) across major global startup capitals \u2014 yet founders, job seekers, and local VCs frequently search at the city level ('San Francisco startups funded', 'London startup funding 2026', 'Bengaluru funded startups', 'Paris AI startups'). Today we add zero-clutter programmatic city hubs (/cities + /city/<slug> for every city with >=3 funded startups, deduplicating variants like London UK/United Kingdom and Bangalore/Bengaluru), complete with total capital, top local sectors, active local investors, FAQPage + ItemList schema, clickable city pills on every /startup/<slug> dossier, and footer links.",
       "shipped": [
         {
           "label": "Global Startup Funding by City Leaderboard (/cities)",
@@ -123,7 +164,14 @@
         "avgDurationSec": 50.2,
         "outboundClicks7d": 58
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-23",
+          "window": "+3d",
+          "verdict": "Mixed \u2014 /this-week reached 12 views and /funding/2026-12 hit 88 views, but 7d bounce stayed high (80.5%, 0.7% returning / 4 multi-day readers).",
+          "note": "Top quick-strip & NEW banner were removed per Dec 21 UX declutter while SSR footer links remain. Yesterday's frontpage balance fix (interleaving Opinion/Technical/Podcast with Funding) should help bounce & duration over the next 7d."
+        }
+      ]
     },
     {
       "day": 5,
@@ -314,6 +362,12 @@
       },
       "evaluations": [
         {
+          "date": "2026-12-23",
+          "window": "+7d",
+          "verdict": "Validated on deep-page engagement \u2014 /item hit 173 views (#2 page), /funding/2026-12 hit 88 views (#3 page), and Google organic reached 66 visitors in 7d (30d total 1,793 visitors, 18 signed-in).",
+          "note": "Programmatic archive & dossier pages are clearly bringing repeat Google discovery."
+        },
+        {
           "date": "2026-12-17",
           "daysAfter": 1,
           "verdict": "Too Early (+1d Note)",
@@ -373,6 +427,12 @@
         "outboundClicks7d": 65
       },
       "evaluations": [
+        {
+          "date": "2026-12-23",
+          "window": "+7d",
+          "verdict": "Early positive \u2014 chatgpt.com sent 3 tracked AI referrals in the 7d window alongside 66 Google organic visitors.",
+          "note": "Live /llms.txt and FAQPage schema are starting to surface Venture News in answer-engine responses."
+        },
         {
           "date": "2026-12-16",
           "daysAfter": 0,

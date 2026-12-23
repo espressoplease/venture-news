@@ -917,6 +917,7 @@
     (pr "<div class=\"footer-hub-dir\" aria-label=\"Explore Venture News hubs\">"
         "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Digests &amp; Lists</span>"
           "<a href=\"/today\" data-hub-link=\"footer:today\">Today</a>"
+          "<a href=\"/topics\" data-hub-link=\"footer:topics\">Topics</a>"
           "<a href=\"/this-week\" data-hub-link=\"footer:this-week\">This Week</a>"
           "<a href=\"/biggest-rounds\" data-hub-link=\"footer:biggest-rounds\">Biggest Rounds</a>"
           "<a href=\"/funding/2026-12\" data-hub-link=\"footer:funding-2026-12\">Dec 2026 Rounds</a>"
