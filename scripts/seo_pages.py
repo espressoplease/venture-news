@@ -24,7 +24,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlsplit, urlunsplit
+from urllib.parse import unquote, parse_qsl, quote, urlencode, urlparse, urlsplit, urlunsplit
 
 try:
     import og_cards
