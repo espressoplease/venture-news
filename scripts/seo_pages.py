@@ -672,6 +672,7 @@ def render_layout(
         ld_scripts += f'<script type="application/ld+json">{raw_ld}</script>'
     nav_items = [
         ("/", "Live Radar", "home"),
+        ("/portfolios", "Portfolios", "portfolios"),
         ("/today", "Today", "today"),
         ("/this-week", "This Week", "this-week"),
         ("/startups", "Startups", "startups"),
@@ -1024,6 +1025,8 @@ class VentureSEO:
         if clean_path.startswith("/startup/"):
             slug = clean_path.split("/", 2)[2]
             return self.render_startup_page(slug)
+        if clean_path == "/portfolios":
+            return 200, "text/html; charset=utf-8", self.render_portfolios_index()
         if clean_path == "/investors":
             return 200, "text/html; charset=utf-8", self.render_investors_index()
         if clean_path.startswith("/investor/"):
@@ -1110,6 +1113,7 @@ class VentureSEO:
             f"- [Funding by Region]({SITE_URL}/regions): US, Europe, UK, India, Israel, APAC, Canada, LATAM, and MENA/Africa hubs.",
             f"- [Funding by City]({SITE_URL}/cities): Dedicated startup funding hubs for San Francisco, New York, London, Bengaluru, Paris, Tokyo, Tel Aviv, São Paulo, Austin, Berlin, and 30+ global startup hubs.",
             f"- [Biggest Funding Rounds]({SITE_URL}/biggest-rounds): Leaderboard of the largest verified startup funding rounds.",
+            f"- [VC Portfolios Directory]({SITE_URL}/portfolios): Deep VC portfolio dossiers with first-check entry-stage breakdowns, full multi-round startup timelines, and co-investor graphs across US, UK, and European funds.",
             f"- [Curated Startup & VC Podcasts]({SITE_URL}/podcasts): Daily curated founder & investor podcast directory with direct Spotify & Apple Podcasts links and dedicated RSS (`/rss/podcasts`).",
             f"- [Curated Startup & VC Topics]({SITE_URL}/topics): Dedicated topic archives and per-topic RSS feeds (`/topic/<slug>`, `/rss/topic/<slug>`) across AI agents, fintech, bio-health, robotics, defense-space, climate, and enterprise SaaS.",
             "",
@@ -1157,6 +1161,7 @@ class VentureSEO:
             ("/biggest-rounds", today, "daily", "0.85"),
             ("/regions", today, "daily", "0.85"),
             ("/cities", today, "daily", "0.85"),
+            ("/portfolios", today, "daily", "0.9"),
             ("/investors", today, "daily", "0.8"),
             ("/sectors", today, "daily", "0.8"),
             ("/stages", today, "daily", "0.8"),
@@ -1630,6 +1635,213 @@ class VentureSEO:
             active_nav="startups",
         )
 
+    def render_portfolios_index(self) -> str:
+        rounds = self._load_all_rounds()
+        inv_map = self._build_investor_index(rounds)
+        enriched = [x for x in inv_map.values() if x.get("profile")]
+        enriched.sort(key=lambda x: (len(x["companies"]), x["lead_count"], x["total_usd"]), reverse=True)
+        ranked = sorted(inv_map.values(), key=lambda x: (1 if x.get("profile") else 0, len(x["companies"]), len(x["rounds"]), x["lead_count"]), reverse=True)
+
+        # Load upcoming VCs from data/vc-roster.json so readers see the expanding roadmap
+        upcoming = []
+        roster_total = 0
+        try:
+            rp = Path(__file__).resolve().parent.parent / "data" / "vc-roster.json"
+            if rp.exists():
+                rdata = json.loads(rp.read_text(encoding="utf-8"))
+                rvcs = rdata.get("vcs") or []
+                roster_total = len(rvcs)
+                upcoming = [v for v in rvcs if v.get("status") != "enriched"][:12]
+        except Exception:
+            pass
+
+        stage_palette = [
+            ("Pre-Seed & Seed", "#0f766e"),
+            ("Series A", "#3644a8"),
+            ("Series B", "#6d28d9"),
+            ("Growth / C+", "#b45309"),
+        ]
+        dossier_cards = []
+        total_port_cos = set()
+        for inv in enriched:
+            prof = inv["profile"] or {}
+            reg = prof.get("region") or "US"
+            reg_key = "eu" if any(k in reg.lower() for k in ("uk", "eu", "europe")) else ("us" if "us" in reg.lower() else "global")
+            n_co = len(inv["companies"])
+            for c in inv["companies"]:
+                total_port_cos.add(c["company_slug"])
+            e_counts = inv["entry_stages"]
+            top_entry = e_counts.most_common(1)[0][0] if e_counts else "Multi-Stage"
+            entry_key = slugify(top_entry)
+            lead_pct = round(100 * inv["lead_count"] / max(1, len(inv["rounds"])))
+            # Mini stacked entry-stage bar
+            mini_segs = []
+            for bname, bcol in stage_palette:
+                cnt = e_counts.get(bname, 0)
+                if cnt > 0 and n_co > 0:
+                    pct = round(100 * cnt / n_co)
+                    mini_segs.append(f'<div style="width:{max(pct, 5)}%;background:{bcol};height:6px" title="{esc(bname)}: {pct}%"></div>')
+            mini_bar = f'<div style="display:flex;width:100%;border-radius:999px;overflow:hidden;background:var(--seo-border);gap:1px;margin:4px 0 2px">{"".join(mini_segs)}</div>' if mini_segs else ""
+            # Top 4 notable portfolio startup pills
+            sample_cos = "".join(
+                f'<span style="font-size:11.5px;padding:2px 7px;border-radius:5px;background:var(--seo-bg);border:1px solid var(--seo-border);color:var(--seo-ink)">{esc(c["name"])}</span>'
+                for c in inv["companies"][:4]
+            )
+            q_str = (inv["name"] + " " + (prof.get("hq") or "") + " " + (prof.get("thesis") or "") + " " + " ".join(c["name"] for c in inv["companies"][:10])).lower()
+            dossier_cards.append(
+                f'<a class="seo-hub-card vp-card" data-reg="{esc(reg_key)}" data-entry="{esc(entry_key)}" data-q="{esc(q_str)}" href="/investor/{esc(inv["slug"])}" style="display:flex;flex-direction:column;gap:7px;padding:16px 17px;text-decoration:none">'
+                f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
+                f'<div class="seo-hub-name" style="font-size:16px">{esc(inv["name"])}</div>'
+                f'<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(54,68,168,0.1);color:var(--seo-accent);white-space:nowrap">{esc(prof.get("tier") or "VC")}</span>'
+                f'</div>'
+                f'<div style="font-size:12px;color:var(--seo-muted)">{esc(prof.get("hq") or reg)} · Primary first check: <strong style="color:var(--seo-ink)">{esc(top_entry)}</strong></div>'
+                f'{mini_bar}'
+                f'<div style="font-size:13px;color:#3d4454;line-height:1.45">{esc((prof.get("thesis") or "")[:145])}</div>'
+                f'<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px">{sample_cos}</div>'
+                f'<div class="seo-hub-meta" style="margin-top:auto;padding-top:6px;border-top:1px solid var(--seo-border);display:flex;justify-content:space-between;font-weight:600">'
+                f'<span>{n_co} startups · {len(inv["rounds"])} rounds · {lead_pct}% led</span>'
+                f'<span style="color:var(--seo-accent)">View portfolio →</span>'
+                f'</div></a>'
+            )
+
+        upcoming_html = ""
+        if upcoming:
+            u_chips = "".join(
+                f'<a class="seo-chip" href="/investor/{esc(u["slug"])}" style="padding:5px 10px"><strong>{esc(u["name"])}</strong> <span class="seo-chip-sub">· {esc(u.get("region") or "Global")}</span></a>'
+                for u in upcoming
+            )
+            upcoming_html = (
+                f'<div class="seo-card" style="margin-bottom:20px">'
+                f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">'
+                f'<h2 style="margin:0;font-size:16px">Next Up in Daily Portfolio Expansion ({len(enriched)} / {roster_total or 120} Enriched)</h2>'
+                f'<span style="font-size:12px;color:var(--seo-muted)">2–3 new deep VC portfolios added every day</span>'
+                f'</div>'
+                f'<div class="seo-chip-list">{u_chips}</div>'
+                f'</div>'
+            )
+
+        all_inv_cards = "".join(
+            f'<a class="seo-hub-card" href="/investor/{esc(inv["slug"])}">'
+            f'<div class="seo-hub-name">{esc(inv["name"])}</div>'
+            f'<div class="seo-hub-meta">{len(inv["companies"])} startups · {len(inv["rounds"])} rounds · {inv["lead_count"]} led · {esc(fmt_usd_clean(inv["total_usd"]))}</div>'
+            f'</a>'
+            for inv in ranked[:120]
+        )
+
+        ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"VC Portfolios Directory & First-Check Stage Profiles | {SITE_NAME}",
+            "url": f"{SITE_URL}/portfolios",
+            "description": f"Browse curated venture capital portfolios across US, UK, and European VCs with first-check entry stages, multi-round funding timelines, and co-investor graphs.",
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(enriched),
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": i + 1,
+                        "item": {"@type": "Organization", "name": inv["name"], "url": f"{SITE_URL}/investor/{inv['slug']}"},
+                    }
+                    for i, inv in enumerate(enriched[:40])
+                ],
+            },
+        }
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                "How does Venture News determine which round a VC first invested in?",
+                "For every portfolio startup, Venture News orders all tracked rounds chronologically (Pre-Seed through Growth) and identifies the earliest round in which the VC participated, alongside any follow-on rounds and lead roles.",
+            ),
+            (
+                "How often are new VC portfolio pages added?",
+                "Venture News adds 2–3 newly researched US, UK, and European VC dossiers every day alongside real-time daily startup funding announcements.",
+            ),
+        ])
+
+        filter_js = """<script>
+(function(){
+  var regBtns=document.querySelectorAll(".vp-reg"),stgSel=document.getElementById("vp-stage"),inp=document.getElementById("vp-q"),cards=document.querySelectorAll(".vp-card"),curReg="all";
+  function run(){
+    var stg=(stgSel&&stgSel.value)||"all";
+    var q=(inp&&inp.value||"").trim().toLowerCase();
+    cards.forEach(function(c){
+      var okR=(curReg==="all")||(c.getAttribute("data-reg")===curReg);
+      var okS=(stg==="all")||(c.getAttribute("data-entry")===stg);
+      var okQ=(!q)||(c.getAttribute("data-q")||"").indexOf(q)!==-1;
+      c.style.display=(okR&&okS&&okQ)?"flex":"none";
+    });
+  }
+  regBtns.forEach(function(b){
+    b.addEventListener("click",function(){
+      curReg=b.getAttribute("data-reg")||"all";
+      regBtns.forEach(function(x){
+        var on=(x===b);
+        x.style.background=on?"var(--seo-accent)":"";
+        x.style.color=on?"#fff":"";
+        x.style.borderColor=on?"var(--seo-accent)":"";
+      });
+      run();
+    });
+  });
+  if(stgSel) stgSel.addEventListener("change",run);
+  if(inp) inp.addEventListener("input",run);
+})();
+</script>"""
+
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Portfolios</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">VC Portfolios &amp; First-Check Stage Explorer</h1>
+  <p class="seo-sub">Inspect verified multi-round startup portfolios across US, UK, and European venture firms — see which round each VC first writes checks, who they co-invest with, and every company's full funding timeline.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Deep VC Portfolios</div><div class="seo-stat-v">{len(enriched)} <span style="font-size:12px;color:var(--seo-muted);font-weight:500">/ {roster_total or 120}</span></div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Active Investors</div><div class="seo-stat-v">{len(inv_map):,}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Funding Rounds</div><div class="seo-stat-v">{len(rounds):,}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Cadence</div><div class="seo-stat-v" style="font-size:15px">2–3 VCs / day</div></div>
+  </div>
+  <div class="seo-share-bar">
+    <a class="seo-cta-btn" href="/">Open Live Funding Radar →</a>
+    <a class="seo-share-btn" href="/today">Today's Deals</a>
+    <a class="seo-share-btn" href="/startups">Startups Directory</a>
+    <a class="seo-share-btn" href="/rss">RSS Feed</a>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:20px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <button type="button" class="seo-share-btn vp-reg" data-reg="all" style="background:var(--seo-accent);color:#fff;border-color:var(--seo-accent)">All ({len(enriched)})</button>
+      <button type="button" class="seo-share-btn vp-reg" data-reg="us">US</button>
+      <button type="button" class="seo-share-btn vp-reg" data-reg="eu">UK &amp; Europe</button>
+      <button type="button" class="seo-share-btn vp-reg" data-reg="global">Global</button>
+      <select id="vp-stage" aria-label="Filter by first-check stage" style="padding:6px 10px;border:1px solid var(--seo-border);border-radius:8px;font:inherit;font-size:12.5px;background:var(--seo-bg);color:var(--seo-ink)">
+        <option value="all">Any First-Check Stage</option>
+        <option value="pre-seed-seed">Pre-Seed &amp; Seed</option>
+        <option value="series-a">Series A</option>
+        <option value="series-b">Series B</option>
+        <option value="growth-c">Growth / C+</option>
+      </select>
+    </div>
+    <input id="vp-q" type="search" placeholder="Search VC, startup, or city…" aria-label="Search VC portfolios" style="padding:6px 11px;border:1px solid var(--seo-border);border-radius:8px;font:inherit;font-size:13px;min-width:0;width:100%;max-width:240px;background:var(--seo-bg);color:var(--seo-ink)">
+  </div>
+  <div class="seo-hub-grid" style="grid-template-columns:repeat(auto-fill,minmax(310px,1fr))">{"".join(dossier_cards)}</div>
+</div>
+{upcoming_html}
+<div class="seo-card" style="margin-bottom:20px">
+  <h2>All Active Investors ({min(len(ranked), 120)} of {len(inv_map):,})</h2>
+  <div class="seo-hub-grid">{all_inv_cards}</div>
+</div>
+{faq_html}
+{filter_js}"""
+        return render_layout(
+            title=f"VC Portfolios Directory — First-Check Stages, Multi-Round Histories & Co-Investors | {SITE_NAME}",
+            description="Explore curated venture capital portfolios across US, UK, and European VCs — see which round each firm first invests, full multi-round company timelines, and top co-investors.",
+            canonical_path="/portfolios",
+            body_html=body,
+            json_ld=[ld] + ([faq_ld] if faq_ld else []),
+            active_nav="portfolios",
+            og_image="/og/portfolios.png",
+        )
+
     def render_investors_index(self) -> str:
         rounds = self._load_all_rounds()
         inv_map = self._build_investor_index(rounds)
@@ -1982,7 +2194,7 @@ class VentureSEO:
 </script>"""
 
         body = f"""
-<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/investors">Investors</a><span>/</span><span>{esc(inv['name'])}</span></nav>
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/portfolios">Portfolios</a><span>/</span><span>{esc(inv['name'])}</span></nav>
 <section class="seo-hero">
   <h1 class="seo-h1">{esc(inv['name'])} — Portfolio Companies &amp; Funding Rounds</h1>
   <p class="seo-sub">{esc(sub_line)}</p>
@@ -1996,7 +2208,7 @@ class VentureSEO:
   <div class="seo-share-bar">
     <a class="seo-cta-btn" href="/">Explore Live Funding Radar →</a>
     <a class="seo-share-btn" href="/today">Today's Deals</a>
-    <a class="seo-share-btn" href="/investors">All VC Dossiers</a>
+    <a class="seo-share-btn" href="/portfolios">All VC Portfolios</a>
     <a class="seo-share-btn" href="/rss">Daily RSS Feed</a>
   </div>
 </section>
@@ -3525,6 +3737,25 @@ class VentureSEO:
                     ("Lead Investor", lead_txt),
                     ("HQ", cd.get("hq") or "Global"),
                     ("Announced", fmt_date(rd.get("announced_date") or "") or "Recent"),
+                ],
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        if subpath == "portfolios":
+            rounds = self._load_all_rounds()
+            inv_map = self._build_investor_index(rounds)
+            enriched = [x for x in inv_map.values() if x.get("profile")]
+            top_names = " · ".join(x["name"] for x in sorted(enriched, key=lambda v: len(v["companies"]), reverse=True)[:4])
+            png = og_cards.render_generic_card(
+                f"vn:portfolios:{today}:{len(enriched)}:{len(rounds)}",
+                badge="VC Portfolios Explorer",
+                title="VC Portfolios Directory",
+                highlight=f"{len(enriched)} deep dossiers · {len(inv_map):,} investors",
+                subtitle=f"First-check entry stages, multi-round histories & co-investors: {top_names}" if top_names else "Verified multi-round VC portfolios across US, UK & Europe.",
+                stats=[
+                    ("Deep Portfolios", str(len(enriched))),
+                    ("Active Investors", f"{len(inv_map):,}"),
+                    ("Tracked Rounds", f"{len(rounds):,}"),
                 ],
             )
             return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")

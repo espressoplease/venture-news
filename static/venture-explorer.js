@@ -476,12 +476,13 @@
 
   var NAV_ICONS = {
     home: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    portfolios: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>',
     new: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
     threads: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></svg>',
     chat: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
     submit: '<svg class="topbar-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>'
   };
-  var NAV_LABELS = { home: 'Home', new: 'New', threads: 'Threads', chat: 'Chat', submit: 'Submit' };
+  var NAV_LABELS = { home: 'Home', portfolios: 'Portfolios', new: 'New', threads: 'Threads', chat: 'Chat', submit: 'Submit' };
   function setupTopBar() {
     var headerRow = document.querySelector('#hnmain .hn-header-row');
     if (!headerRow || document.querySelector('.trader-topbar')) return;
@@ -505,7 +506,7 @@
       var fb = document.createElement('b'); fb.className = 'hnname';
       var fa = document.createElement('a'); fa.href = '/'; fa.textContent = 'Venture News';
       fb.appendChild(fa); left.appendChild(fb);
-      [['Home', '/'], ['Chat', 'chat'], ['Submit', 'submit']].forEach(function (pair) {
+      [['Home', '/'], ['Portfolios', '/portfolios'], ['Chat', 'chat'], ['Submit', 'submit']].forEach(function (pair) {
         var a = document.createElement('a'); a.href = pair[1]; a.textContent = pair[0];
         rawLinks.push(a);
       });
@@ -517,6 +518,7 @@
       var isActive = isTopSel
         || (key === 'home' && (path === '/' || path === '/news'))
         || (key === 'new' && path === '/newest')
+        || (key === 'portfolios' && (path === '/portfolios' || path === '/investors' || path.indexOf('/investor/') === 0))
         || (key === 'chat' && path === '/chat')
         || (key === 'submit' && (path === '/submit' || path === '/submitlink'))
         || (key === 'threads' && path === '/threads');

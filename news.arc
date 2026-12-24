@@ -923,6 +923,7 @@
           "<a href=\"/biggest-rounds\" data-hub-link=\"footer:biggest-rounds\">Biggest Rounds</a>"
           "<a href=\"/funding/2026-12\" data-hub-link=\"footer:funding-2026-12\">Dec 2026 Rounds</a>"
           "<a href=\"/startups\" data-hub-link=\"footer:startups\">Startups Directory</a>"
+          "<a href=\"/portfolios\" data-hub-link=\"footer:portfolios\">VC Portfolios</a>"
           "<a href=\"/investors\" data-hub-link=\"footer:investors\">Top Investors</a>"
           "<a href=\"/rss\" data-rss-modal=\"1\" data-hub-link=\"footer:rss\">RSS Feed</a>"
           "<a href=\"/llms.txt\" data-hub-link=\"footer:llms\">llms.txt</a>"
@@ -1166,6 +1167,7 @@
   (let l (and label (downcase label))
     (w/bars
       (toplink "home" "/" (if (in (op) '|| 'news) "home" l))
+      (toplink "portfolios" "/portfolios" l)
       (if (me) (toplink "threads" (threads-url) l))
       (toplink "chat" "chat" l)
       (hook 'toprow label)
