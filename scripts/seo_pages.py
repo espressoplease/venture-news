@@ -856,13 +856,17 @@ VN_NATIVE_PORTFOLIO_CSS = """
     .vn-deck-grid { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 720px) {
-    .vn-topbar-inner { padding: 7px 12px; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .vn-topbar-inner { padding: 7px 12px; gap: 8px; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
     .vn-topbar-inner::-webkit-scrollbar { display: none; }
+    .vn-topbar-left { flex-shrink: 0; min-width: auto; }
     .vn-brand { font-size: 15px; }
     .vn-brand img { width: 22px; height: 22px; }
     .vn-nav a { height: 28px; padding: 0 9px; font-size: 12.5px; }
     .vn-sister, .vn-login-btn { height: 28px; padding: 0 9px; font-size: 12px; }
     .vn-wrap { padding: 14px 12px 36px; }
+    .vn-vc-head { flex-direction: column; gap: 10px !important; }
+    .vn-vc-stats { width: 100%; justify-content: flex-start !important; padding-top: 2px; }
+    .vn-vc-stats > div { text-align: left !important; }
     .vn-toolbar { padding: 10px 11px; gap: 8px; }
     .vn-deck-grid { padding: 10px; gap: 10px; }
     .vn-comp-card { padding: 12px 12px; }
@@ -2280,7 +2284,7 @@ class VentureSEO:
         body = f"""
 <nav class="vn-crumb"><a href="/">Venture News</a><span>/</span><a href="/portfolios">Portfolios</a><span>/</span><span style="color:#111322;font-weight:600">{esc(inv['name'])}</span></nav>
 <section class="vn-panel" style="padding:16px 18px">
-  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+  <div class="vn-vc-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
     <div style="min-width:0;flex:1">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
         <img class="vn-fav" src="{esc(vc_fav)}" alt="" style="width:28px;height:28px;border-radius:7px" referrerpolicy="no-referrer">
@@ -2291,7 +2295,7 @@ class VentureSEO:
       {f'<p style="margin:0 0 8px;font-size:13.5px;color:#35384a;max-width:720px;line-height:1.45">{esc(prof["thesis"])}</p>' if prof.get("thesis") else ''}
       {f'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">{"".join(office_pills)}</div>' if office_pills else ''}
     </div>
-    <div style="display:flex;align-items:center;gap:14px;flex-shrink:0;flex-wrap:wrap">
+    <div class="vn-vc-stats" style="display:flex;align-items:center;gap:14px;flex-shrink:0;flex-wrap:wrap">
       <div style="text-align:right">
         <div style="font:800 18px/1.1 ui-monospace,monospace;color:#111322">{n_cos}</div>
         <div style="font-size:11.5px;color:#65687a">companies</div>
