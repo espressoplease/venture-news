@@ -208,6 +208,22 @@ def init_schema(conn: sqlite3.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_people_company ON people(company_slug);
         CREATE INDEX IF NOT EXISTS idx_people_name ON people(name);
+
+        CREATE TABLE IF NOT EXISTS vc_profiles (
+            slug TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            aliases_json TEXT NOT NULL DEFAULT '[]',
+            website TEXT NOT NULL DEFAULT '',
+            hq TEXT NOT NULL DEFAULT '',
+            region TEXT NOT NULL DEFAULT 'US',
+            tier TEXT NOT NULL DEFAULT 'VC',
+            thesis TEXT NOT NULL DEFAULT '',
+            focus_stages_json TEXT NOT NULL DEFAULT '[]',
+            focus_sectors_json TEXT NOT NULL DEFAULT '[]',
+            aum_display TEXT NOT NULL DEFAULT '',
+            founded_year INTEGER,
+            enriched_at INTEGER NOT NULL DEFAULT 0
+        );
         """
     )
     cols = {r[1] for r in conn.execute("PRAGMA table_info(companies)").fetchall()}
@@ -441,7 +457,8 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
             (slug,),
         ).fetchall()
         for pr in prev_rows:
-            if _days_apart(announced_date, pr["announced_date"]) <= 45:
+            d_gap = _days_apart(announced_date, pr["announced_date"])
+            if d_gap <= 45 or (d_gap <= 120 and stage_group(pr["stage"] or "") == sgroup):
                 existing_round = pr
                 round_id = pr["id"]
                 break
@@ -461,8 +478,13 @@ def upsert_round(conn: sqlite3.Connection, item: dict) -> dict:
         for inv in prev_inv:
             if inv not in investors:
                 investors.append(inv)
-        if not leads:
-            leads = json.loads(existing_round["lead_investors_json"] or "[]")
+        prev_leads = json.loads(existing_round["lead_investors_json"] or "[]")
+        for pl in prev_leads:
+            if pl and pl not in leads:
+                leads.append(pl)
+        for ld in leads:
+            if ld and ld not in investors:
+                investors.insert(0, ld)
         if not founders:
             founders = json.loads(existing_round["founders_json"] or "[]")
         if not summary:
@@ -536,6 +558,80 @@ def import_rounds_list(items: list[dict], db_path: Path = DB_PATH) -> dict:
     finally:
         conn.close()
     return {"ok": True, "imported": len(results), "rounds": results}
+
+
+def upsert_vc_profile(conn: sqlite3.Connection, vc: dict) -> dict:
+    name = str(vc.get("name") or "").strip()
+    if not name:
+        raise ValueError("VC profile missing name")
+    slug = slugify(vc.get("slug") or name)
+    aliases = [str(x).strip() for x in (vc.get("aliases") or []) if str(x).strip()]
+    if name not in aliases:
+        aliases.insert(0, name)
+    website = str(vc.get("website") or "").strip()
+    hq = str(vc.get("hq") or "").strip()
+    region = str(vc.get("region") or normalize_region(hq) or "US").strip()
+    tier = str(vc.get("tier") or "VC").strip()
+    thesis = str(vc.get("thesis") or "").strip()
+    focus_stages = [str(x).strip() for x in (vc.get("focus_stages") or vc.get("focusStages") or []) if str(x).strip()]
+    focus_sectors = [str(x).strip() for x in (vc.get("focus_sectors") or vc.get("focusSectors") or []) if str(x).strip()]
+    aum_display = str(vc.get("aum_display") or vc.get("aumDisplay") or "").strip()
+    founded_year = vc.get("founded_year") or vc.get("foundedYear")
+    ts = now_ts()
+    conn.execute(
+        """
+        INSERT INTO vc_profiles (
+            slug, name, aliases_json, website, hq, region, tier, thesis,
+            focus_stages_json, focus_sectors_json, aum_display, founded_year, enriched_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(slug) DO UPDATE SET
+            name = excluded.name,
+            aliases_json = excluded.aliases_json,
+            website = CASE WHEN excluded.website != '' THEN excluded.website ELSE vc_profiles.website END,
+            hq = CASE WHEN excluded.hq != '' THEN excluded.hq ELSE vc_profiles.hq END,
+            region = CASE WHEN excluded.region != '' THEN excluded.region ELSE vc_profiles.region END,
+            tier = CASE WHEN excluded.tier != '' THEN excluded.tier ELSE vc_profiles.tier END,
+            thesis = CASE WHEN excluded.thesis != '' THEN excluded.thesis ELSE vc_profiles.thesis END,
+            focus_stages_json = CASE WHEN excluded.focus_stages_json != '[]' THEN excluded.focus_stages_json ELSE vc_profiles.focus_stages_json END,
+            focus_sectors_json = CASE WHEN excluded.focus_sectors_json != '[]' THEN excluded.focus_sectors_json ELSE vc_profiles.focus_sectors_json END,
+            aum_display = CASE WHEN excluded.aum_display != '' THEN excluded.aum_display ELSE vc_profiles.aum_display END,
+            founded_year = COALESCE(excluded.founded_year, vc_profiles.founded_year),
+            enriched_at = excluded.enriched_at
+        """,
+        (
+            slug, name, json.dumps(aliases), website, hq, region, tier, thesis,
+            json.dumps(focus_stages), json.dumps(focus_sectors), aum_display, founded_year, ts,
+        ),
+    )
+    return {"slug": slug, "name": name}
+
+
+def import_vc_bundle(bundle: dict, db_path: Path = DB_PATH) -> dict:
+    """Import one VC profile (or list of bundles) + all verified multi-round portfolio companies."""
+    bundles = bundle if isinstance(bundle, list) else (bundle.get("vcs") if isinstance(bundle, dict) and "vcs" in bundle else [bundle])
+    conn = connect(db_path)
+    vc_out = []
+    rounds_out = []
+    try:
+        for b in bundles:
+            if not isinstance(b, dict):
+                continue
+            vc_meta = b.get("vc") or b
+            if vc_meta.get("name"):
+                vc_out.append(upsert_vc_profile(conn, vc_meta))
+            for comp in (b.get("companies") or []):
+                if not isinstance(comp, dict):
+                    continue
+                base_meta = {k: v for k, v in comp.items() if k != "rounds"}
+                for rnd in (comp.get("rounds") or []):
+                    if not isinstance(rnd, dict):
+                        continue
+                    merged = {**base_meta, **rnd}
+                    rounds_out.append(upsert_round(conn, merged))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "vcs": vc_out, "rounds_imported": len(rounds_out), "companies": len({r["slug"] for r in rounds_out})}
 
 
 def format_window_label(start_d: datetime.date, end_d: datetime.date, range_key: str) -> str:
@@ -934,11 +1030,32 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=int(os.environ.get("VENTURE_DATA_PORT", "8767")))
     parser.add_argument("--import", dest="import_path", help="Import funding rounds JSON file into SQLite")
+    parser.add_argument("--import-vc", dest="import_vc_path", help="Import VC profile + multi-round portfolio JSON bundle into SQLite")
     parser.add_argument("--stats", action="store_true", help="Print DB stats and exit")
     parser.add_argument("--ping-indexnow", action="store_true", help="Submit key + latest startup URLs to IndexNow and exit")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+    if args.import_vc_path:
+        raw_text = sys.stdin.read() if args.import_vc_path in ("-", "/dev/stdin") else Path(args.import_vc_path).read_text(encoding="utf-8")
+        data = json.loads(raw_text)
+        res = import_vc_bundle(data)
+        try:
+            ping_urls = ["/", "/investors", "/startups"]
+            for v in res.get("vcs") or []:
+                ping_urls.append(f"/investor/{v['slug']}")
+            bundles = data if isinstance(data, list) else (data.get("vcs") if isinstance(data, dict) and "vcs" in data else [data])
+            for b in bundles:
+                for comp in (b.get("companies") or []):
+                    nm = (comp.get("company") or comp.get("name") or "").strip()
+                    if nm:
+                        ping_urls.append(f"/startup/{seo_slugify(nm)}")
+            submit_indexnow(ping_urls)
+        except Exception:
+            pass
+        print(json.dumps(res, indent=2))
+        return
 
     if args.import_path:
         raw_text = sys.stdin.read() if args.import_path in ("-", "/dev/stdin") else Path(args.import_path).read_text(encoding="utf-8")

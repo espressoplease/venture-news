@@ -784,30 +784,107 @@ class VentureSEO:
             out.append(d)
         return out
 
+    def _load_vc_profiles(self) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+        profiles: dict[str, dict[str, Any]] = {}
+        alias_map: dict[str, str] = {}
+        try:
+            with self.connect() as conn:
+                rows = conn.execute("SELECT * FROM vc_profiles").fetchall()
+            for row in rows:
+                d = dict(row)
+                d["aliases"] = parse_json_list(d.get("aliases_json") or "")
+                d["focus_stages"] = parse_json_list(d.get("focus_stages_json") or "")
+                d["focus_sectors"] = parse_json_list(d.get("focus_sectors_json") or "")
+                profiles[d["slug"]] = d
+                alias_map[d["slug"]] = d["slug"]
+                alias_map[slugify(d["name"])] = d["slug"]
+                for al in d["aliases"]:
+                    if al:
+                        alias_map[slugify(al)] = d["slug"]
+        except Exception:
+            pass
+        return profiles, alias_map
+
+    @staticmethod
+    def _entry_bucket(stage_str: str, stage_group_str: str = "") -> str:
+        s = (stage_str or stage_group_str or "").strip().lower()
+        if any(k in s for k in ("pre-seed", "preseed", "seed", "angel")):
+            return "Pre-Seed & Seed"
+        if "series a" in s or s == "a":
+            return "Series A"
+        if "series b" in s or s == "b":
+            return "Series B"
+        return "Growth / C+"
+
+    @staticmethod
+    def _stage_rank(stage_str: str, stage_group_str: str = "") -> int:
+        b = VentureSEO._entry_bucket(stage_str, stage_group_str)
+        return {"Pre-Seed & Seed": 0, "Series A": 1, "Series B": 2, "Growth / C+": 3}.get(b, 3)
+
     def _build_investor_index(self, rounds: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-        inv_map: dict[str, dict[str, Any]] = {}
+        profiles, alias_map = self._load_vc_profiles()
+        by_company: dict[str, list[dict[str, Any]]] = {}
         for r in rounds:
-            leads = set(r["lead_investors"])
-            all_invs = list(dict.fromkeys(r["lead_investors"] + r["investors"]))
-            for raw_name in all_invs:
-                name = str(raw_name or "").strip()
-                if not name or len(name) < 2:
+            by_company.setdefault(r["company_slug"], []).append(r)
+        for cs, rlist in by_company.items():
+            rlist.sort(key=lambda x: ((x.get("announced_date") or "9999-99-99"), self._stage_rank(x.get("stage") or "", x.get("stage_group") or "")))
+
+        inv_map: dict[str, dict[str, Any]] = {}
+        # Pre-seed enriched VC profiles even if they have few rounds
+        for pslug, prof in profiles.items():
+            inv_map[pslug] = {
+                "slug": pslug,
+                "name": prof["name"],
+                "profile": prof,
+                "rounds": [],
+                "company_slugs": set(),
+                "companies": [],
+                "lead_count": 0,
+                "total_usd": 0.0,
+                "sectors": Counter(),
+                "stages": Counter(),
+                "entry_stages": Counter(),
+                "co_investors": Counter(),
+                "co_investor_slugs": {},
+            }
+
+        for r in rounds:
+            lead_slugs = {alias_map.get(slugify(x), slugify(x)) for x in r["lead_investors"] if str(x or "").strip()}
+            all_raw = list(dict.fromkeys(r["lead_investors"] + r["investors"]))
+            round_slugs: list[tuple[str, str]] = []
+            seen_rs: set[str] = set()
+            for raw_name in all_raw:
+                nm = str(raw_name or "").strip()
+                if not nm or len(nm) < 2:
                     continue
-                slug = slugify(name)
+                c_slug = alias_map.get(slugify(nm), slugify(nm))
+                if c_slug in seen_rs:
+                    continue
+                seen_rs.add(c_slug)
+                canon_name = profiles[c_slug]["name"] if c_slug in profiles else nm
+                round_slugs.append((c_slug, canon_name))
+
+            for slug, name in round_slugs:
                 if slug not in inv_map:
                     inv_map[slug] = {
                         "slug": slug,
                         "name": name,
+                        "profile": profiles.get(slug),
                         "rounds": [],
+                        "company_slugs": set(),
+                        "companies": [],
                         "lead_count": 0,
                         "total_usd": 0.0,
                         "sectors": Counter(),
                         "stages": Counter(),
+                        "entry_stages": Counter(),
                         "co_investors": Counter(),
+                        "co_investor_slugs": {},
                     }
                 entry = inv_map[slug]
                 entry["rounds"].append(r)
-                if name in leads:
+                entry["company_slugs"].add(r["company_slug"])
+                if slug in lead_slugs:
                     entry["lead_count"] += 1
                 if r.get("amount_usd"):
                     entry["total_usd"] += float(r["amount_usd"])
@@ -815,10 +892,64 @@ class VentureSEO:
                     entry["sectors"][r["sector"]] += 1
                 if r.get("stage_group"):
                     entry["stages"][r["stage_group"]] += 1
-                for other in all_invs:
-                    o_name = str(other or "").strip()
-                    if o_name and slugify(o_name) != slug:
+                for o_slug, o_name in round_slugs:
+                    if o_slug != slug:
                         entry["co_investors"][o_name] += 1
+                        entry["co_investor_slugs"][o_name] = o_slug
+
+        # Compute per-company entry-stage & multi-round portfolio dossiers for each investor
+        for slug, entry in inv_map.items():
+            portfolio = []
+            for c_slug in entry["company_slugs"]:
+                all_c_rounds = by_company.get(c_slug) or []
+                if not all_c_rounds:
+                    continue
+                vc_rounds = []
+                for cr in all_c_rounds:
+                    r_invs = {alias_map.get(slugify(x), slugify(x)) for x in (cr["lead_investors"] + cr["investors"]) if str(x or "").strip()}
+                    if slug in r_invs:
+                        r_leads = {alias_map.get(slugify(x), slugify(x)) for x in cr["lead_investors"] if str(x or "").strip()}
+                        vc_rounds.append((cr, slug in r_leads))
+                if not vc_rounds:
+                    continue
+                first_r, led_entry = vc_rounds[0]
+                follow_ons = [x[0] for x in vc_rounds[1:]]
+                ebucket = self._entry_bucket(first_r.get("stage") or "", first_r.get("stage_group") or "")
+                entry["entry_stages"][ebucket] += 1
+                latest_r = all_c_rounds[-1]
+                tot_raised = sum(float(x.get("amount_usd") or 0) for x in all_c_rounds)
+                # Gather unique co-investors across rounds where this VC participated
+                co_list: list[tuple[str, str]] = []
+                seen_co: set[str] = set()
+                for vr, _ in vc_rounds:
+                    for raw_i in (vr["lead_investors"] + vr["investors"]):
+                        oslug = alias_map.get(slugify(raw_i), slugify(raw_i))
+                        if oslug and oslug != slug and oslug not in seen_co:
+                            seen_co.add(oslug)
+                            oname = profiles[oslug]["name"] if oslug in profiles else str(raw_i).strip()
+                            co_list.append((oslug, oname))
+                portfolio.append({
+                    "company_slug": c_slug,
+                    "name": latest_r["name"],
+                    "website": latest_r.get("website") or "",
+                    "favicon_url": latest_r.get("favicon_url") or "",
+                    "description": latest_r.get("description") or latest_r.get("short_description") or latest_r.get("summary") or "",
+                    "short_description": latest_r.get("short_description") or "",
+                    "sector": latest_r.get("sector") or "AI & Software",
+                    "hq": latest_r.get("hq") or "",
+                    "total_raised_usd": tot_raised,
+                    "first_round": first_r,
+                    "led_entry": led_entry,
+                    "entry_bucket": ebucket,
+                    "entry_rank": self._stage_rank(first_r.get("stage") or "", first_r.get("stage_group") or ""),
+                    "follow_ons": follow_ons,
+                    "all_rounds": all_c_rounds,
+                    "vc_round_ids": {vr["id"] for vr, _ in vc_rounds},
+                    "latest_date": latest_r.get("announced_date") or "",
+                    "co_investors": co_list,
+                })
+            portfolio.sort(key=lambda x: (x["latest_date"], x["total_raised_usd"]), reverse=True)
+            entry["companies"] = portfolio
         return inv_map
 
     def _round_card_html(self, r: dict[str, Any]) -> str:
@@ -1067,12 +1198,14 @@ class VentureSEO:
             urls.append((f"/sector/{sec_s}", dt, "daily", "0.8"))
         for ym, dt in sorted(months.items(), reverse=True):
             urls.append((f"/funding/{ym}", dt, "daily", "0.7"))
-        # Investors with >= 2 rounds (high-signal pages only)
+        # Enriched VC dossiers (0.85) + active investors with >= 2 rounds (0.7)
         inv_map = self._build_investor_index(rounds)
-        for inv in sorted(inv_map.values(), key=lambda x: len(x["rounds"]), reverse=True):
-            if len(inv["rounds"]) >= 2:
-                dt = (inv["rounds"][0].get("announced_date") or today)[:10]
-                urls.append((f"/investor/{inv['slug']}", dt, "weekly", "0.7"))
+        for inv in sorted(inv_map.values(), key=lambda x: (1 if x.get("profile") else 0, len(x["rounds"])), reverse=True):
+            if inv.get("profile") or len(inv["rounds"]) >= 2:
+                dt = (inv["rounds"][0].get("announced_date") or today)[:10] if inv["rounds"] else today
+                prio = "0.85" if inv.get("profile") else "0.7"
+                freq = "daily" if inv.get("profile") else "weekly"
+                urls.append((f"/investor/{inv['slug']}", dt, freq, prio))
         # Every startup dossier
         for cs, dt in sorted(company_latest.items(), key=lambda kv: kv[1], reverse=True):
             urls.append((f"/startup/{cs}", dt, "weekly", "0.75"))
@@ -1278,13 +1411,22 @@ class VentureSEO:
         if comp_d.get("website"):
             website_btn = f'<a class="seo-cta-btn" href="{esc(with_ref(comp_d["website"]))}" target="_blank" rel="noopener">Visit {esc(domain_of(comp_d["website"]) or comp_d["name"])} ↗</a>'
 
+        _, alias_map_s = self._load_vc_profiles()
+        def _inv_link(nm: str) -> str:
+            sl = alias_map_s.get(slugify(nm), slugify(nm))
+            return f'<a href="/investor/{esc(sl)}">{esc(nm)}</a>'
         rounds_rows = "".join(
             f"<tr>"
             f"<td>{esc(fmt_date(r.get('announced_date', '')))}</td>"
             f"<td><a href=\"/stage/{esc(STAGE_GROUP_TO_SLUG.get(r.get('stage_group') or 'Seed', 'seed'))}\">{esc(r.get('stage') or r.get('stage_group'))}</a></td>"
             f"<td><strong>{esc(r.get('amount_display') or fmt_usd_clean(r.get('amount_usd')))}</strong></td>"
             f"<td>{esc(r.get('valuation_display') or '—')}</td>"
-            f"<td>{', '.join(f'<a href=\"/investor/{esc(slugify(x))}\">{esc(x)}</a>' for x in (r['lead_investors'] or r['investors'])[:3]) or '—'}</td>"
+            f"<td>"
+            + (", ".join(f"<strong>{_inv_link(x)}</strong>" for x in r["lead_investors"][:3]) if r["lead_investors"] else "")
+            + (" · Co: " if (r["lead_investors"] and [x for x in r["investors"] if x not in r["lead_investors"]]) else "")
+            + (", ".join(_inv_link(x) for x in [x for x in r["investors"] if x not in r["lead_investors"]][:4]))
+            + ("—" if not (r["lead_investors"] or r["investors"]) else "")
+            + f"</td>"
             f"</tr>"
             for r in rounds
         )
@@ -1491,24 +1633,94 @@ class VentureSEO:
     def render_investors_index(self) -> str:
         rounds = self._load_all_rounds()
         inv_map = self._build_investor_index(rounds)
-        ranked = sorted(inv_map.values(), key=lambda x: (len(x["rounds"]), x["lead_count"], x["total_usd"]), reverse=True)
+        enriched = [x for x in inv_map.values() if x.get("profile")]
+        enriched.sort(key=lambda x: (len(x["companies"]), x["lead_count"], x["total_usd"]), reverse=True)
+        ranked = sorted(inv_map.values(), key=lambda x: (1 if x.get("profile") else 0, len(x["companies"]), len(x["rounds"]), x["lead_count"]), reverse=True)
+
+        dossier_cards = []
+        for inv in enriched:
+            prof = inv["profile"] or {}
+            reg = prof.get("region") or "US"
+            reg_key = "eu" if any(k in reg.lower() for k in ("uk", "eu", "europe")) else ("us" if "us" in reg.lower() else "global")
+            top_entry = inv["entry_stages"].most_common(1)[0][0] if inv["entry_stages"] else (prof.get("focus_stages")[0] if prof.get("focus_stages") else "Multi-Stage")
+            n_co = len(inv["companies"])
+            lead_pct = round(100 * inv["lead_count"] / max(1, len(inv["rounds"])))
+            dossier_cards.append(
+                f'<a class="seo-hub-card vc-dossier-card" data-reg="{esc(reg_key)}" data-q="{esc((inv["name"] + " " + (prof.get("hq") or "") + " " + (prof.get("thesis") or "")).lower())}" href="/investor/{esc(inv["slug"])}" style="display:flex;flex-direction:column;gap:6px;padding:15px 16px">'
+                f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
+                f'<div class="seo-hub-name" style="font-size:15.5px">{esc(inv["name"])}</div>'
+                f'<span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(54,68,168,0.1);color:var(--seo-accent);white-space:nowrap">{esc(prof.get("tier") or "VC")}</span>'
+                f'</div>'
+                f'<div style="font-size:12px;color:var(--seo-muted)">{esc(prof.get("hq") or reg)} · First-check: <strong style="color:var(--seo-ink)">{esc(top_entry)}</strong></div>'
+                f'<div style="font-size:13px;color:var(--seo-ink);line-height:1.4;opacity:.88">{esc((prof.get("thesis") or "")[:125])}</div>'
+                f'<div class="seo-hub-meta" style="margin-top:auto;padding-top:4px;font-weight:600">{n_co} portfolio cos · {len(inv["rounds"])} rounds · {lead_pct}% led</div>'
+                f'</a>'
+            )
+
         cards = "".join(
             f'<a class="seo-hub-card" href="/investor/{esc(inv["slug"])}">'
             f'<div class="seo-hub-name">{esc(inv["name"])}</div>'
-            f'<div class="seo-hub-meta">{len(inv["rounds"])} rounds · {inv["lead_count"]} led · {esc(fmt_usd_clean(inv["total_usd"]))}</div>'
+            f'<div class="seo-hub-meta">{len(inv["companies"])} startups · {len(inv["rounds"])} rounds · {inv["lead_count"]} led · {esc(fmt_usd_clean(inv["total_usd"]))}</div>'
             f'</a>'
-            for inv in ranked[:120]
+            for inv in ranked[:150]
         )
+        dossier_section = ""
+        if dossier_cards:
+            dossier_section = f"""
+<div class="seo-card" style="margin-bottom:20px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+    <h2 style="margin:0">Deep VC Portfolio Dossiers ({len(enriched)})</h2>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <button type="button" class="seo-share-btn is-vc-reg is-active" data-reg="all" style="background:var(--seo-accent);color:#fff;border-color:var(--seo-accent)">All ({len(enriched)})</button>
+      <button type="button" class="seo-share-btn is-vc-reg" data-reg="us">US</button>
+      <button type="button" class="seo-share-btn is-vc-reg" data-reg="eu">UK &amp; Europe</button>
+      <button type="button" class="seo-share-btn is-vc-reg" data-reg="global">Global</button>
+      <input id="vc-dir-q" type="search" placeholder="Filter VCs…" aria-label="Filter VC firms" style="padding:6px 10px;border:1px solid var(--seo-border);border-radius:8px;font:inherit;font-size:12.5px;min-width:0;width:150px;background:var(--seo-bg);color:var(--seo-ink)">
+    </div>
+  </div>
+  <div class="seo-hub-grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">{"".join(dossier_cards)}</div>
+</div>
+<script>
+(function(){{
+  var btns=document.querySelectorAll(".is-vc-reg"),cards=document.querySelectorAll(".vc-dossier-card"),inp=document.getElementById("vc-dir-q"),cur="all";
+  function run(){{
+    var q=(inp&&inp.value||"").trim().toLowerCase();
+    cards.forEach(function(c){{
+      var okR=(cur==="all")||(c.getAttribute("data-reg")===cur);
+      var okQ=(!q)||(c.getAttribute("data-q")||"").indexOf(q)!==-1;
+      c.style.display=(okR&&okQ)?"flex":"none";
+    }});
+  }}
+  btns.forEach(function(b){{b.addEventListener("click",function(){{cur=b.getAttribute("data-reg")||"all";btns.forEach(function(x){{var on=(x===b);x.style.background=on?"var(--seo-accent)":"";x.style.color=on?"#fff":"";x.style.borderColor=on?"var(--seo-accent)":"";}});run();}});}});
+  if(inp) inp.addEventListener("input",run);
+}})();
+</script>"""
+
         body = f"""
 <nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Investors</span></nav>
 <section class="seo-hero">
-  <h1 class="seo-h1">Active VC Firms &amp; Startup Investors</h1>
-  <p class="seo-sub">Track which venture capital funds and lead investors are actively deploying capital right now across Seed through Series C+.</p>
+  <h1 class="seo-h1">VC Portfolio Dossiers &amp; Active Startup Investors</h1>
+  <p class="seo-sub">Explore verified multi-round startup portfolios, first-check entry-stage profiles, and co-investor networks — expanded daily with new US, UK, and European VC dossiers.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Deep VC Dossiers</div><div class="seo-stat-v">{len(enriched)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Active Investors Tracked</div><div class="seo-stat-v">{len(inv_map):,}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Total Funding Rounds</div><div class="seo-stat-v">{len(rounds):,}</div></div>
+  </div>
+  <div class="seo-share-bar">
+    <a class="seo-cta-btn" href="/">Open Live Funding Radar →</a>
+    <a class="seo-share-btn" href="/today">Today's Deals</a>
+    <a class="seo-share-btn" href="/startups">Startups Directory</a>
+    <a class="seo-share-btn" href="/rss">RSS Feed</a>
+  </div>
 </section>
-<div class="seo-hub-grid">{cards}</div>"""
+{dossier_section}
+<div class="seo-card">
+  <h2>All Active Investors ({min(len(ranked), 150)} of {len(inv_map):,})</h2>
+  <div class="seo-hub-grid">{cards}</div>
+</div>"""
         return render_layout(
-            title=f"Active VC Firms & Startup Investors (2026) | {SITE_NAME}",
-            description="Discover active venture capital firms and lead investors backing newly funded startups globally across AI, fintech, biotech, defense, and SaaS.",
+            title=f"VC Firms, Portfolio Dossiers & First-Check Stage Profiles ({len(inv_map):,} Investors) | {SITE_NAME}",
+            description="Browse curated venture capital portfolios across US, UK, and European VCs with first-check entry stages, full round-by-round funding histories, and co-investor graphs.",
             canonical_path="/investors",
             body_html=body,
             active_nav="investors",
@@ -1516,8 +1728,10 @@ class VentureSEO:
 
     def render_investor_page(self, slug: str) -> tuple[int, str, str]:
         rounds = self._load_all_rounds()
+        profiles, alias_map = self._load_vc_profiles()
+        canon_slug = alias_map.get(slug, slug)
         inv_map = self._build_investor_index(rounds)
-        inv = inv_map.get(slug)
+        inv = inv_map.get(canon_slug)
         if not inv:
             return 404, "text/html; charset=utf-8", render_layout(
                 title=f"Investor Not Found | {SITE_NAME}",
@@ -1526,62 +1740,302 @@ class VentureSEO:
                 body_html='<div class="seo-hero"><h1 class="seo-h1">Investor not found</h1><p class="seo-sub">Browse all active investors on <a href="/investors">Venture News</a>.</p></div>',
                 noindex=True,
             )
+        prof = inv.get("profile") or {}
         inv_rounds = inv["rounds"]
-        top_sectors = inv["sectors"].most_common(6)
-        co_invs = inv["co_investors"].most_common(12)
+        companies = inv["companies"]
+        n_cos = len(companies)
+        lead_pct = round(100 * inv["lead_count"] / max(1, len(inv_rounds)))
+        top_sectors = inv["sectors"].most_common(8)
+        co_invs = inv["co_investors"].most_common(16)
+        co_slugs = inv.get("co_investor_slugs") or {}
+
+        # Entry-stage distribution (first-check intelligence!)
+        stage_order = [
+            ("Pre-Seed & Seed", "#0f766e", "rgba(15, 118, 110, 0.12)"),
+            ("Series A", "#3644a8", "rgba(54, 68, 168, 0.12)"),
+            ("Series B", "#6d28d9", "rgba(109, 40, 217, 0.12)"),
+            ("Growth / C+", "#b45309", "rgba(180, 83, 9, 0.12)"),
+        ]
+        e_counts = inv["entry_stages"]
+        primary_entry = e_counts.most_common(1)[0][0] if e_counts else (prof.get("focus_stages")[0] if prof.get("focus_stages") else "Multi-Stage")
+        bar_segs = []
+        bar_legend = []
+        for bname, bcol, bsoft in stage_order:
+            cnt = e_counts.get(bname, 0)
+            if cnt > 0 and n_cos > 0:
+                pct = round(100 * cnt / n_cos)
+                bar_segs.append(f'<div style="width:{max(pct, 4)}%;background:{bcol};height:10px" title="{esc(bname)}: {cnt} ({pct}%)"></div>')
+                bar_legend.append(
+                    f'<span style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--seo-ink)">'
+                    f'<span style="width:9px;height:9px;border-radius:3px;background:{bcol};display:inline-block"></span>'
+                    f'<strong>{esc(bname)}</strong> {pct}% <span style="color:var(--seo-muted)">({cnt})</span></span>'
+                )
+        entry_bar_html = ""
+        if bar_segs:
+            entry_bar_html = (
+                '<div class="seo-card" style="margin-bottom:18px;padding:15px 18px">'
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+                f'<h2 style="margin:0;font-size:15px">First-Check Entry Stage Profile — When {esc(inv["name"])} First Invests</h2>'
+                f'<span style="font-size:12px;color:var(--seo-muted)">Computed from earliest tracked round per portfolio company</span>'
+                '</div>'
+                f'<div style="display:flex;width:100%;border-radius:999px;overflow:hidden;background:var(--seo-border);gap:1px;margin-bottom:10px">{"".join(bar_segs)}</div>'
+                f'<div style="display:flex;flex-wrap:wrap;gap:12px">{"".join(bar_legend)}</div>'
+                '</div>'
+            )
+
+        # Render a single standard VN portfolio company card (with entry-stage badge + full multi-round timeline & co-investors)
+        def _portfolio_card_html(co: dict[str, Any]) -> str:
+            fr = co["first_round"]
+            fr_yr = (fr.get("announced_date") or "")[:4]
+            fr_stg = fr.get("stage") or fr.get("stage_group") or "Seed"
+            led_badge = '<span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(54,68,168,0.12);color:var(--seo-accent)">★ Led</span>' if co["led_entry"] else ""
+            foll_txt = ""
+            if co["follow_ons"]:
+                f_stages = ", ".join(dict.fromkeys((x.get("stage") or x.get("stage_group") or "") for x in co["follow_ons"] if (x.get("stage") or x.get("stage_group"))))
+                if f_stages:
+                    foll_txt = f'<span style="font-size:11.5px;color:var(--seo-muted)">Followed on: {esc(f_stages)}</span>'
+            fav = f'<img src="{esc(co["favicon_url"])}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="border-radius:4px;flex-shrink:0;border:1px solid var(--seo-border)">' if co.get("favicon_url") else ""
+            sec = co.get("sector") or "AI & Software"
+            desc_txt = co.get("description") or co.get("short_description") or ""
+            if len(desc_txt) > 190:
+                desc_txt = desc_txt[:187].rstrip() + "…"
+            tot_lbl = fmt_usd_clean(co["total_raised_usd"]) if co["total_raised_usd"] > 0 else (fr.get("amount_display") or "Undisclosed")
+
+            # Chronological round-by-round strip showing leads & co-investors
+            rnd_rows = []
+            for r in co["all_rounds"]:
+                is_vc_in = r["id"] in co["vc_round_ids"]
+                r_date = (r.get("announced_date") or "")[:7]
+                r_stg = r.get("stage") or r.get("stage_group") or "Funding"
+                r_amt = r.get("amount_display") or fmt_usd_clean(r.get("amount_usd"))
+                r_leads = r.get("lead_investors") or []
+                r_others = [x for x in (r.get("investors") or []) if x not in r_leads]
+                inv_parts = []
+                if r_leads:
+                    l_html = ", ".join(
+                        f'<a href="/investor/{esc(alias_map.get(slugify(x), slugify(x)))}" style="color:var(--seo-ink);font-weight:600;text-decoration:none">{esc(x)}</a>'
+                        for x in r_leads[:3]
+                    )
+                    inv_parts.append(f'Lead: {l_html}')
+                if r_others:
+                    c_html = ", ".join(
+                        f'<a href="/investor/{esc(alias_map.get(slugify(x), slugify(x)))}" style="color:var(--seo-muted);text-decoration:none">{esc(x)}</a>'
+                        for x in r_others[:4]
+                    )
+                    inv_parts.append(f'Co: {c_html}')
+                bg_st = "background:rgba(54,68,168,0.06);border-color:rgba(54,68,168,0.22);" if is_vc_in else "background:var(--seo-bg);border-color:var(--seo-border);"
+                dot = f'<span style="color:var(--seo-accent);font-weight:700" title="{esc(inv["name"])} participated">●</span> ' if is_vc_in else ""
+                rnd_rows.append(
+                    f'<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:5px 9px;border:1px solid;border-radius:6px;font-size:12px;line-height:1.35;{bg_st}">'
+                    f'<div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap">'
+                    f'{dot}<span style="font-family:var(--font-mono,ui-monospace,monospace);color:var(--seo-muted);font-size:11.5px">{esc(r_date or "—")}</span>'
+                    f'<strong>{esc(r_stg)}</strong>'
+                    f'<span style="font-family:var(--font-mono,ui-monospace,monospace);font-weight:700;color:var(--seo-ink)">{esc(r_amt)}</span>'
+                    f'</div>'
+                    f'<div style="color:var(--seo-muted);font-size:11.5px">{" · ".join(inv_parts) or "Undisclosed investors"}</div>'
+                    f'</div>'
+                )
+
+            q_blob = (co["name"] + " " + sec + " " + (co.get("hq") or "") + " " + desc_txt + " " + " ".join(nm for _, nm in co["co_investors"])).lower()
+            return (
+                f'<article class="vn-port-card" data-entry="{esc(co["entry_bucket"])}" data-sector="{esc(sec)}" data-date="{esc(co["latest_date"])}" data-q="{esc(q_blob)}" '
+                f'style="border:1px solid var(--seo-border);border-radius:10px;padding:13px 15px;background:#fff;margin-bottom:10px">'
+                f'<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">'
+                f'<div style="min-width:0;flex:1">'
+                f'<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px">'
+                f'{fav}<a href="/startup/{esc(co["company_slug"])}" style="font-size:15.5px;font-weight:700;color:var(--seo-ink);text-decoration:none">{esc(co["name"])}</a>'
+                f'<a class="seo-chip" style="padding:1px 7px;font-size:11px" href="/sector/{esc(slugify(sec))}">{esc(sec)}</a>'
+                + (f'<span style="font-size:12px;color:var(--seo-muted)">{esc(co["hq"])}</span>' if co.get("hq") else '')
+                + f'</div>'
+                + (f'<p style="margin:0 0 8px;font-size:13.5px;line-height:1.45;color:#3d4454">{esc(desc_txt)}</p>' if desc_txt else '')
+                + f'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">'
+                f'<span style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:5px;background:rgba(15,118,110,0.10);color:#0f766e">First backed: {esc(fr_stg)}' + (f' ({esc(fr_yr)})' if fr_yr else '') + '</span>'
+                f'{led_badge}{foll_txt}'
+                f'</div>'
+                f'</div>'
+                f'<div style="text-align:right;flex-shrink:0">'
+                f'<div style="font-family:var(--font-mono,ui-monospace,monospace);font-size:14.5px;font-weight:700;color:var(--seo-ink)">{esc(tot_lbl)}</div>'
+                f'<div style="font-size:11px;color:var(--seo-muted)">{len(co["all_rounds"])} {"round" if len(co["all_rounds"]) == 1 else "rounds"}</div>'
+                f'</div></div>'
+                f'<div style="display:grid;gap:5px;margin-top:4px">{"".join(rnd_rows)}</div>'
+                f'</article>'
+            )
+
+        # Build Grouped-by-Entry-Stage HTML (default standard VN list view!)
+        stage_groups_html = []
+        for bname, bcol, _ in stage_order:
+            bucket_cos = [c for c in companies if c["entry_bucket"] == bname]
+            if not bucket_cos:
+                continue
+            stage_groups_html.append(
+                f'<div class="vn-port-group" data-group="{esc(bname)}" style="margin-bottom:18px">'
+                f'<div style="display:flex;align-items:center;gap:8px;margin:0 0 9px;padding-bottom:6px;border-bottom:1px solid var(--seo-border)">'
+                f'<span style="width:10px;height:10px;border-radius:3px;background:{bcol};display:inline-block"></span>'
+                f'<h3 style="margin:0;font-size:14.5px;font-weight:700;color:var(--seo-ink)">First Backed at {esc(bname)} <span style="color:var(--seo-muted);font-weight:500">({len(bucket_cos)})</span></h3>'
+                f'</div>'
+                f'{"".join(_portfolio_card_html(c) for c in bucket_cos)}'
+                f'</div>'
+            )
+
+        # Build flat Most Recent Round view (hidden until tab clicked)
+        recent_html = "".join(_portfolio_card_html(c) for c in companies)
+
         sec_chips = "".join(
             f'<a class="seo-chip" href="/sector/{esc(slugify(s))}">{esc(s)} <span class="seo-chip-sub">({c})</span></a>'
             for s, c in top_sectors
         )
         co_chips = "".join(
-            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
+            f'<a class="seo-chip" href="/investor/{esc(co_slugs.get(nm, slugify(nm)))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
             for nm, c in co_invs
         )
-        cards = "".join(self._round_card_html(r) for r in inv_rounds)
-        meta_desc = f"{inv['name']} recent startup investments: {len(inv_rounds)} tracked funding rounds ({inv['lead_count']} led) totaling {fmt_usd_clean(inv['total_usd'])}."
+
+        # Profile badges & website
+        meta_pills = []
+        if prof.get("tier"):
+            meta_pills.append(f'<span class="seo-pill is-accent">{esc(prof["tier"])}</span>')
+        if prof.get("hq"):
+            meta_pills.append(f'<span class="seo-pill">{esc(prof["hq"])}</span>')
+        elif prof.get("region"):
+            meta_pills.append(f'<span class="seo-pill">{esc(prof["region"])}</span>')
+        if prof.get("aum_display"):
+            meta_pills.append(f'<span class="seo-pill">AUM: {esc(prof["aum_display"])}</span>')
+        if prof.get("founded_year"):
+            meta_pills.append(f'<span class="seo-pill">Est. {esc(str(prof["founded_year"]))}</span>')
+        if prof.get("website"):
+            meta_pills.append(f'<a class="seo-pill" href="{esc(with_ref(prof["website"]))}" target="_blank" rel="noopener">{esc(domain_of(prof["website"]) or "Website")} ↗</a>')
+
+        sub_line = prof.get("thesis") or f"Verified multi-round startup investments, entry-stage preferences, and co-investors for {inv['name']}, tracked daily on Venture News."
+        meta_desc = f"{inv['name']} portfolio ({n_cos} startups, {len(inv_rounds)} rounds, {lead_pct}% led): first-check stage profile ({primary_entry}), round-by-round history & top co-investors."
+
+        top_co_str = ", ".join(nm for nm, _ in co_invs[:5])
         faq_html, faq_ld = render_faq_card_and_ld([
             (
-                f"How many recent startups has {inv['name']} invested in?",
-                f"Venture News currently tracks {len(inv_rounds)} recent funding rounds involving {inv['name']} ({inv['lead_count']} led), totaling {fmt_usd_clean(inv['total_usd'])} in round volume.",
+                f"What stage does {inv['name']} typically first invest at?",
+                f"Based on {n_cos} tracked portfolio companies on Venture News, {inv['name']}'s primary first-check entry stage is {primary_entry} ({', '.join(f'{k}: {v}' for k, v in e_counts.most_common(4))}).",
             ),
             (
-                f"What sectors does {inv['name']} focus on?",
-                f"{inv['name']}'s most active tracked sectors are {', '.join(s for s, _ in top_sectors[:4])}."
-                if top_sectors else f"{inv['name']} invests across multiple technology sectors.",
+                f"How many startups and funding rounds are tracked for {inv['name']}?",
+                f"Venture News tracks {n_cos} portfolio companies across {len(inv_rounds)} funding rounds involving {inv['name']} ({inv['lead_count']} led, {lead_pct}% lead rate), totaling {fmt_usd_clean(inv['total_usd'])} in round volume.",
+            ),
+            (
+                f"Who does {inv['name']} co-invest with most often?",
+                f"{inv['name']}'s most frequent tracked co-investors include {top_co_str}."
+                if top_co_str else f"{inv['name']} invests alongside leading global venture capital firms across {', '.join(s for s, _ in top_sectors[:3]) or 'technology'}.",
             ),
         ])
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"{inv['name']} Portfolio Companies & Investment Rounds | {SITE_NAME}",
+            "url": f"{SITE_URL}/investor/{canon_slug}",
+            "description": meta_desc,
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": min(n_cos, 40),
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": i + 1,
+                        "item": {
+                            "@type": "Organization",
+                            "name": c["name"],
+                            "url": f"{SITE_URL}/startup/{c['company_slug']}",
+                        },
+                    }
+                    for i, c in enumerate(companies[:40])
+                ],
+            },
+        }
+        view_script = """<script>
+(function(){
+  var tabBtns=document.querySelectorAll(".vn-view-tab");
+  var vEntry=document.getElementById("vn-view-entry");
+  var vRecent=document.getElementById("vn-view-recent");
+  var inp=document.getElementById("vn-port-search");
+  tabBtns.forEach(function(b){
+    b.addEventListener("click",function(){
+      var mode=b.getAttribute("data-mode");
+      tabBtns.forEach(function(x){
+        var on=(x===b);
+        x.style.background=on?"var(--seo-accent)":"";
+        x.style.color=on?"#fff":"";
+        x.style.borderColor=on?"var(--seo-accent)":"";
+      });
+      if(vEntry) vEntry.style.display=(mode==="entry")?"":"none";
+      if(vRecent) vRecent.style.display=(mode==="recent")?"":"none";
+    });
+  });
+  if(inp){
+    inp.addEventListener("input",function(){
+      var q=(inp.value||"").trim().toLowerCase();
+      document.querySelectorAll(".vn-port-card").forEach(function(c){
+        c.style.display=(!q||(c.getAttribute("data-q")||"").indexOf(q)!==-1)?"":"none";
+      });
+      document.querySelectorAll(".vn-port-group").forEach(function(g){
+        var vis=false;
+        g.querySelectorAll(".vn-port-card").forEach(function(c){if(c.style.display!=="none") vis=true;});
+        g.style.display=vis?"":"none";
+      });
+    });
+  }
+})();
+</script>"""
+
         body = f"""
 <nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/investors">Investors</a><span>/</span><span>{esc(inv['name'])}</span></nav>
 <section class="seo-hero">
-  <h1 class="seo-h1">{esc(inv['name'])} — Recent Startup Investments</h1>
-  <p class="seo-sub">Tracked funding rounds backed by {esc(inv['name'])}, updated daily on Venture News.</p>
+  <h1 class="seo-h1">{esc(inv['name'])} — Portfolio Companies &amp; Funding Rounds</h1>
+  <p class="seo-sub">{esc(sub_line)}</p>
+  {f'<div class="seo-pills" style="margin-top:10px">{"".join(meta_pills)}</div>' if meta_pills else ''}
   <div class="seo-stats">
-    <div class="seo-stat"><div class="seo-stat-k">Tracked Rounds</div><div class="seo-stat-v">{len(inv_rounds)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Rounds Led</div><div class="seo-stat-v">{inv['lead_count']}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Portfolio Startups</div><div class="seo-stat-v">{n_cos}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Primary First Check</div><div class="seo-stat-v" style="font-size:15px">{esc(primary_entry)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Lead Rate</div><div class="seo-stat-v">{lead_pct}% <span style="font-size:12px;color:var(--seo-muted);font-weight:500">({inv['lead_count']}/{len(inv_rounds)})</span></div></div>
     <div class="seo-stat"><div class="seo-stat-k">Round Volume</div><div class="seo-stat-v">{esc(fmt_usd_clean(inv['total_usd']))}</div></div>
   </div>
+  <div class="seo-share-bar">
+    <a class="seo-cta-btn" href="/">Explore Live Funding Radar →</a>
+    <a class="seo-share-btn" href="/today">Today's Deals</a>
+    <a class="seo-share-btn" href="/investors">All VC Dossiers</a>
+    <a class="seo-share-btn" href="/rss">Daily RSS Feed</a>
+  </div>
 </section>
+{entry_bar_html}
 <div class="seo-grid">
   <div>
     <div class="seo-card">
-      <h2>Funded Startups ({len(inv_rounds)})</h2>
-      <div class="seo-list">{cards}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button type="button" class="seo-share-btn vn-view-tab" data-mode="entry" style="background:var(--seo-accent);color:#fff;border-color:var(--seo-accent)">By Entry Stage</button>
+          <button type="button" class="seo-share-btn vn-view-tab" data-mode="recent">Most Recent Round</button>
+        </div>
+        <input id="vn-port-search" type="search" placeholder="Filter portfolio, sector, or co-investor…" aria-label="Filter portfolio companies" style="padding:6px 11px;border:1px solid var(--seo-border);border-radius:8px;font:inherit;font-size:13px;min-width:0;width:100%;max-width:260px;background:var(--seo-bg);color:var(--seo-ink)">
+      </div>
+      <div id="vn-view-entry">{"".join(stage_groups_html)}</div>
+      <div id="vn-view-recent" style="display:none">{recent_html}</div>
     </div>
     {faq_html}
   </div>
   <aside>
+    <div class="seo-card" style="background:linear-gradient(135deg,rgba(54,68,168,0.06),rgba(15,118,110,0.05));border-color:rgba(54,68,168,0.22)">
+      <h2 style="margin-top:0">Track {esc(inv['name'])} Daily</h2>
+      <p style="font-size:13px;line-height:1.45;color:var(--seo-muted);margin:0 0 12px">Get newly announced global startup rounds, founder essays, and VC podcasts updated every morning on Venture News.</p>
+      <a class="seo-cta-btn" href="/" style="width:100%;justify-content:center;box-sizing:border-box">Open Venture News Live →</a>
+    </div>
     <div class="seo-card"><h2>Focus Sectors</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
-    <div class="seo-card"><h2>Frequent Co-Investors</h2><div class="seo-chip-list">{co_chips or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Top Co-Investors ({len(co_invs)})</h2><div class="seo-chip-list">{co_chips or '<span class="seo-row-desc">—</span>'}</div></div>
   </aside>
-</div>"""
+</div>
+{view_script}"""
         return 200, "text/html; charset=utf-8", render_layout(
-            title=f"{inv['name']} Recent Startup Investments & Portfolio | {SITE_NAME}",
+            title=f"{inv['name']} Portfolio ({n_cos} Startups, First-Check Stages & Co-Investors) | {SITE_NAME}",
             description=meta_desc,
-            canonical_path=f"/investor/{slug}",
+            canonical_path=f"/investor/{canon_slug}",
             body_html=body,
-            json_ld=[faq_ld] if faq_ld else None,
-            noindex=(len(inv_rounds) < 2),
+            json_ld=[col_ld] + ([faq_ld] if faq_ld else []),
+            noindex=(not prof and len(inv_rounds) < 2),
             active_nav="investors",
+            og_image=f"/og/investor/{canon_slug}.png",
         )
 
     def render_sectors_index(self) -> str:
@@ -3071,6 +3525,33 @@ class VentureSEO:
                     ("Lead Investor", lead_txt),
                     ("HQ", cd.get("hq") or "Global"),
                     ("Announced", fmt_date(rd.get("announced_date") or "") or "Recent"),
+                ],
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        if subpath.startswith("investor/"):
+            islug = subpath.split("/", 1)[1].lower()
+            rounds = self._load_all_rounds()
+            _, alias_map = self._load_vc_profiles()
+            cslug = alias_map.get(islug, islug)
+            inv = self._build_investor_index(rounds).get(cslug)
+            if not inv:
+                return 404, "text/plain; charset=utf-8", "Not found"
+            prof = inv.get("profile") or {}
+            n_cos = len(inv["companies"])
+            lead_pct = round(100 * inv["lead_count"] / max(1, len(inv["rounds"])))
+            top_entry = inv["entry_stages"].most_common(1)[0][0] if inv["entry_stages"] else "Multi-Stage"
+            top_co = inv["co_investors"].most_common(1)[0][0] if inv["co_investors"] else "Global VCs"
+            png = og_cards.render_generic_card(
+                f"vn:investor:{cslug}:{today}:{n_cos}:{len(inv['rounds'])}",
+                badge=f"{prof.get('tier') or 'VC Dossier'} · {prof.get('hq') or prof.get('region') or 'Venture Capital'}",
+                title=inv["name"],
+                highlight=f"{n_cos} portfolio startups · First check: {top_entry}",
+                subtitle=prof.get("thesis") or f"{len(inv['rounds'])} tracked rounds ({lead_pct}% led) & co-investor network on Venture News.",
+                stats=[
+                    ("Portfolio Cos", str(n_cos)),
+                    ("Lead Rate", f"{lead_pct}% ({inv['lead_count']} led)"),
+                    ("Top Co-Investor", top_co[:22]),
                 ],
             )
             return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
