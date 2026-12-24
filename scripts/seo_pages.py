@@ -767,16 +767,16 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: #111322; font-weight: 800; font-size: 18px; letter-spacing: -0.025em; white-space: nowrap; margin-right: 4px; }
   .vn-brand img { width: 26px; height: 26px; border-radius: 7px; border: 1px solid #d7dcf0; }
   .vn-nav { display: inline-flex; align-items: center; gap: 4px; }
-  .vn-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 8px; border: 1px solid transparent; font: 600 13.5px/1.2 inherit; color: #5b6075; text-decoration: none; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
+  .vn-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 8px; border: 1px solid transparent; font-family: inherit; font-weight: 600; font-size: 13.5px; line-height: 1.2; color: #5b6075; text-decoration: none; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
   .vn-nav a:hover { background: #f1f3f9; color: #111322; text-decoration: none; }
   .vn-nav a.is-active { background: #eef1fc; border-color: #cfd6f2; color: #273287; }
   .vn-nav a.is-submit { margin-left: 4px; border-color: #d6dae8; background: #ffffff; color: #111322; }
   .vn-nav a.is-submit:hover { border-color: #3b49b8; background: #eef1fc; color: #273287; }
   .vn-topbar-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .vn-sister { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 11px; border-radius: 8px; font: 600 12.5px/1 inherit; text-decoration: none; white-space: nowrap; }
+  .vn-sister { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 11px; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 12.5px; line-height: 1; text-decoration: none; white-space: nowrap; }
   .vn-sister.is-tn { background: #e9f5ed; border: 1px solid #b8dcbf; color: #236336; }
   .vn-sister.is-ml { background: #f3eefa; border: 1px solid #d8cbf6; color: #6d28d9; }
-  .vn-login-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 8px; background: #3b49b8; color: #ffffff; font: 600 13px/1 inherit; text-decoration: none; white-space: nowrap; }
+  .vn-login-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 8px; background: #3b49b8; color: #ffffff; font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1; text-decoration: none; white-space: nowrap; }
   .vn-login-btn:hover { background: #2f3b9e; text-decoration: none; }
 
   .vn-wrap { max-width: 1180px; margin: 0 auto; padding: 20px 24px 48px; }
@@ -790,14 +790,14 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }
   .vn-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: #f1f3f9; border: 1px solid #e4e7f2; border-radius: 9px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .vn-seg::-webkit-scrollbar, .vn-sort-group::-webkit-scrollbar { display: none; }
-  .vn-seg-btn { appearance: none; border: 0; background: transparent; color: #4c5166; font: 600 12.5px/1 inherit; padding: 6px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .vn-seg-btn { appearance: none; border: 0; background: transparent; color: #4c5166; font-family: inherit; font-weight: 600; font-size: 12.5px; line-height: 1; padding: 6px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
   .vn-seg-btn:hover { color: #111322; }
   .vn-seg-btn.is-active { background: #ffffff; color: #111322; box-shadow: 0 1px 2px rgba(17,19,34,0.08); }
   .vn-sort-group { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: #f1f3f9; border: 1px solid #e4e7f2; border-radius: 9px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .vn-sort-btn { appearance: none; border: 0; background: transparent; color: #4c5166; font: 600 12.5px/1 inherit; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .vn-sort-btn { appearance: none; border: 0; background: transparent; color: #4c5166; font-family: inherit; font-weight: 600; font-size: 12.5px; line-height: 1; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
   .vn-sort-btn.is-active { background: #181a24; color: #ffffff; }
   .vn-search { display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; height: 34px; background: #ffffff; border: 1px solid #dfe2ee; border-radius: 8px; flex: 1 1 220px; max-width: 340px; min-width: 0; }
-  .vn-search input { border: 0; outline: 0; background: transparent; font: 500 13px inherit; color: #111322; width: 100%; min-width: 0; }
+  .vn-search input { border: 0; outline: 0; background: transparent; font-family: inherit; font-weight: 500; font-size: 13px; color: #111322; width: 100%; min-width: 0; }
   .vn-search input::placeholder { color: #8c90a4; }
 
   /* Native VN Deck Columns */
@@ -822,12 +822,12 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-amt.is-series-b { color: #3b49b8; }
   .vn-amt.is-growth { color: #6d28d9; }
   .vn-sub-date { font: 500 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: #747990; }
-  .vn-sec-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; font: 600 11.5px/1.2 inherit; white-space: nowrap; text-decoration: none; }
+  .vn-sec-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; font-family: inherit; font-weight: 600; font-size: 11px; line-height: 1.25; white-space: nowrap; text-decoration: none; }
   .vn-domain-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px; background: #eef4ff; border: 1px solid #d5e2ff; color: #2b54c8; font: 600 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; text-decoration: none; white-space: nowrap; }
   .vn-domain-pill:hover { background: #e1ebff; border-color: #b4cbff; text-decoration: none; }
   .vn-src-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 6px; background: #eef4ff; border: 1px solid #d5e2ff; color: #2b54c8; font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; text-decoration: none; white-space: nowrap; }
   .vn-src-pill:hover { background: #e1ebff; text-decoration: none; }
-  .vn-entry-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; font: 600 11px/1.25 inherit; white-space: nowrap; }
+  .vn-entry-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; font-family: inherit; font-weight: 600; font-size: 11px; line-height: 1.25; white-space: nowrap; }
   .vn-office-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: #fafbfe; border: 1px solid #e7eaf3; font-size: 12px; line-height: 1.3; color: #4c5166; max-width: 100%; }
   .vn-office-chip strong { color: #111322; font-weight: 600; }
   .vn-entry-pill.is-seed { background: #fef7ec; color: #a85507; border: 1px solid #f7dfba; }
@@ -1933,7 +1933,7 @@ class VentureSEO:
                 f'<article class="vn-col vp-col" data-reg="{esc(reg_key)}" data-stage="{esc(entry_filter_key)}" data-cos="{n_co}" data-lead="{lead_pct}" data-name="{esc(inv["name"].lower())}" data-q="{esc(q_blob)}">'
                 f'<a class="vn-col-head" href="/investor/{esc(inv["slug"])}">'
                 f'<span class="vn-col-title"><img class="vn-fav" src="{esc(vc_fav)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>{esc(inv["name"])}</span><span class="vn-col-cnt">{n_co}</span></span>'
-                f'<span style="display:inline-flex;align-items:center;gap:4px;font:700 12px/1 inherit" class="vn-amt {scls}">{_vn_stage_svg(scls)}<span>{esc(top_entry.replace("Pre-Seed & ", ""))}</span><span style="opacity:.55">↗</span></span>'
+                f'<span style="display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-weight:700;font-size:12px;line-height:1" class="vn-amt {scls}">{_vn_stage_svg(scls)}<span>{esc(top_entry.replace("Pre-Seed & ", ""))}</span><span style="opacity:.55">↗</span></span>'
                 f'</a>'
                 f'<div class="vn-col-sub">'
                 f'<span>{esc(off_lbl)}</span>'
