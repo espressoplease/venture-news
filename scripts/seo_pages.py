@@ -2308,9 +2308,11 @@ class VentureSEO:
             src = str(a.get("source") or "").strip()
             # Clean show name extraction
             show = ""
-            if ":" in title:
+            if title.upper().startswith("AI:AM"):
+                show = "AI:AM"
+            elif ":" in title:
                 prefix = title.split(":", 1)[0].strip()
-                if 2 <= len(prefix) <= 44 and len(prefix.split()) <= 6:
+                if 3 <= len(prefix) <= 32 and len(prefix.split()) <= 5 and not prefix.lower().startswith(("a ", "the ", "how ", "why ", "what ", "ep ")):
                     show = prefix
             if not show and src:
                 cleaned_src = re.sub(r"\s*\((?:Apple Podcasts|Spotify|YouTube|Podcast)\)\s*$", "", src, flags=re.I).strip()
@@ -2510,7 +2512,7 @@ class VentureSEO:
 <div class="seo-card" style="margin-bottom:18px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <h2 style="margin:0">Filter by Show ({len(top_shows)})</h2>
-    <input id="pod-hub-search" type="search" placeholder="Filter episodes, guests, or shows…" aria-label="Filter podcast episodes" style="padding:7px 11px;border:1px solid var(--seo-border);border-radius:8px;font:inherit;font-size:13px;min-width:220px;background:var(--seo-bg);color:var(--seo-ink)">
+    <input id="pod-hub-search" type="search" placeholder="Filter episodes, guests, or shows…" aria-label="Filter podcast episodes" style="padding:7px 11px;border:1px solid var(--seo-border);border-radius:8px;font:inherit;font-size:13px;min-width:0;width:100%;max-width:260px;background:var(--seo-bg);color:var(--seo-ink)">
   </div>
   <div class="seo-chip-list">{"".join(show_chips)}</div>
 </div>
@@ -2969,7 +2971,7 @@ class VentureSEO:
             sc = Counter(p["show"] for p in pods)
             top_s = sc.most_common(1)[0] if sc else ("Top Shows", 0)
             png = og_cards.render_generic_card(
-                f"vn:podcasts:{today}",
+                f"vn:podcasts:{today}:{len(pods)}",
                 badge="Curated Podcasts Directory",
                 title="Startup & VC Podcasts",
                 highlight=f"{len(pods)} curated episodes across {len(sc)} shows",
