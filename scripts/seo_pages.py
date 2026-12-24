@@ -1696,11 +1696,11 @@ class VentureSEO:
                 f'</div>'
                 f'<div style="font-size:12px;color:var(--seo-muted)">{esc(prof.get("hq") or reg)} · Primary first check: <strong style="color:var(--seo-ink)">{esc(top_entry)}</strong></div>'
                 f'{mini_bar}'
-                f'<div style="font-size:13px;color:#3d4454;line-height:1.45">{esc((prof.get("thesis") or "")[:145])}</div>'
+                f'<div style="font-size:13px;color:#3d4454;line-height:1.45">{esc(((prof.get("thesis") or "")[:138].rsplit(" ", 1)[0].rstrip(".,;:") + "…") if len(prof.get("thesis") or "") > 138 else (prof.get("thesis") or ""))}</div>'
                 f'<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px">{sample_cos}</div>'
                 f'<div class="seo-hub-meta" style="margin-top:auto;padding-top:6px;border-top:1px solid var(--seo-border);display:flex;justify-content:space-between;font-weight:600">'
                 f'<span>{n_co} startups · {len(inv["rounds"])} rounds · {lead_pct}% led</span>'
-                f'<span style="color:var(--seo-accent)">View portfolio →</span>'
+                f'<span style="color:var(--seo-accent);white-space:nowrap">View →</span>'
                 f'</div></a>'
             )
 
@@ -1864,7 +1864,7 @@ class VentureSEO:
                 f'<span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(54,68,168,0.1);color:var(--seo-accent);white-space:nowrap">{esc(prof.get("tier") or "VC")}</span>'
                 f'</div>'
                 f'<div style="font-size:12px;color:var(--seo-muted)">{esc(prof.get("hq") or reg)} · First-check: <strong style="color:var(--seo-ink)">{esc(top_entry)}</strong></div>'
-                f'<div style="font-size:13px;color:var(--seo-ink);line-height:1.4;opacity:.88">{esc((prof.get("thesis") or "")[:125])}</div>'
+                f'<div style="font-size:13px;color:var(--seo-ink);line-height:1.4;opacity:.88">{esc(((prof.get("thesis") or "")[:118].rsplit(" ", 1)[0].rstrip(".,;:") + "…") if len(prof.get("thesis") or "") > 118 else (prof.get("thesis") or ""))}</div>'
                 f'<div class="seo-hub-meta" style="margin-top:auto;padding-top:4px;font-weight:600">{n_co} portfolio cos · {len(inv["rounds"])} rounds · {lead_pct}% led</div>'
                 f'</a>'
             )
