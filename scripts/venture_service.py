@@ -215,6 +215,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
             aliases_json TEXT NOT NULL DEFAULT '[]',
             website TEXT NOT NULL DEFAULT '',
             hq TEXT NOT NULL DEFAULT '',
+            offices_json TEXT NOT NULL DEFAULT '[]',
             region TEXT NOT NULL DEFAULT 'US',
             tier TEXT NOT NULL DEFAULT 'VC',
             thesis TEXT NOT NULL DEFAULT '',
@@ -229,6 +230,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
     cols = {r[1] for r in conn.execute("PRAGMA table_info(companies)").fetchall()}
     if "short_description" not in cols:
         conn.execute("ALTER TABLE companies ADD COLUMN short_description TEXT NOT NULL DEFAULT ''")
+    vcols = {r[1] for r in conn.execute("PRAGMA table_info(vc_profiles)").fetchall()}
+    if vcols and "offices_json" not in vcols:
+        conn.execute("ALTER TABLE vc_profiles ADD COLUMN offices_json TEXT NOT NULL DEFAULT '[]'")
 
 
 def clean_short_description(text: str, max_len: int = 44) -> str:
@@ -570,6 +574,7 @@ def upsert_vc_profile(conn: sqlite3.Connection, vc: dict) -> dict:
         aliases.insert(0, name)
     website = str(vc.get("website") or "").strip()
     hq = str(vc.get("hq") or "").strip()
+    offices = vc.get("offices") or []
     region = str(vc.get("region") or normalize_region(hq) or "US").strip()
     tier = str(vc.get("tier") or "VC").strip()
     thesis = str(vc.get("thesis") or "").strip()
@@ -581,14 +586,15 @@ def upsert_vc_profile(conn: sqlite3.Connection, vc: dict) -> dict:
     conn.execute(
         """
         INSERT INTO vc_profiles (
-            slug, name, aliases_json, website, hq, region, tier, thesis,
+            slug, name, aliases_json, website, hq, offices_json, region, tier, thesis,
             focus_stages_json, focus_sectors_json, aum_display, founded_year, enriched_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(slug) DO UPDATE SET
             name = excluded.name,
             aliases_json = excluded.aliases_json,
             website = CASE WHEN excluded.website != '' THEN excluded.website ELSE vc_profiles.website END,
             hq = CASE WHEN excluded.hq != '' THEN excluded.hq ELSE vc_profiles.hq END,
+            offices_json = CASE WHEN excluded.offices_json != '[]' THEN excluded.offices_json ELSE vc_profiles.offices_json END,
             region = CASE WHEN excluded.region != '' THEN excluded.region ELSE vc_profiles.region END,
             tier = CASE WHEN excluded.tier != '' THEN excluded.tier ELSE vc_profiles.tier END,
             thesis = CASE WHEN excluded.thesis != '' THEN excluded.thesis ELSE vc_profiles.thesis END,
@@ -599,7 +605,7 @@ def upsert_vc_profile(conn: sqlite3.Connection, vc: dict) -> dict:
             enriched_at = excluded.enriched_at
         """,
         (
-            slug, name, json.dumps(aliases), website, hq, region, tier, thesis,
+            slug, name, json.dumps(aliases), website, hq, json.dumps(offices), region, tier, thesis,
             json.dumps(focus_stages), json.dumps(focus_sectors), aum_display, founded_year, ts,
         ),
     )
