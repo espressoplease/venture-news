@@ -8,9 +8,9 @@
       "hq": "Berlin, Germany",
       "tier": "Top Seed",
       "focus": "B2B SaaS & Marketplaces",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-24",
+      "companies_count": 12
     },
     {
       "slug": "benchmark",
@@ -19,9 +19,9 @@
       "hq": "San Francisco, CA",
       "tier": "Tier-1",
       "focus": "Early-Stage Consumer & Enterprise",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-24",
+      "companies_count": 14
     },
     {
       "slug": "index-ventures",
@@ -30,9 +30,9 @@
       "hq": "London & San Francisco",
       "tier": "Tier-1",
       "focus": "Global Multi-Stage Tech",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-24",
+      "companies_count": 19
     },
     {
       "slug": "sequoia-capital",
