@@ -753,6 +753,7 @@ def render_layout(
     </footer>
   </main>
   <script>document.addEventListener('click',function(e){{var b=e.target&&e.target.closest?e.target.closest('[data-copy-text]'):null;if(!b)return;var txt=b.getAttribute('data-copy-text')||'';var orig=b.textContent;var done=function(){{b.classList.add('is-done');b.textContent='Copied ✓';setTimeout(function(){{b.classList.remove('is-done');b.textContent=orig;}},1800);}};if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(txt).then(done).catch(function(){{}});}}}});</script>
+  <script src="/portfolios-menu.js" defer></script>
 </body>
 </html>"""
 
@@ -1025,6 +1026,7 @@ def render_vn_native_layout(
     </div>
   </footer>
   <script src="/analytics.js" defer></script>
+  <script src="/portfolios-menu.js" defer></script>
 </body>
 </html>"""
 
@@ -1305,6 +1307,8 @@ class VentureSEO:
             return self.render_startup_page(slug)
         if clean_path == "/portfolios":
             return 200, "text/html; charset=utf-8", self.render_portfolios_index()
+        if clean_path == "/portfolios-menu.json":
+            return 200, "application/json; charset=utf-8", self.render_portfolios_menu_json()
         if clean_path == "/investors":
             return 200, "text/html; charset=utf-8", self.render_investors_index()
         if clean_path.startswith("/investor/"):
@@ -1916,6 +1920,86 @@ class VentureSEO:
             body_html=body,
             active_nav="startups",
         )
+
+    def render_portfolios_menu_json(self) -> str:
+        rounds = self._load_all_rounds()
+        inv_map = self._build_investor_index(rounds)
+        all_invs = [x for x in inv_map.values() if len(x["companies"]) >= 1]
+
+        def _pack(inv: dict[str, Any]) -> dict[str, Any]:
+            prof = inv.get("profile") or {}
+            e_counts = inv["entry_stages"]
+            top_e = e_counts.most_common(1)[0][0] if e_counts else "Seed"
+            scls = _vn_stage_cls(top_e)
+            short_stg = top_e.replace("Pre-Seed & ", "")
+            vc_dom = domain_of(prof.get("website") or "")
+            fav = f"https://www.google.com/s2/favicons?domain={quote(vc_dom)}&sz=64" if vc_dom else ""
+            offices = prof.get("offices") or []
+            if offices and isinstance(offices[0], dict):
+                city = str(offices[0].get("city") or "").strip()
+            else:
+                city = str(prof.get("hq") or "").strip()
+            latest_dt = max((c.get("latest_date") or "" for c in inv["companies"]), default="")
+            return {
+                "slug": inv["slug"],
+                "name": inv["name"],
+                "companies": len(inv["companies"]),
+                "rounds": len(inv["rounds"]),
+                "stage": short_stg,
+                "stage_cls": scls,
+                "city": city,
+                "favicon": fav,
+                "enriched": bool(prof),
+                "latest_date": latest_dt,
+                "updated_at": str(prof.get("updated_at") or ""),
+            }
+
+        # Top funds: enriched deep dossiers first (by company count), then highest-activity funds
+        top_sorted = sorted(
+            all_invs,
+            key=lambda x: (bool(x.get("profile")), len(x["companies"]), x["lead_count"]),
+            reverse=True,
+        )
+        top_items = [_pack(x) for x in top_sorted[:5]]
+        top_slugs = {x["slug"] for x in top_items[:3]}
+
+        # Newest: most recently updated/enriched dossiers + funds with newest verified 2026 rounds
+        newest_enriched = sorted(
+            [x for x in all_invs if x.get("profile")],
+            key=lambda x: (str((x.get("profile") or {}).get("updated_at") or ""), len(x["companies"])),
+            reverse=True,
+        )
+        newest_active = sorted(
+            [x for x in all_invs if not x.get("profile") and len(x["companies"]) >= 2],
+            key=lambda x: (max((c.get("latest_date") or "" for c in x["companies"]), default=""), len(x["companies"])),
+            reverse=True,
+        )
+        newest_pick: list[dict[str, Any]] = []
+        seen_new: set[str] = set()
+        # Show up to 2 most recently updated enriched dossiers + 2 newest active funds (total 4)
+        for src_list, cap in ((newest_enriched, 2), (newest_active, 4)):
+            for x in src_list:
+                if len(newest_pick) >= cap:
+                    break
+                if x["slug"] not in seen_new:
+                    seen_new.add(x["slug"])
+                    newest_pick.append(_pack(x))
+
+        # Discover (Random) pool: 36 active funds (>=3 companies) excluding the top 3
+        disc_candidates = sorted(
+            [x for x in all_invs if len(x["companies"]) >= 3 and x["slug"] not in top_slugs],
+            key=lambda x: (len(x["companies"]), x["lead_count"]),
+            reverse=True,
+        )[:40]
+        discover_pool = [_pack(x) for x in disc_candidates]
+
+        return json.dumps({
+            "ok": True,
+            "total_vcs": len(all_invs),
+            "top": top_items,
+            "newest": newest_pick,
+            "discover_pool": discover_pool,
+        })
 
     def render_portfolios_index(self) -> str:
         rounds = self._load_all_rounds()

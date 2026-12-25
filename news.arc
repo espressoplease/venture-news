@@ -873,6 +873,7 @@
        (tag (script src (static-src "reader-kit.js")))
        (tag (script src (static-src "native-filters.js")))
        (tag (script src (static-src "venture-explorer.js")))
+      (tag (script src (static-src "portfolios-menu.js")))
        (tag (script src (static-src "pulse.js")))
        (tag (script src (static-src "referral.js")))
        (when (and (bound 'ads-enabled) (ads-enabled))
