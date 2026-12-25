@@ -734,6 +734,7 @@ def render_layout(
       <div class="seo-foot-links">
         <a href="/">Home</a>
         <a href="/today">Today</a>
+        <a href="/2026">2026 in Review</a>
         <a href="/this-week">This Week</a>
         <a href="/startups">Startups</a>
         <a href="/biggest-rounds">Biggest</a>
@@ -1284,6 +1285,8 @@ class VentureSEO:
             return 200, "text/html; charset=utf-8", self.render_biggest_rounds_page()
         if clean_path == "/today":
             return 200, "text/html; charset=utf-8", self.render_today_page()
+        if clean_path == "/2026":
+            return 200, "text/html; charset=utf-8", self.render_year_review_2026()
         if clean_path == "/this-week":
             return 200, "text/html; charset=utf-8", self.render_this_week_page()
         if clean_path.startswith("/og/") and clean_path.endswith(".png"):
@@ -1332,6 +1335,7 @@ class VentureSEO:
             f"- Snapshot Date: {today} ({len(rounds)} verified global startup funding rounds tracked)",
             "",
             "## Core Directories",
+            f"- [2026 Startup Funding Year in Review]({SITE_URL}/2026): Full 2026 global venture capital report — total raised, stage & sector breakdowns, top 25 biggest rounds, most active VCs, top startup cities, and curated essays & podcasts.",
             f"- [Startup Funding Today — Live Daily Briefing]({SITE_URL}/today): Newly announced global startup funding rounds today with capital totals, lead investors, and curated essays & podcasts.",
             f"- [Startup Funding This Week]({SITE_URL}/this-week): Live 7-day funding report with total capital, stage/sector charts, and every verified deal.",
             f"- [Recently Funded Startups]({SITE_URL}/startups): Daily log of newly funded startups with plain-English descriptions, investors, and direct homepages.",
@@ -1383,6 +1387,7 @@ class VentureSEO:
         today = datetime.date.today().isoformat()
         urls: list[tuple[str, str, str, str]] = [
             ("/", today, "hourly", "1.0"),
+            ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
             ("/this-week", today, "daily", "0.95"),
             ("/startups", today, "daily", "0.9"),
@@ -3576,6 +3581,202 @@ class VentureSEO:
             og_image="/og/today.png",
         )
 
+    def render_year_review_2026(self) -> str:
+        all_rounds = self._load_all_rounds()
+        r26 = [r for r in all_rounds if (r.get("announced_date") or "").startswith("2026-")]
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in r26)
+        amts = sorted(float(r.get("amount_usd") or 0) for r in r26 if (r.get("amount_usd") or 0) > 0)
+        median_usd = amts[len(amts) // 2] if amts else 0.0
+        ranked = sorted(r26, key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
+        biggest = ranked[0] if ranked else None
+
+        stage_totals: Counter[str] = Counter()
+        stage_counts: Counter[str] = Counter()
+        sector_totals: Counter[str] = Counter()
+        sector_counts: Counter[str] = Counter()
+        inv_counts: Counter[str] = Counter()
+        inv_leads: Counter[str] = Counter()
+        for r in r26:
+            sg = STAGE_GROUP_TO_LABEL.get((r.get("stage_group") or "seed").lower(), r.get("stage") or "Seed")
+            sec = r.get("sector") or "AI & Software"
+            amt = float(r.get("amount_usd") or 0)
+            stage_totals[sg] += amt
+            stage_counts[sg] += 1
+            sector_totals[sec] += amt
+            sector_counts[sec] += 1
+            leads = set(r.get("lead_investors") or [])
+            seen_inv: set[str] = set()
+            for inv in (r.get("lead_investors") or []) + (r.get("investors") or []):
+                inv_s = str(inv or "").strip()
+                if inv_s and inv_s not in seen_inv:
+                    seen_inv.add(inv_s)
+                    inv_counts[inv_s] += 1
+                    if inv_s in leads:
+                        inv_leads[inv_s] += 1
+
+        max_sec = max(sector_counts.values()) if sector_counts else 1
+        sec_bars = "".join(
+            f'<div class="seo-bar-row">'
+            f'<div class="seo-bar-head"><a href="/sector/{esc(slugify(sec))}" style="font-weight:600;color:var(--seo-ink)">{esc(sec)}</a>'
+            f'<span style="color:var(--seo-muted);font-size:12px">{cnt} deals · {esc(fmt_usd_clean(sector_totals[sec]))}</span></div>'
+            f'<div class="seo-bar-track"><div class="seo-bar-fill" style="width:{max(6, int(cnt / max_sec * 100))}%"></div></div>'
+            f'</div>'
+            for sec, cnt in sector_counts.most_common(10)
+        )
+        max_stg = max(stage_counts.values()) if stage_counts else 1
+        stg_bars = "".join(
+            f'<div class="seo-bar-row">'
+            f'<div class="seo-bar-head"><span style="font-weight:600;color:var(--seo-ink)">{esc(stg)}</span>'
+            f'<span style="color:var(--seo-muted);font-size:12px">{cnt} deals · {esc(fmt_usd_clean(stage_totals[stg]))}</span></div>'
+            f'<div class="seo-bar-track"><div class="seo-bar-fill" style="width:{max(6, int(cnt / max_stg * 100))}%"></div></div>'
+            f'</div>'
+            for stg, cnt in stage_counts.most_common()
+        )
+        city_map = self._build_city_index(r26)
+        top_cities = "".join(
+            f'<a class="seo-chip" href="/city/{esc(c["slug"])}">{esc(c["label"])} <span class="seo-chip-sub">{len(c["rounds"])} · {esc(fmt_usd_clean(c["total_usd"]))}</span></a>'
+            for c in sorted(city_map.values(), key=lambda x: len(x["rounds"]), reverse=True)[:14]
+        )
+        _, alias_map = self._load_vc_profiles()
+        top_invs = "".join(
+            f'<a class="seo-chip" href="/investor/{esc(alias_map.get(slugify(inv), slugify(inv)))}">{esc(inv)} <span class="seo-chip-sub">{cnt} ({inv_leads[inv]} led)</span></a>'
+            for inv, cnt in inv_counts.most_common(20)
+        )
+
+        rows = []
+        for idx, r in enumerate(ranked[:25], 1):
+            leads = r.get("lead_investors") or r.get("investors") or []
+            lead_html = f'<a href="/investor/{esc(alias_map.get(slugify(leads[0]), slugify(leads[0])))}">{esc(leads[0])}</a>' if leads else "—"
+            sec = r.get("sector") or "AI & Software"
+            rows.append(
+                f'<tr>'
+                f'<td style="color:var(--seo-muted);font-weight:600">{idx}</td>'
+                f'<td><a href="/startup/{esc(r["company_slug"])}"><strong>{esc(r["name"])}</strong></a>'
+                f'<div class="seo-row-desc">{esc(r.get("short_description") or "")}</div></td>'
+                f'<td><strong style="color:var(--seo-accent)">{esc(r.get("amount_display") or fmt_usd_clean(r.get("amount_usd")))}</strong></td>'
+                f'<td>{esc(r.get("stage") or r.get("stage_group"))}</td>'
+                f'<td><a href="/sector/{esc(slugify(sec))}">{esc(sec)}</a></td>'
+                f'<td>{lead_html}</td>'
+                f'<td style="white-space:nowrap">{esc(fmt_date(r.get("announced_date", "")))}</td>'
+                f'</tr>'
+            )
+
+        arts = [a for a in fetch_arc_articles() if (a.get("category") or "").lower() in ("opinion", "technical", "podcast")]
+        arts.sort(key=lambda x: (int(x.get("score") or 0), int(x.get("time") or 0)), reverse=True)
+        ed_rows = "".join(
+            f'<div class="seo-row-card"><div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-meta"><span class="seo-pill">{esc((a.get("category") or "read").title())}</span><span>{esc(domain_of(a.get("url") or ""))}</span>'
+            + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
+            + f'</div></div></div>'
+            for a in arts[:10]
+        )
+
+        top5_txt = ", ".join(f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in ranked[:5])
+        top_sec = sector_counts.most_common(1)[0] if sector_counts else ("AI & Software", 0)
+        top_vc = inv_counts.most_common(1)[0] if inv_counts else ("Index Ventures", 0)
+        md_lines = [
+            f"# 2026 Startup Funding Year in Review — {SITE_NAME}",
+            f"- {fmt_usd_clean(total_usd)} across {len(r26):,} verified global rounds (median {fmt_usd_clean(median_usd)})",
+            f"- #1 Sector: {top_sec[0]} ({top_sec[1]} deals, {fmt_usd_clean(sector_totals[top_sec[0]])})",
+            f"- Most Active Investor: {top_vc[0]} ({top_vc[1]} rounds)",
+            "",
+            "## Top 5 Rounds of 2026",
+        ] + [
+            f"- {r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))}, {r.get('stage') or 'Funding'}) — {r.get('short_description') or r.get('sector') or ''}"
+            for r in ranked[:5]
+        ] + [f"\nFull live 2026 report: {SITE_URL}/2026"]
+        tweet_txt = f"2026 Startup Funding Year in Review: {fmt_usd_clean(total_usd)} across {len(r26):,} verified global rounds. #1 sector: {top_sec[0]}. Top deals: " + ", ".join(
+            f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in ranked[:3]
+        )
+
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                "How much startup funding did Venture News track in 2026?",
+                f"Venture News verified {len(r26):,} global startup funding rounds in 2026 totaling {fmt_usd_clean(total_usd)}, with a median round size of {fmt_usd_clean(median_usd)}.",
+            ),
+            (
+                "What were the biggest startup funding rounds of 2026?",
+                f"The largest verified startup funding rounds of 2026 include {top5_txt}.",
+            ),
+            (
+                "Which startup sectors and VC firms were most active in 2026?",
+                f"{top_sec[0]} led deal volume with {top_sec[1]} verified rounds ({fmt_usd_clean(sector_totals[top_sec[0]])}). Among investors, {top_vc[0]} led activity with {top_vc[1]} tracked 2026 deals.",
+            ),
+        ])
+        news_ld = {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": f"2026 Startup Funding Year in Review: {fmt_usd_clean(total_usd)} Across {len(r26):,} Verified Global Rounds",
+            "datePublished": "2026-12-25T10:00:00Z",
+            "dateModified": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "mainEntityOfPage": f"{SITE_URL}/2026",
+            "image": [f"{SITE_URL}/og/2026.png"],
+            "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
+        }
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": "Biggest Startup Funding Rounds of 2026",
+            "numberOfItems": min(25, len(ranked)),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": r["name"], "url": f"{SITE_URL}/startup/{r['company_slug']}"}
+                for i, r in enumerate(ranked[:25])
+            ],
+        }
+        big_label = f"{biggest['name']} ({biggest.get('amount_display') or fmt_usd_clean(biggest.get('amount_usd'))})" if biggest else "—"
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>2026 Year in Review</span></nav>
+<section class="seo-hero">
+  <div class="seo-pills" style="margin:0 0 10px"><span class="seo-pill is-accent">2026 Year in Review</span><span class="seo-pill">Live Verified Dataset</span></div>
+  <h1 class="seo-h1">2026 Global Startup Funding — Year in Review</h1>
+  <p class="seo-sub">Complete data-driven breakdown of 2026 venture capital: verified deal volume from Seed through Series C+, top sectors, startup capitals, most active VCs, and the 25 biggest rounds of the year.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">2026 Capital Tracked</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Verified 2026 Rounds</div><div class="seo-stat-v">{len(r26):,}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Median Round</div><div class="seo-stat-v">{esc(fmt_usd_clean(median_usd))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Largest 2026 Round</div><div class="seo-stat-v" style="font-size:15px">{esc(big_label)}</div></div>
+  </div>
+  {render_share_bar(f"{SITE_URL}/2026", tweet_txt, "\n".join(md_lines))}
+</section>
+<div class="seo-grid">
+  <div>
+    <div class="seo-card">
+      <h2>Top 25 Biggest Startup Funding Rounds of 2026</h2>
+      <div style="overflow-x:auto">
+        <table class="seo-table">
+          <thead><tr><th>#</th><th>Startup</th><th>Amount</th><th>Stage</th><th>Sector</th><th>Lead</th><th>Date</th></tr></thead>
+          <tbody>{"".join(rows)}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="seo-card">
+      <h2>Top Curated Venture Essays &amp; Podcasts of 2026</h2>
+      <div class="seo-list">{ed_rows or '<span class="seo-row-desc">Browse all curated reads on the <a href="/">homepage</a>.</span>'}</div>
+    </div>
+    {faq_html}
+  </div>
+  <aside>
+    <div class="seo-card"><h2>2026 Funding by Stage</h2>{stg_bars}</div>
+    <div class="seo-card"><h2>Top Sectors of 2026</h2>{sec_bars}</div>
+    <div class="seo-card">
+      <h2>Most Active Investors in 2026</h2>
+      <div class="seo-chip-list">{top_invs}</div>
+      <div style="margin-top:12px"><a class="seo-cta-btn" href="/portfolios" style="width:100%;justify-content:center">Explore VC Portfolios →</a></div>
+    </div>
+    <div class="seo-card"><h2>Top Startup Cities of 2026</h2><div class="seo-chip-list">{top_cities}</div></div>
+  </aside>
+</div>"""
+        return render_layout(
+            title=f"2026 Startup Funding Year in Review ({fmt_usd_clean(total_usd)} · {len(r26):,} Rounds) | {SITE_NAME}",
+            description=f"2026 global startup funding year in review: {fmt_usd_clean(total_usd)} across {len(r26):,} verified rounds, stage & sector charts, active VCs, and top 25 deals including {top5_txt}.",
+            canonical_path="/2026",
+            body_html=body,
+            json_ld=[news_ld, item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="2026",
+            og_image="/og/2026.png",
+        )
+
     def render_this_week_page(self) -> str:
         weekly = self._weekly_rounds(7)
         total_usd = sum(float(r.get("amount_usd") or 0) for r in weekly)
@@ -3741,6 +3942,26 @@ class VentureSEO:
                     ("Tracked Rounds", f"{len(rounds):,}"),
                     ("Last 7 Days", f"{len(weekly)} deals"),
                     ("Top Deal (7D)", f"{top_w['name']} {top_w.get('amount_display') or ''}" if top_w else "—"),
+                ],
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        if subpath == "2026":
+            rounds_2026 = [r for r in self._load_all_rounds() if (r.get("announced_date") or "").startswith("2026-")]
+            t_usd = sum(float(r.get("amount_usd") or 0) for r in rounds_2026)
+            ranked = sorted(rounds_2026, key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
+            sec_counts = Counter(r.get("sector") or "AI & Software" for r in rounds_2026)
+            top3 = " · ".join(f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in ranked[:3])
+            png = og_cards.render_generic_card(
+                f"vn:2026:{today}:{len(rounds_2026)}",
+                badge="2026 Year in Review",
+                title="2026 Startup Funding Report",
+                highlight=f"{fmt_usd_clean(t_usd)} across {len(rounds_2026):,} rounds",
+                subtitle=f"Biggest 2026 deals: {top3}" if top3 else "Full 2026 global startup funding breakdown by stage, sector, city & VC.",
+                stats=[
+                    ("2026 Capital", fmt_usd_clean(t_usd)),
+                    ("Verified Rounds", f"{len(rounds_2026):,}"),
+                    ("Top Sector", sec_counts.most_common(1)[0][0] if sec_counts else "AI & Software"),
                 ],
             )
             return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
