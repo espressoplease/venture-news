@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "vcs": [
     {
       "slug": "point-nine-capital",
@@ -21,7 +21,7 @@
       "focus": "Early-Stage Consumer & Enterprise",
       "status": "enriched",
       "enriched_at": "2026-12-25",
-      "companies_count": 49
+      "companies_count": 50
     },
     {
       "slug": "index-ventures",
@@ -32,7 +32,7 @@
       "focus": "Global Multi-Stage Tech",
       "status": "enriched",
       "enriched_at": "2026-12-25",
-      "companies_count": 63
+      "companies_count": 71
     },
     {
       "slug": "sequoia-capital",
@@ -41,9 +41,9 @@
       "hq": "Menlo Park, CA",
       "tier": "Tier-1",
       "focus": "Global Seed to Growth",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-25",
+      "companies_count": 84
     },
     {
       "slug": "balderton-capital",
@@ -52,9 +52,9 @@
       "hq": "London, UK",
       "tier": "Tier-1 EU",
       "focus": "European Early & Growth Tech",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-25",
+      "companies_count": 57
     },
     {
       "slug": "first-round-capital",
