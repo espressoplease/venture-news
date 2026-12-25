@@ -802,6 +802,43 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-search input { border: 0; outline: 0; background: transparent; font-family: inherit; font-weight: 500; font-size: 13px; color: #111322; width: 100%; min-width: 0; }
   .vn-search input::placeholder { color: #8c90a4; }
 
+  /* Native VN VC Fund Cards Grid (/portfolios) */
+  .vn-fund-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 14px; align-items: start; }
+  .vn-fund-card { display: flex; flex-direction: column; min-width: 0; background: #ffffff; border: 1px solid #e4e7f2; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(20,24,48,0.03); transition: border-color 140ms ease, box-shadow 140ms ease; }
+  .vn-fund-card:hover { border-color: #c5cde8; box-shadow: 0 6px 18px rgba(20,24,48,0.06); }
+  .vn-fund-card.is-deep { border-color: #cfd6f2; }
+  .vn-fund-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 14px 10px; text-decoration: none; color: inherit; }
+  .vn-fund-top:hover { text-decoration: none; }
+  .vn-fund-id { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+  .vn-fund-logo { width: 38px; height: 38px; border-radius: 9px; border: 1px solid #e4e7f2; background: #ffffff; object-fit: contain; padding: 4px; flex-shrink: 0; }
+  .vn-fund-mono { width: 38px; height: 38px; border-radius: 9px; border: 1px solid #d7dcf0; background: #eef1fc; color: #273287; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .vn-fund-name { font-weight: 700; font-size: 15px; color: #111322; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vn-fund-top:hover .vn-fund-name { color: #3b49b8; }
+  .vn-fund-loc { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #65687a; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vn-fund-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 14px 10px; font-size: 12px; color: #5b6075; }
+  .vn-fund-meta strong { font: 700 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #111322; }
+  .vn-fund-sample { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 14px 12px; }
+  .vn-fund-sample-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 6px; background: #fafbfe; border: 1px solid #eceff7; font-size: 11.5px; font-weight: 500; color: #35384a; text-decoration: none; max-width: 100%; }
+  .vn-fund-sample-chip:hover { border-color: #cfd6f2; color: #273287; background: #f2f4fd; text-decoration: none; }
+  .vn-fund-sample-chip img { width: 13px; height: 13px; border-radius: 3px; object-fit: contain; }
+  .vn-fund-actions { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fafbfe; border-top: 1px solid #eceff7; }
+  .vn-fund-cta { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; background: #3b49b8; color: #ffffff !important; font-family: inherit; font-weight: 600; font-size: 12.5px; text-decoration: none !important; white-space: nowrap; transition: background-color 130ms ease; }
+  .vn-fund-cta:hover { background: #2f3b9e; color: #ffffff !important; text-decoration: none !important; }
+  .vn-fund-card:not(.is-deep) .vn-fund-cta { background: #eef1fc; color: #273287 !important; border: 1px solid #cfd6f2; }
+  .vn-fund-card:not(.is-deep) .vn-fund-cta:hover { background: #3b49b8; color: #ffffff !important; border-color: #3b49b8; }
+  .vn-fund-expand { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid #dfe2ee; background: #ffffff; color: #35384a; font-family: inherit; font-weight: 600; font-size: 12px; cursor: pointer; white-space: nowrap; transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; }
+  .vn-fund-expand:hover { border-color: #3b49b8; color: #273287; background: #f3f5fc; }
+  .vn-fund-expand svg { transition: transform 150ms ease; }
+  .vn-fund-card.is-expanded .vn-fund-expand { border-color: #cfd6f2; background: #eef1fc; color: #273287; }
+  .vn-fund-card.is-expanded .vn-fund-expand svg { transform: rotate(180deg); }
+  .vn-fund-mini { display: none; border-top: 1px solid #eceff7; background: #ffffff; }
+  .vn-fund-card.is-expanded .vn-fund-mini { display: block; }
+  .vn-fund-mini-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 9px 13px; border-bottom: 1px solid #f0f2f8; text-decoration: none; color: inherit; transition: background-color 110ms ease; }
+  .vn-fund-mini-row:last-child { border-bottom: 0; }
+  .vn-fund-mini-row:hover { background: #fafbfe; text-decoration: none; }
+  @media (max-width: 1080px) { .vn-fund-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .vn-fund-grid { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; } }
+
   /* Native VN Deck Columns */
   .vn-deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(335px, 1fr)); gap: 14px; padding: 14px; }
   .vn-col { display: flex; flex-direction: column; min-width: 0; background: #ffffff; border: 1px solid #e4e7f2; border-radius: 11px; overflow: hidden; box-shadow: 0 1px 2px rgba(20,24,48,0.025); }
@@ -1029,6 +1066,123 @@ def render_vn_native_layout(
   <script src="/portfolios-menu.js" defer></script>
 </body>
 </html>"""
+
+
+KNOWN_VC_DOMAINS: dict[str, str] = {
+    "index-ventures": "indexventures.com",
+    "benchmark": "benchmark.com",
+    "point-nine-capital": "pointnine.com",
+    "sequoia-capital": "sequoiacap.com",
+    "y-combinator": "ycombinator.com",
+    "andreessen-horowitz": "a16z.com",
+    "accel": "accel.com",
+    "general-catalyst": "generalcatalyst.com",
+    "lightspeed-venture-partners": "lsvp.com",
+    "bessemer-venture-partners": "bvp.com",
+    "thrive-capital": "thrivecap.com",
+    "insight-partners": "insightpartners.com",
+    "coatue": "coatue.com",
+    "coatue-management": "coatue.com",
+    "salesforce-ventures": "salesforceventures.com",
+    "sv-angel": "svangel.com",
+    "dst-global": "dst-global.com",
+    "kleiner-perkins": "kleinerperkins.com",
+    "lux-capital": "luxcapital.com",
+    "tiger-global-management": "tigerglobal.com",
+    "redpoint-ventures": "redpoint.com",
+    "founders-fund": "foundersfund.com",
+    "ivp": "ivp.com",
+    "khosla-ventures": "khoslaventures.com",
+    "menlo-ventures": "menlovc.com",
+    "dcvc": "dcvc.com",
+    "nvidia": "nvidia.com",
+    "balderton-capital": "balderton.com",
+    "altimeter-capital": "altimeter.com",
+    "gv": "gv.com",
+    "google-ventures": "gv.com",
+    "nea": "nea.com",
+    "new-enterprise-associates": "nea.com",
+    "creandum": "creandum.com",
+    "t-rowe-price": "troweprice.com",
+    "greenoaks": "greenoaks.com",
+    "peak-xv-partners": "peakxv.com",
+    "spark-capital": "sparkcapital.com",
+    "ribbit-capital": "ribbitcap.com",
+    "goldman-sachs": "goldmansachs.com",
+    "seedcamp": "seedcamp.com",
+    "crv": "crv.com",
+    "tcv": "tcv.com",
+    "general-atlantic": "generalatlantic.com",
+    "felicis": "felicis.com",
+    "union-square-ventures": "usv.com",
+    "headline": "headline.com",
+    "valor-equity-partners": "valorep.com",
+    "battery-ventures": "battery.com",
+    "radical-ventures": "radical.vc",
+    "gic": "gic.com.sg",
+    "8vc": "8vc.com",
+    "lead-edge-capital": "leadedge.com",
+    "bpifrance": "bpifrance.com",
+    "fj-labs": "fjlabs.com",
+    "kima-ventures": "kimaventures.com",
+    "blackrock": "blackrock.com",
+    "atreides-management": "atreidesmgmt.com",
+    "amplify-partners": "amplifypartners.com",
+    "temasek": "temasek.com.sg",
+    "greylock": "greylock.com",
+    "greylock-partners": "greylock.com",
+    "northzone": "northzone.com",
+    "eclipse": "eclipse.vc",
+    "b-capital": "b.capital",
+    "alven": "alven.co",
+    "fidelity": "fidelity.com",
+    "bain-capital-ventures": "baincapitalventures.com",
+    "sofina": "sofinagroup.com",
+    "atomico": "atomico.com",
+    "first-round-capital": "firstround.com",
+    "eight-roads-ventures": "eightroads.com",
+    "hv-capital": "hvcapital.com",
+    "speedinvest": "speedinvest.com",
+    "iconiq-growth": "iconiqcapital.com",
+    "iconiq": "iconiqcapital.com",
+    "hummingbird-ventures": "hummingbird.vc",
+    "boxgroup": "boxgroup.com",
+    "initialized-capital": "initialized.com",
+    "root-ventures": "root.vc",
+    "acton-capital": "actoncapital.com",
+    "goodwater-capital": "goodwatercap.com",
+    "sapphire-ventures": "sapphireventures.com",
+    "norwest-venture-partners": "nvp.com",
+    "conviction": "conviction.com",
+    "baillie-gifford": "bailliegifford.com",
+    "softbank": "softbank.com",
+    "paradigm": "paradigm.xyz",
+}
+
+KNOWN_VC_REGIONS: dict[str, str] = {
+    "balderton-capital": "UK & Europe",
+    "creandum": "UK & Europe",
+    "seedcamp": "UK & Europe",
+    "northzone": "UK & Europe",
+    "alven": "UK & Europe",
+    "bpifrance": "UK & Europe",
+    "kima-ventures": "UK & Europe",
+    "atomico": "UK & Europe",
+    "hv-capital": "UK & Europe",
+    "speedinvest": "UK & Europe",
+    "hummingbird-ventures": "UK & Europe",
+    "acton-capital": "UK & Europe",
+    "sofina": "UK & Europe",
+    "baillie-gifford": "UK & Europe",
+    "point-nine-capital": "UK & Europe",
+    "index-ventures": "Global (UK/EU & US)",
+}
+
+def _vc_domain_for(slug: str, website: str = "") -> str:
+    dom = domain_of(website) if website else ""
+    if dom:
+        return dom
+    return KNOWN_VC_DOMAINS.get(slug, "")
 
 
 class VentureSEO:
@@ -1932,7 +2086,7 @@ class VentureSEO:
             top_e = e_counts.most_common(1)[0][0] if e_counts else "Seed"
             scls = _vn_stage_cls(top_e)
             short_stg = top_e.replace("Pre-Seed & ", "")
-            vc_dom = domain_of(prof.get("website") or "")
+            vc_dom = _vc_domain_for(inv["slug"], prof.get("website") or "")
             fav = f"https://www.google.com/s2/favicons?domain={quote(vc_dom)}&sz=64" if vc_dom else ""
             offices = prof.get("offices") or []
             if offices and isinstance(offices[0], dict):
@@ -2005,18 +2159,28 @@ class VentureSEO:
     def render_portfolios_index(self) -> str:
         rounds = self._load_all_rounds()
         inv_map = self._build_investor_index(rounds)
-        enriched = [x for x in inv_map.values() if x.get("profile")]
-        enriched.sort(key=lambda x: (len(x["companies"]), x["lead_count"], x["total_usd"]), reverse=True)
+        # Unified VC grid: all deep dossiers first, then all active venture funds with >=3 companies
+        grid_vcs = sorted(
+            [x for x in inv_map.values() if x.get("profile") or len(x["companies"]) >= 3],
+            key=lambda x: (bool(x.get("profile")), len(x["companies"]), x["lead_count"], x["total_usd"]),
+            reverse=True,
+        )[:72]
+        grid_slugs = {x["slug"] for x in grid_vcs}
         other_invs = sorted(
-            [x for x in inv_map.values() if not x.get("profile") and len(x["companies"]) >= 2],
+            [x for x in inv_map.values() if x["slug"] not in grid_slugs and len(x["companies"]) >= 2],
             key=lambda x: (len(x["companies"]), x["lead_count"], x["total_usd"]),
             reverse=True,
         )[:96]
 
-        deck_cols = []
-        for inv in enriched:
-            prof = inv["profile"] or {}
-            reg = prof.get("region") or "US"
+        svg_arrow = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>'
+        svg_chev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+        svg_pin = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'
+
+        fund_cards = []
+        for inv in grid_vcs:
+            prof = inv.get("profile") or {}
+            is_deep = bool(prof)
+            reg = prof.get("region") or KNOWN_VC_REGIONS.get(inv["slug"], "US")
             reg_key = "eu" if any(k in reg.lower() for k in ("uk", "eu", "europe")) else ("us" if "us" in reg.lower() else "global")
             n_co = len(inv["companies"])
             e_counts = inv["entry_stages"]
@@ -2024,21 +2188,34 @@ class VentureSEO:
             scls = _vn_stage_cls(top_entry)
             entry_filter_key = "seed" if scls == "is-seed" else ("series-a" if scls == "is-series-a" else "multi")
             lead_pct = round(100 * inv["lead_count"] / max(1, len(inv["rounds"])))
-            vc_dom = domain_of(prof.get("website") or "")
-            vc_fav = f"https://www.google.com/s2/favicons?domain={quote(vc_dom)}&sz=64" if vc_dom else "/vn-logo.svg"
+            vc_dom = _vc_domain_for(inv["slug"], prof.get("website") or "")
+            if vc_dom:
+                logo_html = f'<img class="vn-fund-logo" src="https://www.google.com/s2/favicons?domain={quote(vc_dom)}&sz=128" alt="" loading="lazy" referrerpolicy="no-referrer">'
+            else:
+                initials = "".join(w[0] for w in inv["name"].split()[:2] if w).upper()[:2] or "?"
+                logo_html = f'<span class="vn-fund-mono">{esc(initials)}</span>'
+
             offices = prof.get("offices") or []
             if offices and isinstance(offices[0], dict):
                 off_lbl = " · ".join(str(o.get("city") or "").strip() for o in offices[:3] if o.get("city"))
             else:
-                off_lbl = prof.get("hq") or reg
+                off_lbl = prof.get("hq") or ""
 
-            # Top 5 portfolio companies rendered in exact Pic 1 compact VN deck row style (prioritizing multi-round dossiers)
+            # Standout portfolio companies (prioritizing multi-round dossiers)
             preview_cos = sorted(
                 inv["companies"],
                 key=lambda x: (len(x["all_rounds"]) >= 2, len(x["all_rounds"]), x["total_raised_usd"]),
                 reverse=True,
-            )[:5]
-            preview_rows = []
+            )[:6]
+
+            sample_chips = []
+            for c in preview_cos[:3]:
+                cfav = f'<img src="{esc(c["favicon_url"])}" alt="" loading="lazy" referrerpolicy="no-referrer">' if c.get("favicon_url") else ""
+                sample_chips.append(f'<a class="vn-fund-sample-chip" href="/startup/{esc(c["company_slug"])}">{cfav}<span>{esc(c["name"])}</span></a>')
+            if n_co > 3:
+                sample_chips.append(f'<span style="font-size:11.5px;color:#747990;font-weight:600">+{n_co - 3} more</span>')
+
+            mini_rows = []
             for c in preview_cos:
                 fr = c["first_round"]
                 fr_yr = (fr.get("announced_date") or "")[:4]
@@ -2049,41 +2226,48 @@ class VentureSEO:
                 short_d = (c.get("short_description") or "").strip()
                 if not short_d:
                     raw_d = (c.get("description") or "").split(".")[0].strip()
-                    short_d = (raw_d[:52].rsplit(" ", 1)[0] + "…") if len(raw_d) > 52 else raw_d
+                    short_d = (raw_d[:50].rsplit(" ", 1)[0] + "…") if len(raw_d) > 50 else raw_d
                 tot_lbl = fmt_usd_clean(c["total_raised_usd"]) if c["total_raised_usd"] > 0 else (fr.get("amount_display") or "Undisclosed")
                 fav_img = f'<img class="vn-fav" src="{esc(c["favicon_url"])}" alt="" loading="lazy" referrerpolicy="no-referrer">' if c.get("favicon_url") else ""
-                preview_rows.append(
-                    f'<a class="vn-col-row" href="/startup/{esc(c["company_slug"])}">'
-                    f'<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">'
+                mini_rows.append(
+                    f'<a class="vn-fund-mini-row" href="/startup/{esc(c["company_slug"])}">'
                     f'<div style="display:flex;align-items:flex-start;gap:8px;min-width:0;flex:1">'
                     f'{fav_img}'
                     f'<div style="min-width:0;flex:1">'
-                    f'<div style="font-weight:700;font-size:14px;color:#111322;line-height:1.25;margin-bottom:3px">{esc(c["name"])}</div>'
-                    f'<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:4px">'
+                    f'<div style="font-weight:700;font-size:13px;color:#111322;line-height:1.25;margin-bottom:3px">{esc(c["name"])}</div>'
+                    f'<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:3px">'
                     f'<span class="vn-sec-pill" style="background:{sbg};color:{sink};border:1px solid {sbdr}">{esc(sec)}</span>'
                     f'<span class="vn-entry-pill {c_scls}">{esc(fr_stg)}' + (f" '{esc(fr_yr[2:])}" if len(fr_yr) == 4 else "") + '</span>'
                     f'</div>'
-                    + (f'<div style="font-size:12.5px;color:#4c5166;line-height:1.35">{esc(short_d)}</div>' if short_d else "")
+                    + (f'<div style="font-size:12px;color:#5b6075;line-height:1.3">{esc(short_d)}</div>' if short_d else "")
                     + f'</div></div>'
                     f'<div style="text-align:right;flex-shrink:0">'
-                    f'<div class="vn-amt {c_scls}">{esc(tot_lbl)}</div>'
-                    f'<div class="vn-sub-date">{len(c["all_rounds"])} {"rd" if len(c["all_rounds"]) == 1 else "rds"}</div>'
-                    f'</div></div></a>'
+                    f'<div class="vn-amt {c_scls}" style="font-size:12.5px">{esc(tot_lbl)}</div>'
+                    f'<div class="vn-sub-date" style="font-size:11px">{len(c["all_rounds"])} {"rd" if len(c["all_rounds"]) == 1 else "rds"}</div>'
+                    f'</div></a>'
                 )
 
-            q_blob = (inv["name"] + " " + off_lbl + " " + " ".join(c["name"] for c in inv["companies"][:12])).lower()
-            deck_cols.append(
-                f'<article class="vn-col vp-col" data-reg="{esc(reg_key)}" data-stage="{esc(entry_filter_key)}" data-cos="{n_co}" data-lead="{lead_pct}" data-name="{esc(inv["name"].lower())}" data-q="{esc(q_blob)}">'
-                f'<a class="vn-col-head" href="/investor/{esc(inv["slug"])}">'
-                f'<span class="vn-col-title"><img class="vn-fav" src="{esc(vc_fav)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>{esc(inv["name"])}</span><span class="vn-col-cnt">{n_co}</span></span>'
-                f'<span style="display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-weight:700;font-size:12px;line-height:1" class="vn-amt {scls}">{_vn_stage_svg(scls)}<span>{esc(top_entry.replace("Pre-Seed & ", ""))}</span><span style="opacity:.55">↗</span></span>'
+            q_blob = (inv["name"] + " " + off_lbl + " " + reg + " " + " ".join(c["name"] for c in inv["companies"][:15])).lower()
+            loc_html = f'<div class="vn-fund-loc">{svg_pin}<span>{esc(off_lbl)}</span></div>' if off_lbl else f'<div class="vn-fund-loc"><span>{esc(reg)}</span></div>'
+            fund_cards.append(
+                f'<article class="vn-fund-card vp-col{" is-deep" if is_deep else ""}" data-reg="{esc(reg_key)}" data-stage="{esc(entry_filter_key)}" data-cos="{n_co}" data-lead="{lead_pct}" data-deep="{1 if is_deep else 0}" data-name="{esc(inv["name"].lower())}" data-q="{esc(q_blob)}">'
+                f'<a class="vn-fund-top" href="/investor/{esc(inv["slug"])}">'
+                f'<div class="vn-fund-id">{logo_html}<div style="min-width:0;flex:1"><div class="vn-fund-name">{esc(inv["name"])}</div>{loc_html}</div></div>'
+                f'<span class="vn-entry-pill {scls}" style="flex-shrink:0">{_vn_stage_svg(scls)}<span>{esc(top_entry.replace("Pre-Seed & ", ""))}</span></span>'
                 f'</a>'
-                f'<div class="vn-col-sub">'
-                f'<span>{esc(off_lbl)}</span>'
-                f'<span>{lead_pct}% led · {len(inv["rounds"])} rounds</span>'
+                f'<div class="vn-fund-meta">'
+                f'<span><strong>{n_co}</strong> companies</span>'
+                f'<span>·</span>'
+                f'<span><strong>{len(inv["rounds"])}</strong> rounds</span>'
+                f'<span>·</span>'
+                f'<span><strong>{lead_pct}%</strong> led</span>'
                 f'</div>'
-                f'{"".join(preview_rows)}'
-                f'<a class="vn-col-foot" href="/investor/{esc(inv["slug"])}"><span>View all {n_co} companies</span><span>→</span></a>'
+                f'<div class="vn-fund-sample">{"".join(sample_chips)}</div>'
+                f'<div class="vn-fund-mini">{"".join(mini_rows)}</div>'
+                f'<div class="vn-fund-actions">'
+                f'<a class="vn-fund-cta" href="/investor/{esc(inv["slug"])}"><span>View all {n_co} companies</span>{svg_arrow}</a>'
+                f'<button type="button" class="vn-fund-expand vp-expand-btn" aria-expanded="false"><span>Preview</span>{svg_chev}</button>'
+                f'</div>'
                 f'</article>'
             )
 
@@ -2100,10 +2284,10 @@ class VentureSEO:
             "description": "Explore venture capital firms, their portfolio companies, first-check entry stages, and round-by-round co-investors.",
             "mainEntity": {
                 "@type": "ItemList",
-                "numberOfItems": len(enriched),
+                "numberOfItems": len(grid_vcs),
                 "itemListElement": [
                     {"@type": "ListItem", "position": i + 1, "item": {"@type": "Organization", "name": inv["name"], "url": f"{SITE_URL}/investor/{inv['slug']}"}}
-                    for i, inv in enumerate(enriched[:40])
+                    for i, inv in enumerate(grid_vcs[:40])
                 ],
             },
         }
@@ -2111,15 +2295,15 @@ class VentureSEO:
         ctrl_js = """<script>
 (function(){
   var stgBtns=document.querySelectorAll(".vp-stg"),regBtns=document.querySelectorAll(".vp-reg"),sortBtns=document.querySelectorAll(".vp-sort");
-  var grid=document.getElementById("vp-deck-grid"),inp=document.getElementById("vp-q");
-  var curStg="all",curReg="all",curSort="active";
+  var grid=document.getElementById("vp-deck-grid"),inp=document.getElementById("vp-q"),expAll=document.getElementById("vp-expand-all");
+  var curStg="all",curReg="all",curSort="active",allOpen=false;
   function apply(){
     var q=(inp&&inp.value||"").trim().toLowerCase();
     var cols=Array.prototype.slice.call(grid.querySelectorAll(".vp-col"));
     cols.sort(function(a,b){
-      if(curSort==="lead") return Number(b.getAttribute("data-lead"))-Number(a.getAttribute("data-lead"));
+      if(curSort==="lead") return (Number(b.getAttribute("data-lead"))-Number(a.getAttribute("data-lead")))||(Number(b.getAttribute("data-cos"))-Number(a.getAttribute("data-cos")));
       if(curSort==="az") return (a.getAttribute("data-name")||"").localeCompare(b.getAttribute("data-name")||"");
-      return Number(b.getAttribute("data-cos"))-Number(a.getAttribute("data-cos"));
+      return (Number(b.getAttribute("data-deep"))-Number(a.getAttribute("data-deep")))||(Number(b.getAttribute("data-cos"))-Number(a.getAttribute("data-cos")));
     });
     cols.forEach(function(c){
       grid.appendChild(c);
@@ -2127,6 +2311,27 @@ class VentureSEO:
       var okR=(curReg==="all")||(c.getAttribute("data-reg")===curReg);
       var okQ=(!q)||(c.getAttribute("data-q")||"").indexOf(q)!==-1;
       c.style.display=(okS&&okR&&okQ)?"flex":"none";
+    });
+  }
+  grid.addEventListener("click",function(e){
+    var btn=e.target&&e.target.closest?e.target.closest(".vp-expand-btn"):null;
+    if(!btn) return;
+    var card=btn.closest(".vn-fund-card");
+    if(!card) return;
+    var open=card.classList.toggle("is-expanded");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+    btn.firstElementChild.textContent=open?"Hide":"Preview";
+  });
+  if(expAll){
+    expAll.addEventListener("click",function(){
+      allOpen=!allOpen;
+      grid.querySelectorAll(".vn-fund-card").forEach(function(card){
+        if(card.style.display==="none") return;
+        card.classList.toggle("is-expanded",allOpen);
+        var b=card.querySelector(".vp-expand-btn");
+        if(b){ b.setAttribute("aria-expanded",allOpen?"true":"false"); b.firstElementChild.textContent=allOpen?"Hide":"Preview"; }
+      });
+      expAll.querySelector("span").textContent=allOpen?"Collapse previews":"Expand previews";
     });
   }
   stgBtns.forEach(function(b){b.addEventListener("click",function(){curStg=b.getAttribute("data-v");stgBtns.forEach(function(x){x.classList.toggle("is-active",x===b);});apply();});});
@@ -2140,9 +2345,9 @@ class VentureSEO:
 <div style="margin:0 0 14px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
   <div>
     <h1 style="margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-0.025em;color:#111322">VC Portfolios</h1>
-    <p style="margin:0;font-size:13.5px;color:#5b6075">Venture firms, office locations, portfolio companies, entry stages, and round-by-round co-investors.</p>
+    <p style="margin:0;font-size:13.5px;color:#5b6075">Browse venture capital funds, preview portfolio companies inline, or open full stage &amp; sector dossiers.</p>
   </div>
-  <a class="vn-domain-pill" href="/" style="font-family:inherit;font-size:12.5px;padding:5px 11px">Live Funding Radar →</a>
+  <a class="vn-domain-pill" href="/" style="font-family:inherit;font-size:12.5px;padding:6px 11px"><span>Live Funding Radar</span>{svg_arrow}</a>
 </div>
 <section class="vn-panel">
   <div class="vn-toolbar">
@@ -2164,14 +2369,17 @@ class VentureSEO:
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8c90a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input id="vp-q" type="search" placeholder="Search VCs, offices, or portfolio companies…" aria-label="Search VCs">
       </div>
-      <div class="vn-sort-group" role="group" aria-label="Sort VCs">
-        <button type="button" class="vn-sort-btn vp-sort is-active" data-v="active">Most Active</button>
-        <button type="button" class="vn-sort-btn vp-sort" data-v="lead">Lead %</button>
-        <button type="button" class="vn-sort-btn vp-sort" data-v="az">A–Z</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" id="vp-expand-all" class="vn-fund-expand" style="height:32px"><span>Expand previews</span>{svg_chev}</button>
+        <div class="vn-sort-group" role="group" aria-label="Sort VCs">
+          <button type="button" class="vn-sort-btn vp-sort is-active" data-v="active">Most Active</button>
+          <button type="button" class="vn-sort-btn vp-sort" data-v="lead">Lead %</button>
+          <button type="button" class="vn-sort-btn vp-sort" data-v="az">A–Z</button>
+        </div>
       </div>
     </div>
   </div>
-  <div id="vp-deck-grid" class="vn-deck-grid">{"".join(deck_cols)}</div>
+  <div id="vp-deck-grid" class="vn-fund-grid">{"".join(fund_cards)}</div>
 </section>
 <section class="vn-panel" style="margin-top:16px;padding:14px 16px">
   <div style="font-size:13.5px;font-weight:700;color:#111322;margin:0 0 10px">More Tracked Investors</div>
