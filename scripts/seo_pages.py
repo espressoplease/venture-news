@@ -1963,31 +1963,32 @@ class VentureSEO:
         top_items = [_pack(x) for x in top_sorted[:5]]
         top_slugs = {x["slug"] for x in top_items[:3]}
 
-        # Newest: most recently updated/enriched dossiers + funds with newest verified 2026 rounds
+        # Newest: most recently updated/added funds NOT already in top 5 (so every section shows distinct VCs!)
+        top_all_slugs = {x["slug"] for x in top_items}
         newest_enriched = sorted(
-            [x for x in all_invs if x.get("profile")],
+            [x for x in all_invs if x.get("profile") and x["slug"] not in top_all_slugs],
             key=lambda x: (str((x.get("profile") or {}).get("updated_at") or ""), len(x["companies"])),
             reverse=True,
         )
         newest_active = sorted(
-            [x for x in all_invs if not x.get("profile") and len(x["companies"]) >= 2],
+            [x for x in all_invs if x["slug"] not in top_all_slugs and len(x["companies"]) >= 2],
             key=lambda x: (max((c.get("latest_date") or "" for c in x["companies"]), default=""), len(x["companies"])),
             reverse=True,
         )
         newest_pick: list[dict[str, Any]] = []
         seen_new: set[str] = set()
-        # Show up to 2 most recently updated enriched dossiers + 2 newest active funds (total 4)
-        for src_list, cap in ((newest_enriched, 2), (newest_active, 4)):
+        for src_list in (newest_enriched, newest_active):
             for x in src_list:
-                if len(newest_pick) >= cap:
+                if len(newest_pick) >= 4:
                     break
                 if x["slug"] not in seen_new:
                     seen_new.add(x["slug"])
                     newest_pick.append(_pack(x))
 
-        # Discover (Random) pool: 36 active funds (>=3 companies) excluding the top 3
+        # Discover (Random) pool: 40 active funds (>=3 companies) excluding top 5 & newest
+        exclude_disc = top_all_slugs | seen_new
         disc_candidates = sorted(
-            [x for x in all_invs if len(x["companies"]) >= 3 and x["slug"] not in top_slugs],
+            [x for x in all_invs if len(x["companies"]) >= 3 and x["slug"] not in exclude_disc],
             key=lambda x: (len(x["companies"]), x["lead_count"]),
             reverse=True,
         )[:40]

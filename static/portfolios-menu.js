@@ -5,7 +5,11 @@
   var CSS = [
     ".vn-pm-chev{display:inline-block;margin-left:3px;font-size:10px;opacity:.68;transition:transform 140ms ease;line-height:1;}",
     ".vn-pm-trigger.is-open .vn-pm-chev{transform:rotate(180deg);opacity:1;}",
-    ".vn-pm-pop{position:fixed;z-index:9999;width:368px;max-width:calc(100vw - 20px);max-height:min(78vh,620px);overflow-y:auto;background:#ffffff;color:#111322;border:1px solid #d7dcf0;border-radius:13px;box-shadow:0 16px 40px rgba(17,19,34,0.14),0 2px 6px rgba(17,19,34,0.05);padding:10px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;display:none;}",
+    ".vn-pm-pop{position:fixed;z-index:9999;width:640px;max-width:calc(100vw - 20px);max-height:min(86vh,680px);overflow-y:auto;background:#ffffff;color:#111322;border:1px solid #d7dcf0;border-radius:13px;box-shadow:0 16px 40px rgba(17,19,34,0.14),0 2px 6px rgba(17,19,34,0.05);padding:12px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;display:none;}",
+    ".vn-pm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;}",
+    ".vn-pm-col{min-width:0;}",
+    ".vn-pm-newest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;}",
+    "@media (max-width:660px){.vn-pm-grid,.vn-pm-newest-grid{grid-template-columns:minmax(0,1fr);gap:8px;}}",
     ".vn-pm-pop.is-open{display:block;animation:vnPmIn 120ms ease-out;}",
     "@keyframes vnPmIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}",
     ".vn-pm-all{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:9px;background:#3b49b8;color:#ffffff !important;text-decoration:none !important;margin-bottom:10px;transition:background-color 130ms ease;}",
@@ -114,32 +118,38 @@
     function renderMenu(data) {
       var topHtml = (data.top || []).slice(0, 5).map(function (x) { return renderRow(x, "top"); }).join("");
       var newestHtml = (data.newest || []).slice(0, 4).map(function (x) { return renderRow(x, "newest"); }).join("");
-      var randItems = pickRandom(data.discover_pool || [], 4);
+      var randItems = pickRandom(data.discover_pool || [], 5);
       var randHtml = randItems.map(function (x) { return renderRow(x, "discover"); }).join("");
       var tot = data.total_vcs ? Number(data.total_vcs).toLocaleString() : "";
 
       pop.innerHTML =
         '<a class="vn-pm-all" href="/portfolios">' +
           "<div>" +
-            '<div class="vn-pm-all-title">View All VC Portfolios</div>' +
-            '<div class="vn-pm-all-sub">Index view · Browse ' + (tot ? tot + " tracked investors" : "all funds") + " by stage &amp; region</div>" +
+            '<div class="vn-pm-all-title">View All VC Portfolios — Index View</div>' +
+            '<div class="vn-pm-all-sub">Browse all ' + (tot ? tot + " tracked investors" : "funds") + " by stage, sector, region &amp; offices</div>" +
           "</div>" +
           '<span class="vn-pm-all-arrow">→</span>' +
         "</a>" +
-        (topHtml
-          ? '<div class="vn-pm-sec"><div class="vn-pm-head"><span>Top Funds</span><span>Companies</span></div><div class="vn-pm-list">' + topHtml + "</div></div>"
-          : "") +
+        '<div class="vn-pm-grid">' +
+          '<div class="vn-pm-col">' +
+            (topHtml
+              ? '<div class="vn-pm-head"><span>Top Funds</span><span>Companies</span></div><div class="vn-pm-list">' + topHtml + "</div>"
+              : "") +
+          "</div>" +
+          '<div class="vn-pm-col">' +
+            (randHtml
+              ? '<div class="vn-pm-head"><span>Discover (Random)</span><button type="button" class="vn-pm-shuffle" data-pm-shuffle="1">↻ Shuffle</button></div><div class="vn-pm-list" id="vn-pm-rand-list">' + randHtml + "</div>"
+              : "") +
+          "</div>" +
+        "</div>" +
         (newestHtml
-          ? '<div class="vn-pm-sec"><div class="vn-pm-head"><span>Newest</span><span>Updated</span></div><div class="vn-pm-list">' + newestHtml + "</div></div>"
-          : "") +
-        (randHtml
-          ? '<div class="vn-pm-sec"><div class="vn-pm-head"><span>Discover (Random)</span><button type="button" class="vn-pm-shuffle" data-pm-shuffle="1">↻ Shuffle</button></div><div class="vn-pm-list" id="vn-pm-rand-list">' + randHtml + "</div></div>"
+          ? '<div class="vn-pm-sec"><div class="vn-pm-head"><span>Newest</span><span>Latest Activity</span></div><div class="vn-pm-newest-grid">' + newestHtml + "</div></div>"
           : "");
     }
 
     function positionPop(trigger) {
       var rect = trigger.getBoundingClientRect();
-      var popW = Math.min(368, window.innerWidth - 20);
+      var popW = Math.min(640, window.innerWidth - 20);
       var left = rect.left;
       if (left + popW > window.innerWidth - 10) {
         left = window.innerWidth - popW - 10;
@@ -216,7 +226,7 @@
         e.stopPropagation();
         var list = document.getElementById("vn-pm-rand-list");
         if (list) {
-          list.innerHTML = pickRandom(cachedData.discover_pool || [], 4)
+          list.innerHTML = pickRandom(cachedData.discover_pool || [], 5)
             .map(function (x) { return renderRow(x, "discover"); })
             .join("");
         }
