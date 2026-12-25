@@ -9,8 +9,8 @@
       "tier": "Top Seed",
       "focus": "B2B SaaS & Marketplaces",
       "status": "enriched",
-      "enriched_at": "2026-12-24",
-      "companies_count": 12
+      "enriched_at": "2026-12-25",
+      "companies_count": 46
     },
     {
       "slug": "benchmark",
@@ -20,8 +20,8 @@
       "tier": "Tier-1",
       "focus": "Early-Stage Consumer & Enterprise",
       "status": "enriched",
-      "enriched_at": "2026-12-24",
-      "companies_count": 14
+      "enriched_at": "2026-12-25",
+      "companies_count": 49
     },
     {
       "slug": "index-ventures",
@@ -31,8 +31,8 @@
       "tier": "Tier-1",
       "focus": "Global Multi-Stage Tech",
       "status": "enriched",
-      "enriched_at": "2026-12-24",
-      "companies_count": 19
+      "enriched_at": "2026-12-25",
+      "companies_count": 63
     },
     {
       "slug": "sequoia-capital",
