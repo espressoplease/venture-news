@@ -829,8 +829,38 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-src-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 6px; background: #eef4ff; border: 1px solid #d5e2ff; color: #2b54c8; font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; text-decoration: none; white-space: nowrap; }
   .vn-src-pill:hover { background: #e1ebff; text-decoration: none; }
   .vn-entry-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; font-family: inherit; font-weight: 600; font-size: 11px; line-height: 1.25; white-space: nowrap; }
-  .vn-office-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: #fafbfe; border: 1px solid #e7eaf3; font-size: 12px; line-height: 1.3; color: #4c5166; max-width: 100%; }
-  .vn-office-chip strong { color: #111322; font-weight: 600; }
+  .vn-vc-top-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 370px); gap: 18px; align-items: start; }
+  .vn-vc-top-grid.no-offices { grid-template-columns: minmax(0, 1fr); }
+  .vn-offices-box { background: #fafbfe; border: 1px solid #e7eaf3; border-radius: 10px; padding: 10px 12px; }
+  .vn-offices-eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #65687a; margin: 0 0 7px; display: flex; align-items: center; justify-content: space-between; }
+  .vn-offices-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .vn-office-link { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 5px 7px; border-radius: 7px; text-decoration: none; color: #35384a; font-size: 12px; line-height: 1.35; transition: background-color 120ms ease, color 120ms ease; }
+  .vn-office-link:hover { background: #eef1fc; color: #111322; text-decoration: none; }
+  .vn-office-main { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+  .vn-office-link strong { color: #111322; font-weight: 600; }
+  .vn-office-addr { color: #5b6075; }
+  .vn-office-map { flex-shrink: 0; font-size: 11px; font-weight: 600; color: #2b54c8; opacity: 0.75; white-space: nowrap; margin-top: 1px; }
+  .vn-office-link:hover .vn-office-map { opacity: 1; }
+  .vn-vc-metrics-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+  .vn-vc-metric { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 10px; border-radius: 8px; background: #fafbfe; border: 1px solid #e7eaf3; }
+  .vn-vc-metric strong { font: 800 15px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #111322; }
+  .vn-vc-metric span { font-size: 12px; color: #65687a; }
+  .vn-stage-compare { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid #eceff7; }
+  .vn-stage-arrow { display: flex; align-items: center; justify-content: center; color: #9ea3b8; font-size: 16px; font-weight: 700; user-select: none; }
+  .vn-stage-box { background: #fafbfe; border: 1px solid #e7eaf3; border-radius: 10px; padding: 11px 13px; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
+  .vn-stage-box:hover { border-color: #cfd6f2; background: #f6f8fe; }
+  .vn-stage-box-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .vn-stage-box-title { font-size: 12.5px; font-weight: 700; color: #111322; }
+  .vn-stage-box-sub { font-size: 11px; color: #65687a; }
+  .vn-stage-track { display: flex; width: 100%; height: 8px; border-radius: 999px; overflow: hidden; background: #e8ebf4; gap: 2px; margin-bottom: 10px; }
+  .vn-stage-cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .vn-stage-cell { background: #ffffff; border: 1px solid #eceff7; border-radius: 7px; padding: 6px 8px; min-width: 0; }
+  .vn-stage-cell.is-zero { opacity: 0.48; }
+  .vn-stage-cell-top { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #4c5166; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vn-stage-dot { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+  .vn-stage-cell-val { display: flex; align-items: baseline; gap: 4px; margin-top: 3px; }
+  .vn-stage-cell-pct { font: 800 14.5px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #111322; }
+  .vn-stage-cell-cnt { font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #747990; }
   .vn-entry-pill.is-seed { background: #fef7ec; color: #a85507; border: 1px solid #f7dfba; }
   .vn-entry-pill.is-series-a { background: #ecfdf5; color: #0f766e; border: 1px solid #c6f0e3; }
   .vn-entry-pill.is-series-b { background: #eef1fc; color: #273287; border: 1px solid #cfd6f2; }
@@ -868,6 +898,9 @@ VN_NATIVE_PORTFOLIO_CSS = """
 
   @media (max-width: 900px) {
     .vn-show-grid { grid-template-columns: minmax(0, 1fr); }
+    .vn-vc-top-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .vn-stage-compare { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .vn-stage-arrow { display: none; }
     .vn-deck-grid, .vn-port-deck, .vn-port-all-grid { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 720px) {
@@ -879,9 +912,7 @@ VN_NATIVE_PORTFOLIO_CSS = """
     .vn-nav a { height: 28px; padding: 0 9px; font-size: 12.5px; }
     .vn-sister, .vn-login-btn { height: 28px; padding: 0 9px; font-size: 12px; }
     .vn-wrap { padding: 14px 12px 36px; }
-    .vn-vc-head { flex-direction: column; gap: 10px !important; }
-    .vn-vc-stats { width: 100%; justify-content: flex-start !important; padding-top: 2px; }
-    .vn-vc-stats > div { text-align: left !important; }
+    .vn-stage-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vn-toolbar { padding: 10px 11px; gap: 8px; }
     .vn-deck-grid, .vn-port-deck, .vn-port-all-grid { padding: 10px; gap: 10px; }
     .vn-comp-card { padding: 12px 12px; }
@@ -2100,22 +2131,40 @@ class VentureSEO:
         vc_dom = domain_of(prof.get("website") or "")
         vc_fav = f"https://www.google.com/s2/favicons?domain={quote(vc_dom)}&sz=64" if vc_dom else "/vn-logo.svg"
         offices = prof.get("offices") or []
-        office_pills = []
-        pin_svg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#65687a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'
+        office_items = []
+        pin_svg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#65687a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'
         for o in offices[:6]:
             if isinstance(o, dict):
                 city = str(o.get("city") or "").strip()
                 addr = str(o.get("address") or "").strip()
-                if city and addr:
-                    office_pills.append(f'<span class="vn-office-chip">{pin_svg}<span><strong>{esc(city)}</strong> · {esc(addr)}</span></span>')
-                elif addr or city:
-                    office_pills.append(f'<span class="vn-office-chip">{pin_svg}<span>{esc(addr or city)}</span></span>')
+                q_str = addr or city
+                if q_str:
+                    maps_url = f"https://www.google.com/maps/search/?api=1&query={quote(q_str)}"
+                    text_html = f'<div><strong>{esc(city)}</strong>' + (f' <span class="vn-office-addr">· {esc(addr)}</span>' if addr else '') + '</div>' if city else f'<div><span class="vn-office-addr">{esc(addr)}</span></div>'
+                    office_items.append(
+                        f'<li><a class="vn-office-link" href="{esc(maps_url)}" target="_blank" rel="noopener" title="Open {esc(q_str)} in Google Maps">'
+                        f'<span class="vn-office-main">{pin_svg}{text_html}</span>'
+                        f'<span class="vn-office-map">Maps ↗</span>'
+                        f'</a></li>'
+                    )
             elif isinstance(o, str) and o.strip():
-                office_pills.append(f'<span class="vn-office-chip">{pin_svg}<span>{esc(o.strip())}</span></span>')
-        if not office_pills and prof.get("hq"):
-            office_pills.append(f'<span class="vn-office-chip">{pin_svg}<span>{esc(prof["hq"])}</span></span>')
+                q_str = o.strip()
+                maps_url = f"https://www.google.com/maps/search/?api=1&query={quote(q_str)}"
+                office_items.append(
+                    f'<li><a class="vn-office-link" href="{esc(maps_url)}" target="_blank" rel="noopener">'
+                    f'<span class="vn-office-main">{pin_svg}<span>{esc(q_str)}</span></span>'
+                    f'<span class="vn-office-map">Maps ↗</span></a></li>'
+                )
+        if not office_items and prof.get("hq"):
+            q_str = str(prof["hq"]).strip()
+            maps_url = f"https://www.google.com/maps/search/?api=1&query={quote(q_str)}"
+            office_items.append(
+                f'<li><a class="vn-office-link" href="{esc(maps_url)}" target="_blank" rel="noopener">'
+                f'<span class="vn-office-main">{pin_svg}<strong>{esc(q_str)}</strong></span>'
+                f'<span class="vn-office-map">Maps ↗</span></a></li>'
+            )
 
-        # Entry-stage distribution (using exact homepage stage colors!)
+        # Entry-stage vs Current-stage distribution (using exact homepage stage colors!)
         stage_defs = [
             ("Pre-Seed & Seed", "is-seed", "#d97706"),
             ("Series A", "is-series-a", "#0f766e"),
@@ -2123,19 +2172,43 @@ class VentureSEO:
             ("Growth / C+", "is-growth", "#7c3aed"),
         ]
         e_counts = inv["entry_stages"]
+        c_counts: Counter[str] = Counter(c.get("current_bucket") or c["entry_bucket"] for c in companies)
         primary_entry = e_counts.most_common(1)[0][0] if e_counts else "Multi-Stage"
-        bar_segs = []
-        bar_legend = []
-        for bname, bcls, bcol in stage_defs:
-            cnt = e_counts.get(bname, 0)
-            if cnt > 0 and n_cos > 0:
-                pct = round(100 * cnt / n_cos)
-                bar_segs.append(f'<div style="width:{max(pct, 4)}%;background:{bcol};height:100%" title="{esc(bname)}: {cnt} ({pct}%)"></div>')
-                bar_legend.append(
-                    f'<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#35384a">'
-                    f'<span style="width:8px;height:8px;border-radius:2px;background:{bcol};display:inline-block"></span>'
-                    f'<strong>{esc(bname.replace("Pre-Seed & ", ""))}</strong> {pct}% <span style="color:#747990">({cnt})</span></span>'
+
+        def _stage_box(title_txt: str, sub_txt: str, counts_map: Counter[str], target_mode: str) -> str:
+            segs = []
+            cells = []
+            for bname, _, bcol in stage_defs:
+                cnt = counts_map.get(bname, 0)
+                pct = round(100 * cnt / n_cos) if n_cos > 0 else 0
+                short_nm = bname.replace("Pre-Seed & ", "")
+                if cnt > 0 and n_cos > 0:
+                    segs.append(f'<div style="width:{max(pct, 3)}%;background:{bcol};height:100%" title="{esc(short_nm)}: {cnt} ({pct}%)"></div>')
+                cells.append(
+                    f'<div class="vn-stage-cell{" is-zero" if cnt == 0 else ""}">'
+                    f'<div class="vn-stage-cell-top"><span class="vn-stage-dot" style="background:{bcol}"></span><span>{esc(short_nm)}</span></div>'
+                    f'<div class="vn-stage-cell-val"><span class="vn-stage-cell-pct">{pct}%</span><span class="vn-stage-cell-cnt">({cnt})</span></div>'
+                    f'</div>'
                 )
+            return (
+                f'<div class="vn-stage-box vp-stage-jump" data-mode="{esc(target_mode)}" title="Click to group portfolio by {esc(title_txt)}">'
+                f'<div class="vn-stage-box-head"><span class="vn-stage-box-title">{esc(title_txt)}</span><span class="vn-stage-box-sub">{esc(sub_txt)}</span></div>'
+                f'<div class="vn-stage-track">{"".join(segs)}</div>'
+                f'<div class="vn-stage-cells">{"".join(cells)}</div>'
+                f'</div>'
+            )
+
+        stage_compare_html = ""
+        if n_cos > 0:
+            entry_box = _stage_box("First-Check Entry Stage", "Where they first invest", e_counts, "entry")
+            cur_box = _stage_box("Current Portfolio Stage", "Where companies are now", c_counts, "stages")
+            stage_compare_html = (
+                f'<div class="vn-stage-compare">'
+                f'{entry_box}'
+                f'<div class="vn-stage-arrow" aria-hidden="true">→</div>'
+                f'{cur_box}'
+                f'</div>'
+            )
 
         # Render a sleek, column-proportioned (~360px) "fuller" company record with full multi-round timeline & press links
         def _company_col_card(co: dict[str, Any], *, show_current_stage_pill: bool = False, extra_cls: str = "") -> str:
@@ -2381,39 +2454,52 @@ class VentureSEO:
     });
   });
   modeBtns.forEach(function(b){b.addEventListener("click",function(){curMode=b.getAttribute("data-v");modeBtns.forEach(function(x){x.classList.toggle("is-active",x===b);});apply();});});
+  document.querySelectorAll(".vp-stage-jump").forEach(function(box){
+    box.addEventListener("click",function(){
+      var m=box.getAttribute("data-mode");
+      if(!m) return;
+      curMode=m;
+      modeBtns.forEach(function(x){x.classList.toggle("is-active",x.getAttribute("data-v")===m);});
+      apply();
+    });
+  });
   sortBtns.forEach(function(b){b.addEventListener("click",function(){curSort=b.getAttribute("data-v");sortBtns.forEach(function(x){x.classList.toggle("is-active",x===b);});apply();});});
   if(inp) inp.addEventListener("input",apply);
   apply();
 })();
 </script>"""
 
+        offices_aside = (
+            f'<div class="vn-offices-box">'
+            f'<div class="vn-offices-eyebrow"><span>Offices</span><span>{len(office_items)}</span></div>'
+            f'<ul class="vn-offices-list">{"".join(office_items)}</ul>'
+            f'</div>'
+            if office_items
+            else ""
+        )
+
         body = f"""
 <nav class="vn-crumb"><a href="/">Venture News</a><span>/</span><a href="/portfolios">Portfolios</a><span>/</span><span style="color:#111322;font-weight:600">{esc(inv['name'])}</span></nav>
-<section class="vn-panel" style="padding:16px 18px">
-  <div class="vn-vc-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
-    <div style="min-width:0;flex:1">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-        <img class="vn-fav" src="{esc(vc_fav)}" alt="" style="width:28px;height:28px;border-radius:7px" referrerpolicy="no-referrer">
-        <h1 style="margin:0;font-size:23px;font-weight:800;letter-spacing:-0.025em;color:#111322">{esc(inv['name'])}</h1>
+<section class="vn-panel" style="padding:18px 20px">
+  <div class="vn-vc-top-grid{"" if office_items else " no-offices"}">
+    <div style="min-width:0">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+        <img class="vn-fav" src="{esc(vc_fav)}" alt="" style="width:30px;height:30px;border-radius:8px" referrerpolicy="no-referrer">
+        <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.025em;color:#111322">{esc(inv['name'])}</h1>
         {f'<a class="vn-domain-pill" href="{esc(with_ref(prof["website"]))}" target="_blank" rel="noopener">{esc(vc_dom)} ↗</a>' if (vc_dom and prof.get("website")) else ''}
         {f'<span style="font-size:12px;color:#65687a">Est. {esc(str(prof["founded_year"]))}</span>' if prof.get("founded_year") else ''}
       </div>
-      {f'<p style="margin:0 0 8px;font-size:13.5px;color:#35384a;max-width:760px;line-height:1.45">{esc(prof["thesis"])}</p>' if prof.get("thesis") else ''}
-      {f'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">{"".join(office_pills)}</div>' if office_pills else ''}
-    </div>
-    <div class="vn-vc-stats" style="display:flex;align-items:center;gap:16px;flex-shrink:0;flex-wrap:wrap">
-      <div style="text-align:right">
-        <div style="font:800 18px/1.1 ui-monospace,monospace;color:#111322">{n_cos}</div>
-        <div style="font-size:11.5px;color:#65687a">companies</div>
+      {f'<p style="margin:0;font-size:13.5px;color:#35384a;max-width:660px;line-height:1.5">{esc(prof["thesis"])}</p>' if prof.get("thesis") else ''}
+      <div class="vn-vc-metrics-row">
+        <div class="vn-vc-metric"><strong>{n_cos}</strong><span>companies</span></div>
+        <div class="vn-vc-metric"><strong>{len(inv_rounds)}</strong><span>rounds</span></div>
+        <div class="vn-vc-metric"><strong>{lead_pct}%</strong><span>led ({inv['lead_count']}/{len(inv_rounds)})</span></div>
+        <a class="vn-domain-pill" href="/" style="font-family:inherit;font-size:12.5px;padding:6px 11px">Live Radar →</a>
       </div>
-      <div style="text-align:right">
-        <div style="font:800 18px/1.1 ui-monospace,monospace;color:#111322">{lead_pct}%</div>
-        <div style="font-size:11.5px;color:#65687a">led ({inv['lead_count']}/{len(inv_rounds)})</div>
-      </div>
-      <a class="vn-domain-pill" href="/" style="font-family:inherit;font-size:12.5px;padding:6px 11px">Live Radar →</a>
     </div>
+    {offices_aside}
   </div>
-  {f'<div style="padding-top:10px;border-top:1px solid #eceff7"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:12px;font-weight:700;color:#4c5166">First-Check Entry Stage</span><div style="display:flex;flex-wrap:wrap;gap:10px">{"".join(bar_legend)}</div></div><div class="vn-stage-track">{"".join(bar_segs)}</div></div>' if bar_segs else ''}
+  {stage_compare_html}
 </section>
 
 <section class="vn-panel" style="margin-top:14px;overflow:hidden">
