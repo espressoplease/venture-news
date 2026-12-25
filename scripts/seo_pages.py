@@ -1161,7 +1161,8 @@ class VentureSEO:
                 ebucket = self._entry_bucket(first_r.get("stage") or "", first_r.get("stage_group") or "")
                 entry["entry_stages"][ebucket] += 1
                 latest_r = all_c_rounds[-1]
-                cbucket = self._entry_bucket(latest_r.get("stage") or "", latest_r.get("stage_group") or "")
+                highest_r = max(all_c_rounds, key=lambda x: (self._stage_rank(x.get("stage") or "", x.get("stage_group") or ""), x.get("announced_date") or ""))
+                cbucket = self._entry_bucket(highest_r.get("stage") or "", highest_r.get("stage_group") or "")
                 tot_raised = sum(float(x.get("amount_usd") or 0) for x in all_c_rounds)
                 # Gather unique co-investors across rounds where this VC participated
                 co_list: list[tuple[str, str]] = []
