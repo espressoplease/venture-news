@@ -2,8 +2,12 @@
   if (window.__vnPortfoliosMenuInit) return;
   window.__vnPortfoliosMenuInit = true;
 
+  var ICON_CHEVRON_DOWN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  var ICON_ARROW_RIGHT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+  var ICON_SHUFFLE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>';
+
   var CSS = [
-    ".vn-pm-chev{display:inline-block;margin-left:3px;font-size:10px;opacity:.68;transition:transform 140ms ease;line-height:1;}",
+    ".vn-pm-chev{display:inline-flex;align-items:center;margin-left:2px;opacity:.72;transition:transform 140ms ease,opacity 140ms ease;line-height:0;}",
     ".vn-pm-trigger.is-open .vn-pm-chev{transform:rotate(180deg);opacity:1;}",
     ".vn-pm-pop{position:fixed;z-index:9999;width:640px;max-width:calc(100vw - 20px);max-height:min(86vh,680px);overflow-y:auto;background:#ffffff;color:#111322;border:1px solid #d7dcf0;border-radius:13px;box-shadow:0 16px 40px rgba(17,19,34,0.14),0 2px 6px rgba(17,19,34,0.05);padding:12px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;display:none;}",
     ".vn-pm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;}",
@@ -16,11 +20,11 @@
     ".vn-pm-all:hover{background:#2f3b9e;color:#ffffff !important;text-decoration:none !important;}",
     ".vn-pm-all-title{font-weight:700;font-size:13.5px;line-height:1.2;color:#ffffff;}",
     ".vn-pm-all-sub{font-size:11.5px;line-height:1.25;color:rgba(255,255,255,0.82);margin-top:2px;}",
-    ".vn-pm-all-arrow{font-size:15px;font-weight:700;flex-shrink:0;color:#ffffff;}",
+    ".vn-pm-all-arrow{display:inline-flex;align-items:center;flex-shrink:0;color:#ffffff;}",
     ".vn-pm-sec{margin-top:8px;padding-top:8px;border-top:1px solid #eceff7;}",
     ".vn-pm-sec:first-of-type{margin-top:0;padding-top:0;border-top:0;}",
     ".vn-pm-head{display:flex;align-items:center;justify-content:space-between;padding:0 6px 5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.055em;color:#65687a;}",
-    ".vn-pm-shuffle{appearance:none;border:1px solid #dfe2ee;background:#fafbfe;color:#35384a;border-radius:6px;padding:2px 7px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;text-transform:none;letter-spacing:0;line-height:1.3;}",
+    ".vn-pm-shuffle{display:inline-flex;align-items:center;gap:4px;appearance:none;border:1px solid #dfe2ee;background:#fafbfe;color:#35384a;border-radius:6px;padding:3px 8px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;text-transform:none;letter-spacing:0;line-height:1.2;}",
     ".vn-pm-shuffle:hover{border-color:#3b49b8;color:#273287;background:#eef1fc;}",
     ".vn-pm-list{display:flex;flex-direction:column;gap:2px;}",
     ".vn-pm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;text-decoration:none !important;color:#111322 !important;transition:background-color 110ms ease;}",
@@ -128,7 +132,7 @@
             '<div class="vn-pm-all-title">View All VC Portfolios — Index View</div>' +
             '<div class="vn-pm-all-sub">Browse all ' + (tot ? tot + " tracked investors" : "funds") + " by stage, sector, region &amp; offices</div>" +
           "</div>" +
-          '<span class="vn-pm-all-arrow">→</span>' +
+          '<span class="vn-pm-all-arrow">' + ICON_ARROW_RIGHT + "</span>" +
         "</a>" +
         '<div class="vn-pm-grid">' +
           '<div class="vn-pm-col">' +
@@ -138,7 +142,7 @@
           "</div>" +
           '<div class="vn-pm-col">' +
             (randHtml
-              ? '<div class="vn-pm-head"><span>Discover (Random)</span><button type="button" class="vn-pm-shuffle" data-pm-shuffle="1">↻ Shuffle</button></div><div class="vn-pm-list" id="vn-pm-rand-list">' + randHtml + "</div>"
+              ? '<div class="vn-pm-head"><span>Discover (Random)</span><button type="button" class="vn-pm-shuffle" data-pm-shuffle="1">' + ICON_SHUFFLE + '<span>Shuffle</span></button></div><div class="vn-pm-list" id="vn-pm-rand-list">' + randHtml + "</div>"
               : "") +
           "</div>" +
         "</div>" +
@@ -208,7 +212,7 @@
         var chev = document.createElement("span");
         chev.className = "vn-pm-chev";
         chev.setAttribute("aria-hidden", "true");
-        chev.textContent = "▾";
+        chev.innerHTML = ICON_CHEVRON_DOWN;
         a.appendChild(chev);
       }
       a.addEventListener("click", function (e) {
