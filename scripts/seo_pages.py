@@ -3634,7 +3634,7 @@ class VentureSEO:
         )
         city_map = self._build_city_index(r26)
         top_cities = "".join(
-            f'<a class="seo-chip" href="/city/{esc(c["slug"])}">{esc(c["label"])} <span class="seo-chip-sub">{len(c["rounds"])} · {esc(fmt_usd_clean(c["total_usd"]))}</span></a>'
+            f'<a class="seo-chip" href="/city/{esc(c["slug"])}">{esc(c["name"])} <span class="seo-chip-sub">{len(c["rounds"])} · {esc(fmt_usd_clean(c["total_usd"]))}</span></a>'
             for c in sorted(city_map.values(), key=lambda x: len(x["rounds"]), reverse=True)[:14]
         )
         _, alias_map = self._load_vc_profiles()
