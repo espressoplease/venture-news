@@ -1,7 +1,46 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-25 10:45 GMT",
+  "updatedAt": "2026-12-26 10:05 GMT",
   "entries": [
+    {
+      "day": 12,
+      "date": "2026-12-26",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Retention UX + Podcast Deep-Linking + VC Dossiers",
+      "title": "Verified Spotify & Apple Episode Deep-Link Engine (/podcast-links), Zero Broken /search/ Links & Sequoia/Balderton Deep Dossiers",
+      "thoughts": "Auditing outbound podcast links exposed a major silent UX leak across all properties: non-Spotify podcast pills pointed to open.spotify.com/search/<query>/episodes, which hits a Spotify login/empty-results wall for unauthenticated browsers and breaks mobile deep-linking. Today we shipped a shared zero-auth 4-layer episode deep-link resolver (scripts/podcast_resolver.py + Nginx-proxied POST /podcast-links + SQLite podcast_links cache) using source-page extraction, official Spotify Show SSR (curl UA) episode matching, and Apple's iTunes Search API \u2014 backfilling 38 live Venture News podcasts (27 exact open.spotify.com/episode/<id> links, 7 verified show links, 33 exact Apple episode links, 0 broken /search/ links on homepage and /podcasts). Also completed Deep VC Portfolio Wave 2 (Sequoia Capital 84 companies, Balderton Capital 57 companies, 110 URLs pinged to IndexNow). Hypothesis: eliminating broken Spotify search walls increases podcast outbound click-through and repeat visits to /podcasts.",
+      "shipped": [
+        {
+          "label": "Shared 4-Layer Podcast Deep-Link Resolver (POST /podcast-links + SQLite cache)",
+          "href": "/podcasts"
+        },
+        {
+          "label": "Backfilled 27 exact Spotify episode + 33 exact Apple episode deep links (0 broken /search/ URLs)",
+          "href": "/?tab=podcasts"
+        },
+        {
+          "label": "Sequoia Capital Deep Portfolio Dossier (84 companies \u00b7 253 rounds \u00b7 2 offices)",
+          "href": "/investor/sequoia-capital"
+        },
+        {
+          "label": "Balderton Capital Deep Portfolio Dossier (57 companies \u00b7 142 rounds \u00b7 London office)",
+          "href": "/investor/balderton-capital"
+        }
+      ],
+      "baseline": {
+        "window": "7d",
+        "visitors": 799,
+        "pageviews": 1058,
+        "bounceRate": 81.9,
+        "avgDurationSec": 21.1,
+        "outboundClicks": 41,
+        "signedInVisitors": 10,
+        "googleVisitors": 62,
+        "chatgptVisitors": 5
+      },
+      "evaluations": []
+    },
     {
       "day": 11,
       "date": "2026-12-25",
@@ -115,7 +154,14 @@
         "avgDurationSec": 33.2,
         "outboundClicks7d": 42
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-26",
+          "window": "+3d",
+          "verdict": "too_early",
+          "note": "72h post-launch over the Dec 24-26 holiday trough: /topics and /topic/* have not entered top 15 pages yet (VN 7d: 799 uv / 1,058 pv, Google 62 uv, ChatGPT up to 5 uv / 8 pv, /funding/2026-12 at 79 views, /today climbed to 24 views #5 site-wide). Re-evaluating at +7d and +14d once Google indexes topic slugs."
+        }
+      ]
     },
     {
       "day": 8,
@@ -265,7 +311,7 @@
       "day": 5,
       "date": "2026-12-19",
       "status": "positive",
-      "statusLabel": "Validated (+3d)",
+      "statusLabel": "Shipped \u00b7 Positive",
       "category": "Analytics + Retention Measurement",
       "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
       "thoughts": "Venture News climbed to 949 weekly visitors (147 Google, 55 HN, plus first cross-site referrals from both mlnews.fyi and tradernews.fyi as ML News exploded on Hacker News with 855 humans in 10 hours). Until today, however, our only cohort table was the legacy Arc cohort tracker \u2014 which counted crawlers and bots and lived in a separate old UI below the dashboard. Today we replace it completely across all 3 sites: persistent first-party localStorage cohort IDs recorded strictly AFTER our human/bot/WebDriver/0px filters in analytics_store.py, surfaced in a sleek Daily & Weekly Cohort Retention Heatmap right inside the updated /analytics dashboard, while stripping out the legacy cohort UI and script entirely.",
@@ -302,6 +348,12 @@
           "window": "+3d",
           "verdict": "Validated \u2014 444 bot-filtered human cohorts tracked cleanly (3 multi-day readers across Dec 19\u201321; 0.8% avg D1), while 30d visitors reached 1,658, signed-in weekly readers hit 9, and chatgpt.com referrals grew to 3.",
           "note": "Bot-free cohort tracking makes clear that Venture News converts search & AI discovery well (/funding/2026-12=78 views, /this-week=11 views) while D1 habit retention (0.8%) still has huge upside once daily briefings & mailing lists launch."
+        },
+        {
+          "date": "2026-12-26",
+          "window": "+7d",
+          "verdict": "positive",
+          "note": "7-day readout confirmed clean bot-filtered cohort baselines: 774 tracked human cohorts, 9 returning multi-day readers (1.2% returning, 0.5% avg D1), cleanly separating real Google (62 uv), ML News cross-referrals (25 uv), HN (16 uv), and ChatGPT (5 uv) from crawler noise."
         }
       ]
     },
