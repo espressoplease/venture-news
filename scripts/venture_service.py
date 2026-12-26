@@ -1018,6 +1018,19 @@ class VentureHandler(BaseHTTPRequestHandler):
                     return
                 self.send_json(200, ANALYTICS.record(data))
                 return
+            if parsed.path == "/podcast-links":
+                items = data.get("items") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+                if not isinstance(items, list):
+                    self.send_json(400, {"ok": False, "error": "invalid_payload"})
+                    return
+                import podcast_resolver as _pr
+                conn = connect(DB_PATH)
+                try:
+                    links = _pr.resolve_batch_cached(conn, items[:60], max_live_resolves=6)
+                finally:
+                    conn.close()
+                self.send_json(200, {"ok": True, "links": links})
+                return
             if parsed.path != "/venture-round-upsert":
                 self.send_json(404, {"ok": False, "error": "Not found"})
                 return

@@ -3958,6 +3958,13 @@
     return q;
   }
 
+  var EXT_SVG = '<svg class="pod-listen-ext" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
+  var podLinksCache = {};
+
+  function escAttr(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   function isPodcastUrl(href) {
     if (!href) return false;
     try {
@@ -3969,30 +3976,91 @@
     } catch (_) { return false; }
   }
 
-  function buildListenRow(title, showName, href) {
-    var q = cleanPodcastQuery(title, showName);
-    if (!q) return null;
-    var isApple = /podcasts\.apple\.com/i.test(href || '');
-    var isSpotify = /open\.spotify\.com\/(?:episode|show)\//i.test(href || '');
-    var spotifyUrl = isSpotify ? href : ('https://open.spotify.com/search/' + encodeURIComponent(q) + '/episodes');
-    var appleUrl = isApple ? href : ('https://podcasts.apple.com/us/search?term=' + encodeURIComponent(q));
+  function renderListenPills(row, info) {
+    var sp = info && info.spotifyUrl && /^https:\/\/open\.spotify\.com\/(?:episode|show)\//i.test(info.spotifyUrl) ? info.spotifyUrl : '';
+    var ap = info && info.appleUrl && /^https:\/\/podcasts\.apple\.com\//i.test(info.appleUrl) ? info.appleUrl : '';
+    if (!sp && !ap) {
+      row.style.display = 'none';
+      row.innerHTML = '';
+      return;
+    }
+    row.style.display = '';
+    var spTitle = (info && info.spotifyMatch === 'episode') ? 'Listen to episode on Spotify' : 'Open show on Spotify';
+    var html = '<span class="pod-listen-lbl">Listen:</span>';
+    if (sp) {
+      html += '<a class="pod-listen-pill is-spotify" href="' + escAttr(sp) + '" target="_blank" rel="noopener" title="' + escAttr(spTitle) + '">' +
+        SPOTIFY_SVG + '<span>Spotify</span>' + EXT_SVG + '</a>';
+    }
+    if (ap) {
+      html += '<a class="pod-listen-pill is-apple" href="' + escAttr(ap) + '" target="_blank" rel="noopener" title="Listen on Apple Podcasts">' +
+        APPLE_SVG + '<span>Apple Podcasts</span>' + EXT_SVG + '</a>';
+    }
+    row.innerHTML = html;
+  }
 
+  function seedInfoFromHref(href) {
+    var isApple = /podcasts\.apple\.com\/[^?\s]+\/id\d+/i.test(href || '');
+    var isSpotify = /open\.spotify\.com\/(?:episode|show)\/[A-Za-z0-9]{22}/i.test(href || '');
+    return {
+      spotifyUrl: isSpotify ? href : '',
+      spotifyMatch: /open\.spotify\.com\/episode\//i.test(href || '') ? 'episode' : (isSpotify ? 'show' : 'none'),
+      appleUrl: isApple ? href : '',
+      appleMatch: isApple ? 'episode' : 'none'
+    };
+  }
+
+  function resolvePendingRows(pending) {
+    if (!pending.length) return;
+    var toFetch = [];
+    var byUrl = {};
+    for (var i = 0; i < pending.length; i++) {
+      var p = pending[i];
+      if (podLinksCache[p.url]) {
+        renderListenPills(p.row, podLinksCache[p.url]);
+      } else {
+        if (!byUrl[p.url]) {
+          byUrl[p.url] = [];
+          toFetch.push({ url: p.url, title: p.title, source: p.source });
+        }
+        byUrl[p.url].push(p.row);
+      }
+    }
+    if (!toFetch.length) return;
+    fetch('/podcast-links', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: toFetch })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || !data.links) return;
+        Object.keys(data.links).forEach(function (u) {
+          podLinksCache[u] = data.links[u];
+          var rows = byUrl[u] || [];
+          for (var j = 0; j < rows.length; j++) {
+            renderListenPills(rows[j], data.links[u]);
+          }
+        });
+      })
+      .catch(function () {});
+  }
+
+  function buildListenRow(title, showName, href, pending) {
     var row = document.createElement('div');
     row.className = 'pod-listen-row';
-    row.innerHTML =
-      '<span class="pod-listen-lbl">Listen:</span>' +
-      '<a class="pod-listen-pill is-spotify" href="' + spotifyUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Spotify">' +
-        SPOTIFY_SVG + '<span>Spotify</span><span class="pod-listen-ext" aria-hidden="true">↗</span>' +
-      '</a>' +
-      '<a class="pod-listen-pill is-apple" href="' + appleUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Apple Podcasts">' +
-        APPLE_SVG + '<span>Apple Podcasts</span><span class="pod-listen-ext" aria-hidden="true">↗</span>' +
-      '</a>';
+    var seed = seedInfoFromHref(href);
+    renderListenPills(row, podLinksCache[href] || seed);
+    if (pending && (!seed.spotifyUrl || !seed.appleUrl)) {
+      pending.push({ row: row, url: href, title: String(title || '').trim(), source: String(showName || '').trim() });
+    }
     return row;
   }
 
   function enhancePodcastCards(scope) {
     var root = scope || document;
     var cards = root.querySelectorAll ? root.querySelectorAll('.feed-card') : [];
+    var pending = [];
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       if (card.dataset.podLinksDone === '1') continue;
@@ -4004,7 +4072,7 @@
       card.dataset.podLinksDone = '1';
       var showEl = card.querySelector('.feed-meta-sub');
       var showName = showEl ? showEl.textContent : '';
-      var row = buildListenRow(hl.textContent, showName, href);
+      var row = buildListenRow(hl.textContent, showName, href, pending);
       var foot = card.querySelector('.feed-foot');
       if (row && foot) {
         row.classList.add('is-inline-foot');
@@ -4028,11 +4096,12 @@
       var itemHref = itemLink ? (itemLink.getAttribute('href') || '') : '';
       if (itemLink && isPodcastUrl(itemHref)) {
         fat.dataset.podLinksDone = '1';
-        var itemRow = buildListenRow(itemLink.textContent, '', itemHref);
+        var itemRow = buildListenRow(itemLink.textContent, '', itemHref, pending);
         var subTd = fat.querySelector('td.subtext');
         if (itemRow && subTd) subTd.appendChild(itemRow);
       }
     }
+    resolvePendingRows(pending);
   }
 
   function bootPodcastPills() {
