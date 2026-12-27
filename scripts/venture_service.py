@@ -1002,9 +1002,14 @@ class VentureHandler(BaseHTTPRequestHandler):
                     self.send_raw(st, ct, body, cache_sec=csec)
                 else:
                     self.send_json(404, {"ok": False, "error": "Not found"})
+        except (BrokenPipeError, ConnectionResetError):
+            return
         except Exception as exc:
             log.exception("Request failed")
-            self.send_json(500, {"ok": False, "error": str(exc)})
+            try:
+                self.send_json(500, {"ok": False, "error": str(exc)})
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
     def do_POST(self):
         parsed = urlparse(self.path)

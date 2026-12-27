@@ -1189,31 +1189,44 @@ def _vc_domain_for(slug: str, website: str = "") -> str:
 class VentureSEO:
     def __init__(self, connect_fn: Callable[[], sqlite3.Connection]):
         self.connect = connect_fn
+        self._cache_lock = threading.Lock()
+        self._rounds_cache: dict[str, Any] = {"ts": 0.0, "data": None}
+        self._inv_cache: dict[str, Any] = {"ts": 0.0, "rounds_id": None, "data": None}
 
     def _load_all_rounds(self) -> list[dict[str, Any]]:
-        with self.connect() as conn:
-            rows = conn.execute(
-                """
-                SELECT r.id, r.company_slug, r.announced_date, r.amount_usd, r.amount_display,
-                       r.stage, r.stage_group, r.valuation_usd, r.valuation_display,
-                       r.lead_investors_json, r.investors_json, r.founders_json,
-                       r.summary, r.news_links_json, r.source,
-                       c.name, c.domain, c.website, c.description, c.short_description,
-                       c.sector, c.hq, c.founded_year, c.favicon_url
-                FROM funding_rounds r
-                JOIN companies c ON c.slug = r.company_slug
-                ORDER BY r.announced_date DESC, COALESCE(r.amount_usd, 0) DESC
-                """
-            ).fetchall()
-        out = []
-        for row in rows:
-            d = dict(row)
-            d["lead_investors"] = parse_json_list(d.get("lead_investors_json", ""))
-            d["investors"] = parse_json_list(d.get("investors_json", ""))
-            d["founders"] = parse_json_list(d.get("founders_json", ""))
-            d["news_links"] = parse_json_list(d.get("news_links_json", ""))
-            out.append(d)
-        return out
+        now = time.time()
+        cached = self._rounds_cache.get("data")
+        if cached is not None and (now - self._rounds_cache["ts"]) < 45.0:
+            return cached
+        with self._cache_lock:
+            now = time.time()
+            cached = self._rounds_cache.get("data")
+            if cached is not None and (now - self._rounds_cache["ts"]) < 45.0:
+                return cached
+            with self.connect() as conn:
+                rows = conn.execute(
+                    """
+                    SELECT r.id, r.company_slug, r.announced_date, r.amount_usd, r.amount_display,
+                           r.stage, r.stage_group, r.valuation_usd, r.valuation_display,
+                           r.lead_investors_json, r.investors_json, r.founders_json,
+                           r.summary, r.news_links_json, r.source,
+                           c.name, c.domain, c.website, c.description, c.short_description,
+                           c.sector, c.hq, c.founded_year, c.favicon_url
+                    FROM funding_rounds r
+                    JOIN companies c ON c.slug = r.company_slug
+                    ORDER BY r.announced_date DESC, COALESCE(r.amount_usd, 0) DESC
+                    """
+                ).fetchall()
+            out = []
+            for row in rows:
+                d = dict(row)
+                d["lead_investors"] = parse_json_list(d.get("lead_investors_json", ""))
+                d["investors"] = parse_json_list(d.get("investors_json", ""))
+                d["founders"] = parse_json_list(d.get("founders_json", ""))
+                d["news_links"] = parse_json_list(d.get("news_links_json", ""))
+                out.append(d)
+            self._rounds_cache = {"ts": time.time(), "data": out}
+            return out
 
     def _load_vc_profiles(self) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
         profiles: dict[str, dict[str, Any]] = {}
@@ -1254,6 +1267,21 @@ class VentureSEO:
         return {"Pre-Seed & Seed": 0, "Series A": 1, "Series B": 2, "Growth / C+": 3}.get(b, 3)
 
     def _build_investor_index(self, rounds: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        now = time.time()
+        rid = id(rounds)
+        cached = self._inv_cache.get("data")
+        if cached is not None and self._inv_cache.get("rounds_id") == rid and (now - self._inv_cache["ts"]) < 45.0:
+            return cached
+        with self._cache_lock:
+            now = time.time()
+            cached = self._inv_cache.get("data")
+            if cached is not None and self._inv_cache.get("rounds_id") == rid and (now - self._inv_cache["ts"]) < 45.0:
+                return cached
+            inv_map = self._compute_investor_index(rounds)
+            self._inv_cache = {"ts": time.time(), "rounds_id": rid, "data": inv_map}
+            return inv_map
+
+    def _compute_investor_index(self, rounds: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         profiles, alias_map = self._load_vc_profiles()
         by_company: dict[str, list[dict[str, Any]]] = {}
         for r in rounds:

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-27",
   "vcs": [
     {
       "slug": "point-nine-capital",
@@ -63,9 +63,9 @@
       "hq": "San Francisco & Philadelphia",
       "tier": "Top Seed",
       "focus": "Seed-Stage Software & AI",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-27",
+      "companies_count": 50
     },
     {
       "slug": "cherry-ventures",
@@ -74,9 +74,9 @@
       "hq": "Berlin, Germany",
       "tier": "Top Seed EU",
       "focus": "European Pre-Seed & Seed",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-27",
+      "companies_count": 44
     },
     {
       "slug": "andreessen-horowitz",
