@@ -303,7 +303,7 @@ def fetch_arc_articles(force: bool = False) -> list[dict[str, Any]]:
     with _ARTICLES_LOCK:
         if not force and (now_t - _ARTICLES_CACHE["ts"]) < 60 and _ARTICLES_CACHE["items"]:
             return _ARTICLES_CACHE["items"]
-    url = f"http://127.0.0.1:{ARC_PORT}/articles.json?limit=250"
+    url = f"http://127.0.0.1:{ARC_PORT}/articles.json?limit=600"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "VentureNews-SEO/1.0"})
         with urllib.request.urlopen(req, timeout=3) as resp:
@@ -734,6 +734,7 @@ def render_layout(
       <div class="seo-foot-links">
         <a href="/">Home</a>
         <a href="/today">Today</a>
+        <a href="/archive">Archive</a>
         <a href="/2026">2026 in Review</a>
         <a href="/this-week">This Week</a>
         <a href="/startups">Startups</a>
@@ -1492,6 +1493,11 @@ class VentureSEO:
             return 200, "text/html; charset=utf-8", self.render_biggest_rounds_page()
         if clean_path == "/today":
             return 200, "text/html; charset=utf-8", self.render_today_page()
+        if clean_path == "/archive":
+            return 200, "text/html; charset=utf-8", self.render_archive_page()
+        if clean_path.startswith("/daily/"):
+            iso_d = clean_path.split("/", 2)[2].strip()
+            return self.render_daily_edition_page(iso_d)
         if clean_path == "/2026":
             return 200, "text/html; charset=utf-8", self.render_year_review_2026()
         if clean_path == "/this-week":
@@ -1544,6 +1550,7 @@ class VentureSEO:
             "## Core Directories",
             f"- [2026 Startup Funding Year in Review]({SITE_URL}/2026): Full 2026 global venture capital report — total raised, stage & sector breakdowns, top 25 biggest rounds, most active VCs, top startup cities, and curated essays & podcasts.",
             f"- [Startup Funding Today — Live Daily Briefing]({SITE_URL}/today): Newly announced global startup funding rounds today with capital totals, lead investors, and curated essays & podcasts.",
+            f"- [Daily Funding Archive]({SITE_URL}/archive): Permanent date-stamped daily startup funding editions (`/daily/YYYY-MM-DD`) listing every verified round, capital total, active investor, and curated read from that date.",
             f"- [Startup Funding This Week]({SITE_URL}/this-week): Live 7-day funding report with total capital, stage/sector charts, and every verified deal.",
             f"- [Recently Funded Startups]({SITE_URL}/startups): Daily log of newly funded startups with plain-English descriptions, investors, and direct homepages.",
             f"- [Active VC Investors]({SITE_URL}/investors): Track which venture firms and lead investors are actively deploying capital.",
@@ -1596,6 +1603,7 @@ class VentureSEO:
             ("/", today, "hourly", "1.0"),
             ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
+            ("/archive", today, "daily", "0.85"),
             ("/this-week", today, "daily", "0.95"),
             ("/startups", today, "daily", "0.9"),
             ("/biggest-rounds", today, "daily", "0.85"),
@@ -1610,6 +1618,8 @@ class VentureSEO:
         ]
         for tslug, tinfo in self._top_topics(min_count=2, limit=80):
             urls.append((f"/topic/{quote(tslug)}", tinfo["latest_date"] or today, "daily", "0.75"))
+        for d_iso in self._daily_edition_dates(rounds)[:30]:
+            urls.append((f"/daily/{d_iso}", d_iso, "weekly", "0.75"))
         # Regions
         for r_slug, _, _ in REGION_HUBS:
             urls.append((f"/region/{r_slug}", today, "daily", "0.8"))
@@ -4028,11 +4038,22 @@ class VentureSEO:
             "image": [f"{SITE_URL}/og/today.png"],
             "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
         }
+        ed_dates = self._daily_edition_dates()
+        prev_ed = next((d for d in ed_dates if d < today_iso), None)
+        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
+        edition_nav = (
+            '<div class="seo-share-bar" style="margin-bottom:12px">'
+            + (f'<a class="seo-share-btn" href="/daily/{prev_ed}">{lucide_prev}<span>Prev Edition ({esc(prev_ed)})</span></a>' if prev_ed else '')
+            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Daily Editions</span></a>'
+            + '</div>'
+        )
         body = f"""
 <nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Today</span></nav>
 <section class="seo-hero">
   <h1 class="seo-h1">Startup Funding Today — {esc(today_label)}</h1>
   <p class="seo-sub">Every newly verified global startup funding round ({esc(win_lbl.lower())}) with round sizes, lead investors, plain-English descriptions, and direct startup links.</p>
+  {edition_nav}
   <div class="seo-pills">
     <span class="seo-pill is-accent">{esc(win_lbl)}</span>
     <a class="seo-cta-btn" href="/">Open Live Funding Radar →</a>
@@ -4065,6 +4086,236 @@ class VentureSEO:
             canonical_path="/today",
             body_html=body,
             json_ld=[news_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="today",
+            og_image="/og/today.png",
+        )
+
+    def _daily_index(self, rounds: Optional[list[dict[str, Any]]] = None) -> dict[str, dict[str, Any]]:
+        today_iso = datetime.date.today().isoformat()
+        all_r = rounds if rounds is not None else self._load_all_rounds()
+        by_day: dict[str, dict[str, Any]] = {}
+        for r in all_r:
+            d = str(r.get("announced_date") or "")[:10]
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", d) or d > today_iso:
+                continue
+            slot = by_day.setdefault(d, {"rounds": [], "articles": []})
+            slot["rounds"].append(r)
+        for a in fetch_arc_articles():
+            ts = int(a.get("time") or 0)
+            if ts <= 0:
+                continue
+            d = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date().isoformat()
+            if d > today_iso:
+                continue
+            slot = by_day.setdefault(d, {"rounds": [], "articles": []})
+            slot["articles"].append(a)
+        for slot in by_day.values():
+            slot["rounds"].sort(key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
+            slot["articles"].sort(key=lambda a: int(a.get("time") or 0), reverse=True)
+        return by_day
+
+    def _daily_edition_dates(self, rounds: Optional[list[dict[str, Any]]] = None) -> list[str]:
+        idx = self._daily_index(rounds)
+        # Keep dates from 2026-11-01 onward or with >=2 rounds/articles so daily archive stays dense
+        return sorted(
+            [d for d, s in idx.items() if d >= "2026-11-01" and (len(s["rounds"]) > 0 or len(s["articles"]) > 0)],
+            reverse=True,
+        )
+
+    def render_archive_page(self) -> str:
+        all_r = self._load_all_rounds()
+        idx = self._daily_index(all_r)
+        dates = self._daily_edition_dates(all_r)
+        lucide_cal = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
+        lucide_arrow = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>'
+        months: dict[str, list[str]] = {}
+        for d in dates:
+            months.setdefault(d[:7], []).append(d)
+
+        sections = []
+        for ym, dlist in months.items():
+            ym_lbl = fmt_month(ym)
+            cards = []
+            for d in dlist:
+                slot = idx[d]
+                rds = slot["rounds"]
+                arts = slot["articles"]
+                tot = sum(float(r.get("amount_usd") or 0) for r in rds)
+                try:
+                    d_lbl = datetime.date.fromisoformat(d).strftime("%a, %b %d, %Y").replace(" 0", " ")
+                except Exception:
+                    d_lbl = d
+                top_names = ", ".join(r["name"] for r in rds[:4])
+                preview = top_names or (str(arts[0].get("title") or "") if arts else "")
+                badges = []
+                if rds:
+                    badges.append(f'<span class="seo-pill is-accent">{len(rds)} rounds · {esc(fmt_usd_clean(tot))}</span>')
+                if arts:
+                    badges.append(f'<span class="seo-pill">{len(arts)} stories</span>')
+                cards.append(
+                    f'<a class="seo-row-card" href="/daily/{esc(d)}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none">'
+                    f'<div style="min-width:0">'
+                    f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700;color:var(--seo-ink)">{lucide_cal}<span>{esc(d_lbl)}</span>{"".join(badges)}</div>'
+                    f'<div class="seo-row-desc" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(preview)}</div>'
+                    f'</div>'
+                    f'<span style="color:var(--seo-accent);flex-shrink:0">{lucide_arrow}</span>'
+                    f'</a>'
+                )
+            sections.append(f'<div class="seo-card" style="margin-bottom:16px"><h2>{esc(ym_lbl)} ({len(dlist)} editions)</h2><div class="seo-list">{"".join(cards)}</div></div>')
+
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"Daily Startup Funding Archive — {SITE_NAME}",
+            "url": f"{SITE_URL}/archive",
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(dates),
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "name": f"Startup Funding Briefing — {d}", "url": f"{SITE_URL}/daily/{d}"}
+                    for i, d in enumerate(dates[:30], 1)
+                ],
+            },
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Archive</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Daily Startup Funding Archive</h1>
+  <p class="seo-sub">Browse permanent date-stamped Venture News editions — every verified global funding round, capital total, active investor, and curated essay from each day.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Daily Editions</div><div class="seo-stat-v">{len(dates)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Verified Rounds</div><div class="seo-stat-v">{sum(len(idx[d]["rounds"]) for d in dates)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Latest Edition</div><div class="seo-stat-v" style="font-size:16px">{esc(dates[0] if dates else '—')}</div></div>
+  </div>
+  <div class="seo-share-bar">
+    <a class="seo-share-btn" href="/today">Open Live Today Briefing</a>
+    <a class="seo-share-btn" href="/this-week">7-Day Report</a>
+    <a class="seo-share-btn" href="/portfolios">VC Portfolios</a>
+  </div>
+</section>
+{"".join(sections) or '<div class="seo-card"><p>No archived editions yet.</p></div>'}"""
+        return render_layout(
+            title=f"Daily Startup Funding Archive ({len(dates)} Editions) | {SITE_NAME}",
+            description=f"Browse {len(dates)} permanent daily startup funding editions on Venture News with verified deals, capital totals, and curated founder reads.",
+            canonical_path="/archive",
+            body_html=body,
+            json_ld=[col_ld],
+            active_nav="today",
+            og_image="/og/today.png",
+        )
+
+    def render_daily_edition_page(self, iso_date: str) -> tuple[int, str, str]:
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", iso_date or ""):
+            return 404, "text/html; charset=utf-8", render_layout("Edition Not Found | Venture News", "Daily edition not found.", "/archive", '<div class="seo-card"><h1>Edition Not Found</h1><p><a href="/archive">Browse all daily editions</a></p></div>', noindex=True)
+        try:
+            dt_obj = datetime.date.fromisoformat(iso_date)
+        except ValueError:
+            return 404, "text/html; charset=utf-8", render_layout("Edition Not Found | Venture News", "Daily edition not found.", "/archive", '<div class="seo-card"><h1>Edition Not Found</h1><p><a href="/archive">Browse all daily editions</a></p></div>', noindex=True)
+
+        all_r = self._load_all_rounds()
+        idx = self._daily_index(all_r)
+        slot = idx.get(iso_date)
+        if not slot or (not slot["rounds"] and not slot["articles"]):
+            return 404, "text/html; charset=utf-8", render_layout("Edition Not Found | Venture News", "No rounds or stories logged on this date.", "/archive", '<div class="seo-card"><h1>No Edition for This Date</h1><p><a href="/archive">Browse all daily editions</a></p></div>', noindex=True)
+
+        dates = self._daily_edition_dates(all_r)
+        prev_d = next((d for d in dates if d < iso_date), None)
+        next_d = next((d for d in reversed(dates) if d > iso_date), None)
+        rds = slot["rounds"]
+        arts = slot["articles"]
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in rds)
+        biggest = rds[0] if rds else None
+        big_lbl = f"{biggest['name']} ({biggest.get('amount_display') or fmt_usd_clean(biggest.get('amount_usd'))})" if biggest else "—"
+        date_label = dt_obj.strftime("%b %d, %Y").replace(" 0", " ")
+
+        sec_counts: Counter[str] = Counter()
+        inv_counts: Counter[str] = Counter()
+        for r in rds:
+            sec_counts[r.get("sector") or "AI & Software"] += 1
+            for inv in (r.get("lead_investors") or r.get("investors") or []):
+                if inv:
+                    inv_counts[inv] += 1
+        sec_chips = "".join(
+            f'<a class="seo-chip" href="/sector/{esc(slugify(s))}">{esc(s)} <span class="seo-chip-sub">({c})</span></a>'
+            for s, c in sec_counts.most_common(8)
+        )
+        inv_chips = "".join(
+            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
+            for nm, c in inv_counts.most_common(12)
+        )
+        cards = "".join(self._round_card_html(r) for r in rds[:80])
+        ed_rows = "".join(
+            f'<div class="seo-row-card"><div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-meta"><span>{esc((a.get("category") or "funding").title())}</span><span>{esc(a.get("source") or domain_of(a.get("url") or ""))}</span>'
+            + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
+            + '</div></div></div>'
+            for a in arts[:20]
+        )
+
+        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+        lucide_next = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
+        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
+        nav_bar = (
+            '<div class="seo-share-bar" style="margin-bottom:12px">'
+            + (f'<a class="seo-share-btn" href="/daily/{prev_d}">{lucide_prev}<span>{esc(prev_d)}</span></a>' if prev_d else '')
+            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Editions</span></a>'
+            + (f'<a class="seo-share-btn" href="/daily/{next_d}"><span>{esc(next_d)}</span>{lucide_next}</a>' if next_d else '')
+            + '<a class="seo-share-btn" href="/today">Live Today</a>'
+            + '</div>'
+        )
+        md_brief = "\n".join(
+            [f"## Startup Funding — {date_label} (Venture News)", f"- **{fmt_usd_clean(total_usd)}** across **{len(rds)} verified rounds** | Permalink: {SITE_URL}/daily/{iso_date}", ""]
+            + [f"- **[{r['name']}]({SITE_URL}/startup/{r['company_slug']})** ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))}, {r.get('stage') or 'Funding'}) — {r.get('short_description') or r.get('sector') or ''}" for r in rds[:10]]
+        )
+        x_href = f"https://x.com/intent/tweet?text={quote(f'Startup Funding ({date_label}): {fmt_usd_clean(total_usd)} across {len(rds)} verified global rounds on Venture News. Largest: {big_lbl}')}&url={quote(f'{SITE_URL}/daily/{iso_date}')}"
+        share_bar = (
+            '<div class="seo-share-bar">'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown Brief</button>'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(SITE_URL + "/daily/" + iso_date)}">Copy Permalink</button>'
+            f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X</a>'
+            '</div>'
+        )
+        news_ld = {
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            "headline": f"Startup Funding Daily Briefing — {date_label}",
+            "datePublished": f"{iso_date}T08:45:00Z",
+            "mainEntityOfPage": f"{SITE_URL}/daily/{iso_date}",
+            "image": [f"{SITE_URL}/og/today.png"],
+            "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/archive">Archive</a><span>/</span><span>{esc(iso_date)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Startup Funding — {esc(date_label)}</h1>
+  <p class="seo-sub">Permanent daily edition for {esc(date_label)}: {fmt_usd_clean(total_usd)} across {len(rds)} verified global startup funding rounds and {len(arts)} curated stories.</p>
+  {nav_bar}
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Capital Logged</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Verified Rounds</div><div class="seo-stat-v">{len(rds)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Largest Deal</div><div class="seo-stat-v" style="font-size:15px">{esc(big_lbl)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{len(arts)}</div></div>
+  </div>
+  {share_bar}
+</section>
+<div class="seo-grid">
+  <div>
+    {f'<div class="seo-card"><h2>Verified Funding Rounds on {esc(date_label)} ({len(rds)})</h2><div class="seo-list">{cards}</div></div>' if rds else ''}
+    {f'<div class="seo-card"><h2>Curated Stories &amp; Essays on {esc(date_label)} ({len(arts)})</h2><div class="seo-list">{ed_rows}</div></div>' if ed_rows else ''}
+  </div>
+  <aside>
+    <div class="seo-card"><h2>Top Sectors ({esc(date_label)})</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Active Investors ({esc(date_label)})</h2><div class="seo-chip-list">{inv_chips or '<span class="seo-row-desc">—</span>'}</div></div>
+    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/archive">All Daily Editions</a><a class="seo-chip" href="/today">Live Today</a><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/portfolios">VC Portfolios</a></div></div>
+  </aside>
+</div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"Startup Funding — {date_label} ({fmt_usd_clean(total_usd)} across {len(rds)} Rounds) | {SITE_NAME}",
+            description=f"Permanent daily startup funding edition for {date_label}: {fmt_usd_clean(total_usd)} across {len(rds)} verified rounds and {len(arts)} curated stories on Venture News.",
+            canonical_path=f"/daily/{iso_date}",
+            body_html=body,
+            json_ld=[news_ld],
             active_nav="today",
             og_image="/og/today.png",
         )

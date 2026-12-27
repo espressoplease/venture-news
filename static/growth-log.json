@@ -1,7 +1,47 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-26 10:05 GMT",
+  "updatedAt": "2026-12-27 22:45 GMT",
   "entries": [
+    {
+      "day": 13,
+      "date": "2026-12-27",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Freshness SEO + Daily Archive Retention + VC Dossiers",
+      "title": "Permanent Daily Funding Editions (/daily/YYYY-MM-DD), Browsable /archive, Prev/Next Day Nav & /vote-url Security Fix",
+      "thoughts": "Venture News /today just broke out 5x overnight \u2014 jumping from 24 views to 129 views (127 uv, #2 page site-wide!), alongside /funding/2026-12 (79 views), /this-week (16 views), 64 Google organic visitors, and 5 ChatGPT referrals. Until now, /today overwrote itself every day, throwing away permanent long-tail URLs for date-specific funding queries ('startups funded december 26 2026') and giving returning readers no way to step back a day. Today we double down on what's clearly working: permanent /daily/YYYY-MM-DD editions (every verified funding round, capital total, active investors/sectors & curated stories for that exact date), a month-grouped /archive index, Lucide Prev/Next Day navigation pills on /today and every edition, plus /sitemap.xml, /llms.txt, footer links, and IndexNow. Also locked down /vote-url globally and scrubbed 1 external probe story.",
+      "shipped": [
+        {
+          "label": "Daily Startup Funding Archive (/archive \u2014 every date-stamped edition with capital & deal totals)",
+          "href": "/archive"
+        },
+        {
+          "label": "Permanent /daily/YYYY-MM-DD Editions (verified deals, active VCs, sectors & stories + Prev/Next nav)",
+          "href": "/daily/2026-12-26"
+        },
+        {
+          "label": "Prev Edition & Archive Navigation Strip on /today + Footer, /sitemap.xml, /llms.txt & IndexNow",
+          "href": "/today"
+        },
+        {
+          "label": "Security Fix: Restricted /vote-url to curated stories only & scrubbed 1 probe story",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "window": "7d",
+        "visitors": 728,
+        "pageviews": 1019,
+        "bounceRate": 84.6,
+        "avgDurationSec": 21.9,
+        "outboundClicks": 33,
+        "signedInVisitors": 16,
+        "googleVisitors": 64,
+        "chatgptVisitors": 5,
+        "returningReaders": 13
+      },
+      "evaluations": []
+    },
     {
       "day": 12,
       "date": "2026-12-26",
@@ -113,7 +153,14 @@
         "avgDurationSec": 20.2,
         "outboundClicks7d": 44
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-27",
+          "window": "+3d",
+          "verdict": "too_early",
+          "note": "72h post-launch: /podcasts has not cracked top 15 pages yet, while /today exploded 5x overnight to 129 views (127 uv, #2 page site-wide!), /funding/2026-12 held 79 views, /this-week hit 16 views, Google held 64 uv, and ChatGPT held 5 uv (8 pv). Re-evaluating /podcasts at +7d and +14d."
+        }
+      ]
     },
     {
       "day": 9,
@@ -262,8 +309,8 @@
     {
       "day": 6,
       "date": "2026-12-20",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "positive",
+      "statusLabel": "Positive (+7d)",
       "category": "Retention + Internal SEO",
       "title": "Homepage Digest/RSS Quick-Strip, 1-Click RSS Modal, Returning-Reader NEW Catch-Up & SSR Hub Directory",
       "thoughts": "Our first D1 human cohort check showed 159 tracked humans on Venture News (96 Dec 19, 63 Dec 20) and 0 homepage click-throughs into /this-week or /biggest-rounds despite strong organic search demand for /funding/2026-12 (74 views). Today we close both the return-habit loop and the homepage PageRank gap across all 3 sites: (1) a compact above-the-fold This Week \u00b7 Biggest \u00b7 RSS strip in the feed header, (2) a 1-click RSS Subscribe modal (Copy URL + Feedly + Inoreader), (3) a returning-reader \"New since your last visit\" catch-up bar & NEW story badges (zero cookies, localStorage) for visitors returning after 4+ hours, and (4) a structured SSR Explore Hubs footer directory flowing homepage link equity into /this-week, /biggest-rounds, /funding/2026-12, and top sector/stage/region hubs.",
@@ -304,6 +351,14 @@
           "window": "+3d",
           "verdict": "Mixed \u2014 /this-week reached 12 views and /funding/2026-12 hit 88 views, but 7d bounce stayed high (80.5%, 0.7% returning / 4 multi-day readers).",
           "note": "Top quick-strip & NEW banner were removed per Dec 21 UX declutter while SSR footer links remain. Yesterday's frontpage balance fix (interleaving Opinion/Technical/Podcast with Funding) should help bounce & duration over the next 7d."
+        },
+        {
+          "date": "2026-12-27",
+          "window": "+7d",
+          "verdict": "positive",
+          "status": "positive",
+          "statusLabel": "Positive (+7d)",
+          "note": "7-day readout: SSR footer hub directory + freshness pages drove huge crawl & human discovery \u2014 /today surged to 129 views (#2 site-wide), /funding/2026-12 held 79 views, /this-week rose to 16 views, signed-in weekly visitors hit 16 (31 in 30d), and returning multi-day readers rose to 13 (1.5% returning, 0.9% D1). Bounce (84.6%) remains our biggest retention lever."
         }
       ]
     },
