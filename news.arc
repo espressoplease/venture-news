@@ -2265,6 +2265,8 @@
             target (unless toself "_blank")
             rel    (if toself
                         nil
+                       (no (is s!ip "market-backlog"))
+                        "nofollow ugc noopener"
                        (> (realscore s) follow-threshold*)
                         "noopener"
                         "nofollow noopener"))

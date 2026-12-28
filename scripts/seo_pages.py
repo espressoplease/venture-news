@@ -1941,7 +1941,7 @@ class VentureSEO:
         news_html = ""
         if news_items:
             n_rows = "".join(
-                f'<div class="seo-row-card"><div><div class="seo-row-title"><a href="{esc(with_ref(u))}" target="_blank" rel="noopener">{esc(t)}</a></div>'
+                f'<div class="seo-row-card"><div><div class="seo-row-title"><a href="{esc(with_ref(u))}" target="_blank" rel="nofollow ugc noopener">{esc(t)}</a></div>'
                 f'<div class="seo-row-meta"><span>{esc(src)}</span></div></div></div>'
                 for t, u, src in news_items[:8]
             )
@@ -3538,7 +3538,7 @@ class VentureSEO:
         disc = f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else ""
         return (
             '<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(url))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(url))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
             f'<div class="seo-row-meta"><span>{esc(cat)}</span><span>{esc(src)}</span>{disc}</div>'
             '</div></div>'
         )
@@ -4013,7 +4013,7 @@ class VentureSEO:
         ][:8]
         ed_rows = "".join(
             f'<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
             f'<div class="seo-row-meta"><span>{esc((a.get("category") or "").title())}</span><span>{esc(a.get("source") or domain_of(a.get("url") or ""))}</span>'
             + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
             + '</div></div></div>'
@@ -4284,7 +4284,7 @@ class VentureSEO:
         cards = "".join(self._round_card_html(r) for r in rds[:80])
         ed_rows = "".join(
             f'<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
             f'<div class="seo-row-meta"><span>{esc((a.get("category") or "funding").title())}</span><span>{esc(a.get("source") or domain_of(a.get("url") or ""))}</span>'
             + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
             + '</div></div></div>'
@@ -4591,7 +4591,7 @@ class VentureSEO:
         arts.sort(key=lambda x: (int(x.get("score") or 0), int(x.get("time") or 0)), reverse=True)
         ed_rows = "".join(
             f'<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
             f'<div class="seo-row-meta"><span class="seo-pill">{esc((a.get("category") or "read").title())}</span><span>{esc(domain_of(a.get("url") or ""))}</span>'
             + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
             + f'</div></div></div>'
