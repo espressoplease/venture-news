@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-28",
   "vcs": [
     {
       "slug": "point-nine-capital",
@@ -85,9 +85,9 @@
       "hq": "Menlo Park, CA",
       "tier": "Tier-1",
       "focus": "AI, Bio, Defense, Fintech, Crypto",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-28",
+      "companies_count": 95
     },
     {
       "slug": "creandum",
@@ -96,9 +96,9 @@
       "hq": "Stockholm & London",
       "tier": "Tier-1 EU",
       "focus": "European Early-Stage Category Leaders",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-28",
+      "companies_count": 50
     },
     {
       "slug": "union-square-ventures",
