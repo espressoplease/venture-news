@@ -41,6 +41,7 @@ SISTER_HOSTS = {
     "venturenews.fyi", "www.venturenews.fyi",
     "tradernews.fyi", "www.tradernews.fyi",
     "mlnews.fyi", "www.mlnews.fyi",
+    "f1news.fyi", "www.f1news.fyi",
 }
 SIGNED_PARAMS = {"x-amz-signature", "signature", "googleaccessid", "sig", "token"}
 
@@ -750,6 +751,7 @@ def render_layout(
         <a href="/advertise">Advertise</a>
         <a href="https://tradernews.fyi">Trader News</a>
         <a href="https://mlnews.fyi">ML News</a>
+        <a href="https://f1news.fyi">F1 News</a>
         <a href="mailto:{SITE_EMAIL}">Contact</a>
       </div>
     </footer>
@@ -780,6 +782,7 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-sister { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 11px; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 12.5px; line-height: 1; text-decoration: none; white-space: nowrap; }
   .vn-sister.is-tn { background: #e9f5ed; border: 1px solid #b8dcbf; color: #236336; }
   .vn-sister.is-ml { background: #f3eefa; border: 1px solid #d8cbf6; color: #6d28d9; }
+  .vn-sister.is-f1 { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
   .vn-login-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 8px; background: #3b49b8; color: #ffffff; font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1; text-decoration: none; white-space: nowrap; }
   .vn-login-btn:hover { background: #2f3b9e; text-decoration: none; }
 
@@ -1043,8 +1046,9 @@ def render_vn_native_layout(
         </nav>
       </div>
       <div class="vn-topbar-right">
-        <a class="vn-sister is-tn" href="https://tradernews.fyi" target="_blank" rel="noopener">Trader News ↗</a>
-        <a class="vn-sister is-ml" href="https://mlnews.fyi" target="_blank" rel="noopener">ML News ↗</a>
+        <a class="vn-sister is-tn" href="https://tradernews.fyi" target="_blank" rel="noopener"><span>Trader News</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+        <a class="vn-sister is-ml" href="https://mlnews.fyi" target="_blank" rel="noopener"><span>ML News</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+        <a class="vn-sister is-f1" href="https://f1news.fyi" target="_blank" rel="noopener"><span>F1 News</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
         <a class="vn-login-btn" href="/login">Sign in</a>
       </div>
     </div>
@@ -1584,7 +1588,7 @@ class VentureSEO:
             "",
             "## Core Directories",
             f"- [2026 Startup Funding Year in Review]({SITE_URL}/2026): Full 2026 global venture capital report — total raised, stage & sector breakdowns, top 25 biggest rounds, most active VCs, top startup cities, and curated essays & podcasts.",
-            f"- [Follow & Feeds Hub (RSS, JSON Feed & Network OPML)]({SITE_URL}/subscribe): Subscribe to Venture News via RSS 2.0, JSON Feed 1.1 (`/feed.json`), or the 1-click 3-site news.fyi OPML bundle (`/network.opml`).",
+            f"- [Follow & Feeds Hub (RSS, JSON Feed & Network OPML)]({SITE_URL}/subscribe): Subscribe to Venture News via RSS 2.0, JSON Feed 1.1 (`/feed.json`), or the 1-click 4-site news.fyi OPML bundle (`/network.opml`).",
             f"- [Startup Funding Today — Live Daily Briefing]({SITE_URL}/today): Newly announced global startup funding rounds today with capital totals, lead investors, and curated essays & podcasts.",
             f"- [Daily Funding Archive]({SITE_URL}/archive): Permanent date-stamped daily startup funding editions (`/daily/YYYY-MM-DD`) listing every verified round, capital total, active investor, and curated read from that date.",
             f"- [Startup Funding This Week]({SITE_URL}/this-week): Live 7-day funding report with total capital, stage/sector charts, and every verified deal.",
@@ -4369,7 +4373,7 @@ class VentureSEO:
             '<p style="margin:0;font-size:13.5px;color:var(--seo-muted)">Get every verified startup funding round, VC portfolio update &amp; founder podcast in Feedly, Inoreader, or JSON Feed.</p></div>'
             '<div class="seo-share-bar" style="margin:0">'
             f'<a class="seo-cta-btn" href="/subscribe">{lucide_rss}<span>Follow &amp; Feeds</span></a>'
-            f'<a class="seo-share-btn" href="/network.opml">{lucide_layers}<span>3-Site OPML</span></a>'
+            f'<a class="seo-share-btn" href="/network.opml">{lucide_layers}<span>4-Site OPML</span></a>'
             f'<a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed</span></a>'
             '</div></div>'
         )
@@ -4412,7 +4416,7 @@ class VentureSEO:
         return f"""<?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0">
   <head>
-    <title>news.fyi Network — Venture News, Trader News &amp; ML News</title>
+    <title>news.fyi Network — Venture News, Trader News, ML News &amp; F1 News</title>
     <dateCreated>{esc(now_rfc)}</dateCreated>
   </head>
   <body>
@@ -4426,6 +4430,7 @@ class VentureSEO:
       <outline type="rss" text="ML News — All Stories &amp; Paper Explainers" title="ML News — All Stories &amp; Paper Explainers" xmlUrl="https://mlnews.fyi/rss" htmlUrl="https://mlnews.fyi/"/>
       <outline type="rss" text="ML News — Research Papers" title="ML News — Research Papers" xmlUrl="https://mlnews.fyi/rss/paper" htmlUrl="https://mlnews.fyi/?tab=paper"/>
       <outline type="rss" text="ML News — Podcasts" title="ML News — Podcasts" xmlUrl="https://mlnews.fyi/rss/podcasts" htmlUrl="https://mlnews.fyi/podcasts"/>
+      <outline type="rss" text="F1 News — All Stories &amp; Pit Wall" title="F1 News — All Stories &amp; Pit Wall" xmlUrl="https://f1news.fyi/rss" htmlUrl="https://f1news.fyi/"/>
     </outline>
   </body>
 </opml>
@@ -4457,13 +4462,13 @@ class VentureSEO:
 <nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Subscribe &amp; Feeds</span></nav>
 <section class="seo-hero">
   <h1 class="seo-h1">Follow Venture News — RSS, JSON Feed &amp; Network OPML</h1>
-  <p class="seo-sub">Zero spam, zero tracking pixels. Follow verified daily startup funding briefings in Feedly, Inoreader, NetNewsWire, Slack/Discord bots, or import our full 3-site OPML bundle in one click.</p>
+  <p class="seo-sub">Zero spam, zero tracking pixels. Follow verified daily startup funding briefings in Feedly, Inoreader, NetNewsWire, Slack/Discord bots, or import our full 4-site OPML bundle in one click.</p>
   <div class="seo-share-bar">
     <button type="button" class="seo-cta-btn" data-copy-text="{esc(rss_all)}">{lucide_copy}<span>Copy Main RSS URL</span></button>
     <a class="seo-share-btn" href="https://feedly.com/i/subscription/feed/{quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Feedly</a>
     <a class="seo-share-btn" href="https://www.inoreader.com/?add_feed={quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Inoreader</a>
     <a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed 1.1</span></a>
-    <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download 3-Site OPML</span></a>
+    <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download 4-Site OPML</span></a>
   </div>
 </section>
 <div class="seo-card" style="margin-bottom:18px">
@@ -4482,7 +4487,7 @@ class VentureSEO:
       <a class="seo-share-btn" href="/llms.txt">Open /llms.txt</a>
     </div>
     <div class="seo-row-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div><div class="seo-row-title">3-Site Network OPML Bundle (<code>/network.opml</code>)</div><div class="seo-row-desc">Import Venture News, Trader News, and ML News together into any RSS client in one click.</div></div>
+      <div><div class="seo-row-title">4-Site Network OPML Bundle (<code>/network.opml</code>)</div><div class="seo-row-desc">Import Venture News, Trader News, ML News, and F1 News together into any RSS client in one click.</div></div>
       <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download OPML</span></a>
     </div>
   </div>
@@ -4496,11 +4501,12 @@ class VentureSEO:
     <a class="seo-chip" href="/topics">Per-Topic Feeds</a>
     <a class="seo-chip" href="https://tradernews.fyi/subscribe">Trader News Feeds</a>
     <a class="seo-chip" href="https://mlnews.fyi/subscribe">ML News Feeds</a>
+    <a class="seo-chip" href="https://f1news.fyi/rss">F1 News RSS</a>
   </div>
 </div>"""
         return render_layout(
             title=f"Subscribe & Feeds (RSS, JSON Feed & OPML) | {SITE_NAME}",
-            description="Follow Venture News daily startup funding briefings via RSS 2.0, JSON Feed 1.1, per-topic feeds, or the 3-site news.fyi OPML bundle.",
+            description="Follow Venture News daily startup funding briefings via RSS 2.0, JSON Feed 1.1, per-topic feeds, or the 4-site news.fyi OPML bundle.",
             canonical_path="/subscribe",
             body_html=body,
             active_nav="rss",
