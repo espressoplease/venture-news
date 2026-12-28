@@ -1,7 +1,47 @@
 {
   "site": "Venture News",
-  "updatedAt": "2026-12-27 22:45 GMT",
+  "updatedAt": "2026-12-28 21:15 GMT",
   "entries": [
+    {
+      "day": 14,
+      "date": "2026-12-28",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Retention + Machine-Readable Feeds + Cross-Network OPML + VC Dossiers",
+      "title": "Human-Friendly /subscribe Feeds Hub, JSON Feed 1.1 (/feed.json), 3-Site /network.opml & Inline Follow Cards on /today",
+      "thoughts": "Venture News /today just became our #1 page site-wide at 188 views / 185 uv (outpacing / at 146 views!), pushing 7d visitors to 827 (30d=2,434), Google organic to 71 uv, and ChatGPT to 5 uv. Our #1 bottleneck is converting those 185+ daily briefing visitors from single-visit bounces (87.5% bounce, 1.5% returning) into habitual followers. Today we ship /subscribe (clean Feedly, Inoreader & 1-click Copy URL hub for all 5 desks), JSON Feed 1.1 (/feed.json), a 1-click 3-site /network.opml bundle, and a sleek inline Follow Daily card directly on /today and /daily/* editions \u2014 plus Wave 4 deep VC dossiers (Andreessen Horowitz & Creandum) and our defensive ensure-topstories fix.",
+      "shipped": [
+        {
+          "label": "Human-Friendly Follow & Feeds Hub (/subscribe \u2014 Feedly, Inoreader, Copy URL & Desk Feeds)",
+          "href": "/subscribe"
+        },
+        {
+          "label": "JSON Feed 1.1 (/feed.json \u2014 latest 40 curated funding & venture stories)",
+          "href": "/feed.json"
+        },
+        {
+          "label": "1-Click 3-Site Network OPML Bundle (/network.opml \u2014 Venture + Trader + ML News)",
+          "href": "/network.opml"
+        },
+        {
+          "label": "Inline Follow Strip on /today & /daily/* + Defensive ensure-topstories fix",
+          "href": "/today"
+        }
+      ],
+      "baseline": {
+        "window": "7d",
+        "visitors": 827,
+        "pageviews": 1115,
+        "bounceRate": 87.5,
+        "avgDurationSec": 21.4,
+        "outboundClicks": 31,
+        "signedInVisitors": 17,
+        "googleVisitors": 71,
+        "chatgptVisitors": 5,
+        "returningReaders": 14
+      },
+      "evaluations": []
+    },
     {
       "day": 13,
       "date": "2026-12-27",
@@ -116,7 +156,14 @@
         "avgDurationSec": 20.9,
         "outboundClicks7d": 43
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-28",
+          "window": "+3d",
+          "verdict": "too_early",
+          "note": "72h post-launch: /2026 has not yet entered top 10 pages, while /today surged AGAIN to #1 page site-wide with 188 views / 185 uv (beating / at 146 views!), /funding/2026-12 hit 83 views, Google organic rose 64 -> 71 uv, ChatGPT held 5 uv (8 pv), and 7d total climbed to 827 uv (30d=2,434 uv, 33 signed-in). Re-evaluating /2026 at +7d."
+        }
+      ]
     },
     {
       "day": 10,
@@ -303,6 +350,12 @@
           "window": "+3d",
           "verdict": "Too Early for Long-Tail SEO \u2014 /city/* hubs not yet in 7d top pages, while /funding/2026-12 (81 views), /from (72 views), and /startup/cytacoat (11 views) lead organic hits.",
           "note": "Honest +3d check: Google organic held steady at 66 visitors + 3 chatgpt.com AI referrals in 7d, and /today already reached 9 views (8 uv) within 48h. City funding pages (/cities & /city/*) need 7-21 days for Google indexing \u2014 re-checking at +7d (Dec 28)."
+        },
+        {
+          "date": "2026-12-28",
+          "window": "+7d",
+          "verdict": "too_early",
+          "note": "7-day check: /cities and /city/* hubs haven't broken into top 10 pages yet, whereas /today (188 views), /funding/2026-12 (83 views), and individual startup dossiers (/startup/cytacoat=11, /startup/brain-co=10) dominate search & AI discovery. Keeping /city/* live for +14d/+30d indexing."
         }
       ]
     },

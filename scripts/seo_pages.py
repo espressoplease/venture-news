@@ -745,6 +745,7 @@ def render_layout(
         <a href="/sectors">Sectors</a>
         <a href="/stages">Stages</a>
         <a href="/rss">RSS</a>
+        <a href="/subscribe">Subscribe</a>
         <a href="/submit">Submit</a>
         <a href="/advertise">Advertise</a>
         <a href="https://tradernews.fyi">Trader News</a>
@@ -1519,6 +1520,12 @@ class VentureSEO:
             return self.render_city_page(slug)
         if clean_path == "/biggest-rounds":
             return 200, "text/html; charset=utf-8", self.render_biggest_rounds_page()
+        if clean_path == "/feed.json":
+            return 200, "application/feed+json; charset=utf-8", self.render_json_feed()
+        if clean_path == "/network.opml":
+            return 200, "text/x-opml; charset=utf-8", self.render_network_opml()
+        if clean_path == "/subscribe":
+            return 200, "text/html; charset=utf-8", self.render_subscribe_page()
         if clean_path == "/today":
             return 200, "text/html; charset=utf-8", self.render_today_page()
         if clean_path == "/archive":
@@ -1577,6 +1584,7 @@ class VentureSEO:
             "",
             "## Core Directories",
             f"- [2026 Startup Funding Year in Review]({SITE_URL}/2026): Full 2026 global venture capital report — total raised, stage & sector breakdowns, top 25 biggest rounds, most active VCs, top startup cities, and curated essays & podcasts.",
+            f"- [Follow & Feeds Hub (RSS, JSON Feed & Network OPML)]({SITE_URL}/subscribe): Subscribe to Venture News via RSS 2.0, JSON Feed 1.1 (`/feed.json`), or the 1-click 3-site news.fyi OPML bundle (`/network.opml`).",
             f"- [Startup Funding Today — Live Daily Briefing]({SITE_URL}/today): Newly announced global startup funding rounds today with capital totals, lead investors, and curated essays & podcasts.",
             f"- [Daily Funding Archive]({SITE_URL}/archive): Permanent date-stamped daily startup funding editions (`/daily/YYYY-MM-DD`) listing every verified round, capital total, active investor, and curated read from that date.",
             f"- [Startup Funding This Week]({SITE_URL}/this-week): Live 7-day funding report with total capital, stage/sector charts, and every verified deal.",
@@ -1631,6 +1639,7 @@ class VentureSEO:
             ("/", today, "hourly", "1.0"),
             ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
+            ("/subscribe", today, "weekly", "0.85"),
             ("/archive", today, "daily", "0.85"),
             ("/this-week", today, "daily", "0.95"),
             ("/startups", today, "daily", "0.9"),
@@ -4105,9 +4114,10 @@ class VentureSEO:
   <aside>
     <div class="seo-card"><h2>Top Sectors ({esc(win_lbl)})</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
     <div class="seo-card"><h2>Active Investors ({esc(win_lbl)})</h2><div class="seo-chip-list">{inv_chips or '<span class="seo-row-desc">—</span>'}</div></div>
-    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/biggest-rounds">Biggest Rounds</a><a class="seo-chip" href="/cities">Top Cities</a><a class="seo-chip" href="/investors">Investors</a></div></div>
+    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/subscribe">Follow / RSS</a><a class="seo-chip" href="/archive">Daily Archive</a><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/biggest-rounds">Biggest Rounds</a><a class="seo-chip" href="/portfolios">VC Portfolios</a></div></div>
   </aside>
-</div>"""
+</div>
+{self._follow_strip_html()}"""
         return render_layout(
             title=f"Startup Funding Today ({today_label} · {fmt_usd_clean(total_usd)} across {len(todays)} Rounds) | {SITE_NAME}",
             description=f"Daily global startup funding briefing for {today_label}: {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds including {top5_txt}.",
@@ -4335,9 +4345,10 @@ class VentureSEO:
   <aside>
     <div class="seo-card"><h2>Top Sectors ({esc(date_label)})</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
     <div class="seo-card"><h2>Active Investors ({esc(date_label)})</h2><div class="seo-chip-list">{inv_chips or '<span class="seo-row-desc">—</span>'}</div></div>
-    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/archive">All Daily Editions</a><a class="seo-chip" href="/today">Live Today</a><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/portfolios">VC Portfolios</a></div></div>
+    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/subscribe">Follow / RSS</a><a class="seo-chip" href="/archive">All Daily Editions</a><a class="seo-chip" href="/today">Live Today</a><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/portfolios">VC Portfolios</a></div></div>
   </aside>
-</div>"""
+</div>
+{self._follow_strip_html()}"""
         return 200, "text/html; charset=utf-8", render_layout(
             title=f"Startup Funding — {date_label} ({fmt_usd_clean(total_usd)} across {len(rds)} Rounds) | {SITE_NAME}",
             description=f"Permanent daily startup funding edition for {date_label}: {fmt_usd_clean(total_usd)} across {len(rds)} verified rounds and {len(arts)} curated stories on Venture News.",
@@ -4346,6 +4357,154 @@ class VentureSEO:
             json_ld=[news_ld],
             active_nav="today",
             og_image="/og/today.png",
+        )
+
+    def _follow_strip_html(self) -> str:
+        lucide_rss = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'
+        lucide_layers = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>'
+        lucide_code = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>'
+        return (
+            '<div class="seo-card" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">'
+            '<div><h2 style="margin:0 0 4px;display:flex;align-items:center;gap:7px">' + lucide_rss + '<span>Follow Venture News Daily</span></h2>'
+            '<p style="margin:0;font-size:13.5px;color:var(--seo-muted)">Get every verified startup funding round, VC portfolio update &amp; founder podcast in Feedly, Inoreader, or JSON Feed.</p></div>'
+            '<div class="seo-share-bar" style="margin:0">'
+            f'<a class="seo-cta-btn" href="/subscribe">{lucide_rss}<span>Follow &amp; Feeds</span></a>'
+            f'<a class="seo-share-btn" href="/network.opml">{lucide_layers}<span>3-Site OPML</span></a>'
+            f'<a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed</span></a>'
+            '</div></div>'
+        )
+
+    def render_json_feed(self) -> str:
+        arts = fetch_arc_articles()[:40]
+        items = []
+        for a in arts:
+            u = str(a.get("url") or "").strip()
+            aid = str(a.get("id") or u)
+            ts = int(a.get("time") or 0)
+            pub = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if ts else None
+            entry: dict[str, Any] = {
+                "id": f"{SITE_URL}/item?id={aid}" if a.get("id") else u,
+                "url": f"{SITE_URL}/item?id={a['id']}" if a.get("id") else u,
+                "external_url": with_ref(u) if u else None,
+                "title": str(a.get("title") or "").strip(),
+                "summary": f"{str(a.get('category') or 'Funding').title()} · {str(a.get('source') or domain_of(u))}",
+                "tags": [str(t) for t in (a.get("tags") or []) if t],
+            }
+            if pub:
+                entry["date_published"] = pub
+            if not entry["external_url"]:
+                entry.pop("external_url", None)
+            items.append(entry)
+        payload = {
+            "version": "https://jsonfeed.org/version/1.1",
+            "title": f"{SITE_NAME} — Global Startup Funding & Venture Research",
+            "home_page_url": f"{SITE_URL}/",
+            "feed_url": f"{SITE_URL}/feed.json",
+            "description": "Verified global startup funding rounds, VC portfolio dossiers, founder essays, and VC podcasts.",
+            "icon": f"{SITE_URL}/og/default.png",
+            "language": "en",
+            "items": items,
+        }
+        return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+    def render_network_opml(self) -> str:
+        now_rfc = email.utils.formatdate(usegmt=True)
+        return f"""<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>news.fyi Network — Venture News, Trader News &amp; ML News</title>
+    <dateCreated>{esc(now_rfc)}</dateCreated>
+  </head>
+  <body>
+    <outline text="news.fyi Network" title="news.fyi Network">
+      <outline type="rss" text="Venture News — All Stories" title="Venture News — All Stories" xmlUrl="https://venturenews.fyi/rss" htmlUrl="https://venturenews.fyi/"/>
+      <outline type="rss" text="Venture News — Funding Rounds" title="Venture News — Funding Rounds" xmlUrl="https://venturenews.fyi/rss/funding" htmlUrl="https://venturenews.fyi/today"/>
+      <outline type="rss" text="Venture News — Podcasts" title="Venture News — Podcasts" xmlUrl="https://venturenews.fyi/rss/podcasts" htmlUrl="https://venturenews.fyi/podcasts"/>
+      <outline type="rss" text="Trader News — All Stories" title="Trader News — All Stories" xmlUrl="https://tradernews.fyi/rss" htmlUrl="https://tradernews.fyi/"/>
+      <outline type="rss" text="Trader News — Macro" title="Trader News — Macro" xmlUrl="https://tradernews.fyi/rss/macro" htmlUrl="https://tradernews.fyi/?tab=macro"/>
+      <outline type="rss" text="Trader News — Podcasts" title="Trader News — Podcasts" xmlUrl="https://tradernews.fyi/rss/podcasts" htmlUrl="https://tradernews.fyi/podcasts"/>
+      <outline type="rss" text="ML News — All Stories &amp; Paper Explainers" title="ML News — All Stories &amp; Paper Explainers" xmlUrl="https://mlnews.fyi/rss" htmlUrl="https://mlnews.fyi/"/>
+      <outline type="rss" text="ML News — Research Papers" title="ML News — Research Papers" xmlUrl="https://mlnews.fyi/rss/paper" htmlUrl="https://mlnews.fyi/?tab=paper"/>
+      <outline type="rss" text="ML News — Podcasts" title="ML News — Podcasts" xmlUrl="https://mlnews.fyi/rss/podcasts" htmlUrl="https://mlnews.fyi/podcasts"/>
+    </outline>
+  </body>
+</opml>
+"""
+
+    def render_subscribe_page(self) -> str:
+        rss_all = f"{SITE_URL}/rss"
+        lucide_rss = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'
+        lucide_copy = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>'
+        lucide_layers = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>'
+        lucide_code = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>'
+        feeds = [
+            ("All Curated Stories", "/rss", "Verified funding rounds, founder essays, technical deep dives & VC podcasts."),
+            ("Funding Rounds Only", "/rss/funding", "Newly announced Pre-Seed through Series C+ startup rounds globally."),
+            ("Founder & VC Opinions", "/rss/opinions", "High-signal partner essays, benchmarks & operating playbooks."),
+            ("Technical & Engineering", "/rss/technical", "Startup architecture writeups, AI systems & infrastructure blogs."),
+            ("Startup & VC Podcasts", "/rss/podcasts", "Curated episodes with verified Spotify & Apple Podcasts deep links."),
+        ]
+        feed_rows = "".join(
+            f'<div class="seo-row-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'
+            f'<div><div class="seo-row-title">{esc(lbl)}</div><div class="seo-row-desc">{esc(desc)}</div></div>'
+            f'<div class="seo-share-bar" style="margin:0">'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(SITE_URL + path)}">{lucide_copy}<span>Copy URL</span></button>'
+            f'<a class="seo-share-btn" href="{esc(path)}">{lucide_rss}<span>XML</span></a>'
+            f'</div></div>'
+            for lbl, path, desc in feeds
+        )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Subscribe &amp; Feeds</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Follow Venture News — RSS, JSON Feed &amp; Network OPML</h1>
+  <p class="seo-sub">Zero spam, zero tracking pixels. Follow verified daily startup funding briefings in Feedly, Inoreader, NetNewsWire, Slack/Discord bots, or import our full 3-site OPML bundle in one click.</p>
+  <div class="seo-share-bar">
+    <button type="button" class="seo-cta-btn" data-copy-text="{esc(rss_all)}">{lucide_copy}<span>Copy Main RSS URL</span></button>
+    <a class="seo-share-btn" href="https://feedly.com/i/subscription/feed/{quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Feedly</a>
+    <a class="seo-share-btn" href="https://www.inoreader.com/?add_feed={quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Inoreader</a>
+    <a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed 1.1</span></a>
+    <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download 3-Site OPML</span></a>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>Dedicated Desk Feeds</h2>
+  <div class="seo-list">{feed_rows}</div>
+</div>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>Machine-Readable &amp; AI Agent Endpoints</h2>
+  <div class="seo-list">
+    <div class="seo-row-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div class="seo-row-title">JSON Feed 1.1 (<code>/feed.json</code>)</div><div class="seo-row-desc">Structured JSON feed of the latest 40 curated funding &amp; editorial stories.</div></div>
+      <a class="seo-share-btn" href="/feed.json">{lucide_code}<span>Open /feed.json</span></a>
+    </div>
+    <div class="seo-row-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div class="seo-row-title">LLMs &amp; AI Context Index (<code>/llms.txt</code> &amp; <code>/llms-full.txt</code>)</div><div class="seo-row-desc">Markdown funding radar snapshot with active VC investors, sectors &amp; recent deals.</div></div>
+      <a class="seo-share-btn" href="/llms.txt">Open /llms.txt</a>
+    </div>
+    <div class="seo-row-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div class="seo-row-title">3-Site Network OPML Bundle (<code>/network.opml</code>)</div><div class="seo-row-desc">Import Venture News, Trader News, and ML News together into any RSS client in one click.</div></div>
+      <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download OPML</span></a>
+    </div>
+  </div>
+</div>
+<div class="seo-card">
+  <h2>Explore More</h2>
+  <div class="seo-chip-list">
+    <a class="seo-chip" href="/today">Today's Funding</a>
+    <a class="seo-chip" href="/archive">Daily Archive</a>
+    <a class="seo-chip" href="/portfolios">VC Portfolios</a>
+    <a class="seo-chip" href="/topics">Per-Topic Feeds</a>
+    <a class="seo-chip" href="https://tradernews.fyi/subscribe">Trader News Feeds</a>
+    <a class="seo-chip" href="https://mlnews.fyi/subscribe">ML News Feeds</a>
+  </div>
+</div>"""
+        return render_layout(
+            title=f"Subscribe & Feeds (RSS, JSON Feed & OPML) | {SITE_NAME}",
+            description="Follow Venture News daily startup funding briefings via RSS 2.0, JSON Feed 1.1, per-topic feeds, or the 3-site news.fyi OPML bundle.",
+            canonical_path="/subscribe",
+            body_html=body,
+            active_nav="rss",
+            og_image="/og/default.png",
         )
 
     def render_year_review_2026(self) -> str:
