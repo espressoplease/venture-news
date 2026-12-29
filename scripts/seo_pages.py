@@ -789,6 +789,86 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-login-btn:hover { background: #2f3b9e; text-decoration: none; }
 
   .vn-wrap { max-width: 1240px; margin: 0 auto; padding: 20px 24px 48px; }
+  .vn-wrap.is-wide { max-width: 1360px; }
+  .vn-theme-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e1e2ea; background: #ffffff; color: #35384a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .vn-theme-btn:hover { background: #f1f3f9; color: #111322; }
+
+  /* Root-Led Daily Briefing (/today & /daily/<date>) */
+  .vn-today-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 0 0 16px; }
+  .vn-today-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.025em; color: #111322; line-height: 1.2; }
+  .vn-today-sub { margin: 4px 0 0; font-size: 13.5px; color: #5b6075; line-height: 1.45; }
+  .vn-today-sub strong { color: #111322; font-weight: 700; }
+  .vn-today-nav { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .vn-pill-link { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #dfe2ee; background: #ffffff; color: #35384a; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; }
+  .vn-pill-link:hover { border-color: #3b49b8; color: #273287; background: #f3f5fc; text-decoration: none; }
+  .vn-pill-link.is-active { background: #181a24; border-color: #181a24; color: #ffffff; }
+  .vn-today-split { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(340px, 0.88fr); gap: 18px; align-items: start; }
+  .vn-today-split.is-single { grid-template-columns: minmax(0, 1fr); }
+  .vn-today-deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; align-items: start; }
+  .vn-today-all { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; align-items: start; }
+  .vn-today-all .vn-radar-card { border: 1px solid #e4e7f2; border-radius: 11px; box-shadow: 0 1px 2px rgba(20,24,48,0.025); }
+  .vn-radar-card { padding: 11px 13px; border-bottom: 1px solid #eef0f7; background: #ffffff; transition: background-color 110ms ease; min-width: 0; }
+  .vn-radar-card:last-of-type { border-bottom: 0; }
+  .vn-radar-card:hover { background: #fafbfe; }
+  .vn-radar-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .vn-radar-id { display: flex; align-items: flex-start; gap: 9px; min-width: 0; flex: 1; }
+  .vn-radar-logo { width: 28px; height: 28px; border-radius: 7px; border: 1px solid #e4e7f2; background: #ffffff; object-fit: contain; padding: 3px; flex-shrink: 0; margin-top: 1px; }
+  .vn-radar-mono { width: 28px; height: 28px; border-radius: 7px; border: 1px solid #dfe2ee; background: #f3f5fc; color: #273287; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .vn-radar-name { display: block; font-weight: 700; font-size: 14.5px; color: #111322; line-height: 1.25; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vn-radar-name:hover { color: #3b49b8; text-decoration: none; }
+  .vn-radar-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: #5b6075; }
+  .vn-radar-inv { color: #5b6075; text-decoration: none; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vn-radar-inv:hover { color: #273287; text-decoration: underline; }
+  .vn-radar-right { text-align: right; flex-shrink: 0; }
+  .vn-radar-desc { margin: 7px 0 0; font-size: 13.5px; color: #262938; line-height: 1.42; }
+  .vn-radar-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .vn-radar-city { font-size: 11.5px; color: #747990; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Root-Homepage Feed Card List (Essays, Technical & Podcasts) */
+  .vn-feed-panel { background: #ffffff; border: 1px solid #e4e7f2; border-radius: 13px; box-shadow: 0 1px 2px rgba(20,24,48,0.03); overflow: hidden; margin-bottom: 14px; }
+  .vn-feed-panel-head { padding: 11px 15px; background: #fafbfe; border-bottom: 1px solid #eceff7; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .vn-feed-panel-head h2 { margin: 0; font-size: 13.5px; font-weight: 700; color: #111322; letter-spacing: -0.01em; }
+  .vn-feed-panel-head span { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #747990; }
+  .vn-feed-row { padding: 13px 15px; border-bottom: 1px solid #eef0f7; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; transition: background-color 110ms ease; }
+  .vn-feed-row:last-child { border-bottom: 0; }
+  .vn-feed-row:hover { background: #fafbfe; }
+  .vn-feed-main { min-width: 0; flex: 1; }
+  .vn-feed-title { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.38; color: #111322; text-decoration: none; }
+  .vn-feed-title:hover { color: #273287; text-decoration: none; }
+  .vn-feed-meta { margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #65687a; }
+  .vn-feed-dom { display: inline-flex; align-items: center; gap: 5px; color: #65687a; text-decoration: none; }
+  .vn-feed-dom:hover { color: #273287; text-decoration: underline; }
+  .vn-feed-dom img { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; }
+  .vn-feed-cmt { display: inline-flex; align-items: center; gap: 3px; color: #747990; text-decoration: none; }
+  .vn-feed-cmt:hover { color: #273287; }
+  .vn-feed-right { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; margin-top: 1px; }
+  .vn-cat-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .vn-cat-badge.is-technical { background: #e6f7f2; color: #0f766e; border: 1px solid #bceee0; }
+  .vn-cat-badge.is-opinion { background: #eef1fc; color: #273287; border: 1px solid #cfd6f2; }
+  .vn-cat-badge.is-podcast { background: #f3eefa; color: #6d28d9; border: 1px solid #ddd6fe; }
+  .vn-cat-badge.is-funding { background: #ecfdf5; color: #166534; border: 1px solid #c6f0d6; }
+  .vn-feed-age { font-size: 11.5px; color: #747990; white-space: nowrap; }
+
+  /* Dark mode for native Venture News pages */
+  html[data-theme="dark"] .vn-native-body { background: #101218; color: #eceff7; }
+  html[data-theme="dark"] .vn-topbar { background: #161923; border-bottom-color: #262b3b; }
+  html[data-theme="dark"] .vn-brand, html[data-theme="dark"] .vn-today-title, html[data-theme="dark"] .vn-radar-name, html[data-theme="dark"] .vn-feed-title, html[data-theme="dark"] .vn-col-title, html[data-theme="dark"] .vn-feed-panel-head h2, html[data-theme="dark"] .vn-side-card h3 { color: #f1f3fa; }
+  html[data-theme="dark"] .vn-theme-btn, html[data-theme="dark"] .vn-pill-link, html[data-theme="dark"] .vn-nav a.is-submit, html[data-theme="dark"] .vn-search { background: #1c202d; border-color: #2b3144; color: #d5daf0; }
+  html[data-theme="dark"] .vn-panel, html[data-theme="dark"] .vn-col, html[data-theme="dark"] .vn-radar-card, html[data-theme="dark"] .vn-feed-panel, html[data-theme="dark"] .vn-side-card { background: #161923; border-color: #262b3b; }
+  html[data-theme="dark"] .vn-col-head, html[data-theme="dark"] .vn-feed-panel-head, html[data-theme="dark"] .vn-seg, html[data-theme="dark"] .vn-sort-group { background: #1b1f2c; border-color: #262b3b; }
+  html[data-theme="dark"] .vn-toolbar, html[data-theme="dark"] .vn-radar-card, html[data-theme="dark"] .vn-feed-row, html[data-theme="dark"] .vn-foot { border-color: #242938; }
+  html[data-theme="dark"] .vn-radar-card:hover, html[data-theme="dark"] .vn-feed-row:hover { background: #1b1f2c; }
+  html[data-theme="dark"] .vn-radar-desc { color: #c7cde0; }
+  html[data-theme="dark"] .vn-seg-btn.is-active { background: #262b3b; color: #f1f3fa; }
+  html[data-theme="dark"] .vn-chip { background: #1b1f2c; border-color: #2b3144; color: #d5daf0; }
+  html[data-theme="dark"] .vn-domain-pill { background: #1d2842; border-color: #2e3f68; color: #93b4ff; }
+  @media (max-width: 1080px) {
+    .vn-today-split { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 720px) {
+    .vn-today-deck, .vn-today-all { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; }
+    .vn-today-title { font-size: 19px; }
+  }
   .vn-crumb { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #65687a; margin: 0 0 12px; }
   .vn-crumb a { color: #65687a; text-decoration: none; }
   .vn-crumb a:hover { color: #3b49b8; text-decoration: underline; }
@@ -1002,6 +1082,8 @@ def render_vn_native_layout(
     json_ld: Optional[list[dict[str, Any]]] = None,
     noindex: bool = False,
     og_image: Optional[str] = None,
+    active_nav: str = "portfolios",
+    wide: bool = False,
 ) -> str:
     canonical = f"{SITE_URL}{canonical_path}"
     og_img_url = og_image if (og_image and og_image.startswith("http")) else f"{SITE_URL}{og_image or '/og/default.png'}"
@@ -1010,6 +1092,9 @@ def render_vn_native_layout(
         f'<script type="application/ld+json">{json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")}</script>'
         for obj in (json_ld or [])
     )
+    port_cls = ' class="is-active" aria-current="page"' if active_nav == "portfolios" else ""
+    home_cls = ' class="is-active" aria-current="page"' if active_nav == "home" else ""
+    wrap_cls = "vn-wrap is-wide" if wide else "vn-wrap"
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -1032,17 +1117,20 @@ def render_vn_native_layout(
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(description)}">
   <meta name="twitter:image" content="{esc(og_img_url)}">
+  <script>try{{if(localStorage.getItem('venture-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}}catch(_){{}}</script>
   {ld_scripts}
   <style>{VN_NATIVE_PORTFOLIO_CSS}</style>
+  <script defer src="/pulse.js"></script>
 </head>
 <body class="vn-native-body">
   <header class="vn-topbar">
     <div class="vn-topbar-inner">
       <div class="vn-topbar-left">
         <a class="vn-brand" href="/"><img src="/vn-logo.svg" alt=""><span>Venture News</span></a>
+        <button id="vn-theme-toggle" class="vn-theme-btn" type="button" aria-label="Toggle dark mode"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
         <nav class="vn-nav" aria-label="Primary navigation">
-          <a href="/"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
-          <a href="/portfolios" class="is-active" aria-current="page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg><span>Portfolios</span></a>
+          <a href="/"{home_cls}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+          <a href="/portfolios"{port_cls}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg><span>Portfolios</span></a>
           <a href="/chat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>Chat</span></a>
           <a href="/submit" class="is-submit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Submit</span></a>
         </nav>
@@ -1055,7 +1143,7 @@ def render_vn_native_layout(
       </div>
     </div>
   </header>
-  <main class="vn-wrap">
+  <main class="{wrap_cls}">
     {body_html}
   </main>
   <footer class="vn-foot">
@@ -1063,13 +1151,16 @@ def render_vn_native_layout(
     <div style="display:flex;gap:14px;flex-wrap:wrap">
       <a href="/">Live Radar</a>
       <a href="/today">Today</a>
+      <a href="/archive">Archive</a>
       <a href="/this-week">This Week</a>
+      <a href="/portfolios">Portfolios</a>
       <a href="/startups">Startups</a>
       <a href="/sectors">Sectors</a>
-      <a href="/podcasts">Podcasts</a>
+      <a href="/sources">Sources</a>
       <a href="/rss">RSS</a>
     </div>
   </footer>
+  <script>(function(){{var b=document.getElementById('vn-theme-toggle');if(!b)return;var sun='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';var moon='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';var sync=function(){{b.innerHTML=document.documentElement.getAttribute('data-theme')==='dark'?sun:moon;}};sync();b.addEventListener('click',function(){{var d=document.documentElement.getAttribute('data-theme')==='dark';if(d){{document.documentElement.removeAttribute('data-theme');try{{localStorage.setItem('venture-news.theme.v1','light');}}catch(_){{}}}}else{{document.documentElement.setAttribute('data-theme','dark');try{{localStorage.setItem('venture-news.theme.v1','dark');}}catch(_){{}}}}sync();}});}})();</script>
   <script src="/analytics.js" defer></script>
   <script src="/portfolios-menu.js" defer></script>
 </body>
@@ -4295,6 +4386,372 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             active_nav="topics",
         )
 
+    @staticmethod
+    def _short_date_md(iso_d: str) -> str:
+        s = str(iso_d or "")[:10]
+        try:
+            return datetime.date.fromisoformat(s).strftime("%b %d").replace(" 0", " ")
+        except Exception:
+            return s
+
+    @staticmethod
+    def _short_sector_label(sec: str) -> str:
+        s = (sec or "AI & Software").strip()
+        short_map = {
+            "Robotics & Physical AI": "Robotics",
+            "Bio & Health": "Bio",
+            "Climate & Industry": "Climate",
+            "Defense & Space": "Defense",
+            "Developer & Infra": "DevTools",
+            "Commerce & Logistics": "Commerce",
+        }
+        return short_map.get(s, s)
+
+    @staticmethod
+    def _stage_bucket_label(stage: str, stage_group: str = "") -> str:
+        raw = f"{stage or ''} {stage_group or ''}".lower()
+        if "pre-seed" in raw or "seed" in raw or "angel" in raw or "grant" in raw:
+            return "Seed"
+        if "series a" in raw:
+            return "Series A"
+        if "series b" in raw:
+            return "Series B"
+        return "Series C+"
+
+    @staticmethod
+    def _fmt_rel_age(ts: int) -> str:
+        if not ts:
+            return ""
+        diff = max(0, int(time.time()) - int(ts))
+        if diff < 3600:
+            return f"{max(1, diff // 60)}m"
+        if diff < 86400:
+            return f"{diff // 3600}h"
+        return f"{diff // 86400}d"
+
+    def _native_radar_card_html(self, r: dict[str, Any]) -> str:
+        name = str(r.get("name") or "").strip()
+        slug = str(r.get("company_slug") or slugify(name))
+        amt_usd = float(r.get("amount_usd") or 0)
+        amt_disp = r.get("amount_display") or (fmt_usd_clean(amt_usd) if amt_usd > 0 else "Undisclosed")
+        bucket = self._stage_bucket_label(r.get("stage") or "", r.get("stage_group") or "")
+        scls = _vn_stage_cls(bucket)
+        sec = str(r.get("sector") or "AI & Software").strip()
+        sec_short = self._short_sector_label(sec)
+        sbg, sfg, sbd = _vn_sector_style(sec)
+        leads = [x for x in (r.get("lead_investors") or r.get("investors") or []) if x]
+        lead_str = leads[0] if leads else ""
+        desc = str(r.get("short_description") or "").strip()
+        website = str(r.get("website") or "").strip()
+        dom = self._norm_source_domain(website) or domain_of(website)
+        city = str(r.get("city") or "").strip()
+        country = str(r.get("country") or "").strip()
+        loc = f"{city}, {country}" if (city and country and country.lower() not in city.lower()) else (city or country)
+        short_dt = self._short_date_md(r.get("announced_date") or "")
+        initial = esc(name[:1].upper() or "S")
+        fav_html = (
+            f'<img class="vn-radar-logo" src="https://www.google.com/s2/favicons?domain={esc(quote(dom))}&sz=64" alt="" loading="lazy" '
+            f'onerror="this.outerHTML=\'<span class=&quot;vn-radar-mono&quot;>{initial}</span>\'">'
+            if dom else f'<span class="vn-radar-mono">{initial}</span>'
+        )
+        ext_svg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>'
+        lead_html = (
+            f'<a class="vn-radar-inv" href="/investor/{esc(slugify(lead_str))}" title="{esc(lead_str)}">{esc(lead_str)}</a>'
+            if lead_str else ""
+        )
+        dom_html = (
+            f'<a class="vn-domain-pill" href="{esc(with_ref(website))}" target="_blank" rel="nofollow ugc noopener"><span>{esc(dom)}</span>{ext_svg}</a>'
+            if (website and dom) else ""
+        )
+        search_blob = f"{name} {sec} {bucket} {' '.join(leads)} {desc} {loc}".lower()
+        return (
+            f'<article class="vn-radar-card" data-stage="{esc(bucket)}" data-sector="{esc(sec)}" '
+            f'data-amt="{amt_usd:.0f}" data-date="{esc(str(r.get("announced_date") or ""))}" data-q="{esc(search_blob)}">'
+            f'<div class="vn-radar-top">'
+            f'<div class="vn-radar-id">{fav_html}<div style="min-width:0;flex:1">'
+            f'<a class="vn-radar-name" href="/startup/{esc(slug)}">{esc(name)}</a>'
+            f'<div class="vn-radar-meta">'
+            f'<a class="vn-sec-pill" href="/sector/{esc(slugify(sec))}" style="background:{sbg};color:{sfg};border:1px solid {sbd}">{esc(sec_short)}</a>'
+            f'{lead_html}'
+            f'</div></div></div>'
+            f'<div class="vn-radar-right">'
+            f'<div class="vn-amt {scls}">{esc(amt_disp)}</div>'
+            f'{f"<div class=&quot;vn-sub-date&quot;>{esc(short_dt)}</div>" if short_dt else ""}'
+            f'</div></div>'
+            f'{f"<p class=&quot;vn-radar-desc&quot;>{esc(desc)}</p>" if desc else ""}'
+            f'<div class="vn-radar-foot">{dom_html}{f"<span class=&quot;vn-radar-city&quot;>{esc(loc)}</span>" if loc else ""}</div>'
+            f'</article>'
+        )
+
+    def _native_feed_row_html(self, a: dict[str, Any]) -> str:
+        url = str(a.get("url") or "/")
+        title = str(a.get("title") or "").strip()
+        cat_raw = (a.get("category") or "opinion").strip().lower()
+        cat_cls = cat_raw if cat_raw in ("technical", "opinion", "podcast", "funding") else "opinion"
+        cat_lbl = cat_cls.upper()
+        dom = self._norm_source_domain(url) or domain_of(url)
+        age = self._fmt_rel_age(int(a.get("time") or 0))
+        cmt_svg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>'
+        fav_img = f'<img src="https://www.google.com/s2/favicons?domain={esc(quote(dom))}&sz=32" alt="" loading="lazy" onerror="this.style.display=\'none\'">' if dom else ""
+        dom_html = (
+            f'<a class="vn-feed-dom" href="/source/{esc(quote(dom))}">{fav_img}<span>{esc(dom)}</span></a>'
+            if dom else ""
+        )
+        cmt_cnt = int(a.get("comments") or a.get("descendants") or 0)
+        disc_html = (
+            f'<a class="vn-feed-cmt" href="/item?id={a["id"]}" aria-label="Comments">{cmt_svg}'
+            + (f'<span>{cmt_cnt}</span>' if cmt_cnt > 0 else '')
+            + '</a>'
+            if a.get("id") else ""
+        )
+        return (
+            f'<div class="vn-feed-row">'
+            f'<div class="vn-feed-main">'
+            f'<a class="vn-feed-title" href="{esc(with_ref(url))}" target="_blank" rel="nofollow ugc noopener">{esc(title)}</a>'
+            f'<div class="vn-feed-meta">{dom_html}{disc_html}</div>'
+            f'</div>'
+            f'<div class="vn-feed-right">'
+            f'<span class="vn-cat-badge is-{cat_cls}">{esc(cat_lbl)}</span>'
+            f'{f"<span class=&quot;vn-feed-age&quot;>{esc(age)}</span>" if age else ""}'
+            f'</div>'
+            f'</div>'
+        )
+
+    def _render_native_daily_briefing(
+        self,
+        *,
+        heading: str,
+        crumb_html: str,
+        rounds: list[dict[str, Any]],
+        editorial: list[dict[str, Any]],
+        win_lbl: str,
+        prev_href: Optional[str],
+        prev_label: Optional[str],
+        next_href: Optional[str],
+        next_label: Optional[str],
+        is_today: bool,
+        page_title: str,
+        page_desc: str,
+        canonical_path: str,
+        json_ld: list[dict[str, Any]],
+    ) -> str:
+        ranked = sorted(rounds, key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in ranked)
+
+        sec_counts: Counter[str] = Counter()
+        inv_counts: Counter[str] = Counter()
+        by_stage: dict[str, list[dict[str, Any]]] = {"Seed": [], "Series A": [], "Series B": [], "Series C+": []}
+        by_sector: dict[str, list[dict[str, Any]]] = {}
+        for r in ranked[:80]:
+            sec = str(r.get("sector") or "AI & Software").strip()
+            sec_counts[sec] += 1
+            for inv in (r.get("lead_investors") or r.get("investors") or []):
+                if inv:
+                    inv_counts[inv] += 1
+            bkt = self._stage_bucket_label(r.get("stage") or "", r.get("stage_group") or "")
+            by_stage[bkt].append(r)
+            by_sector.setdefault(sec, []).append(r)
+
+        top_sec = sec_counts.most_common(1)[0][0] if sec_counts else ""
+        stage_cols_html = []
+        for bkt in ("Seed", "Series A", "Series B", "Series C+"):
+            items = by_stage[bkt]
+            if not items:
+                continue
+            scls = _vn_stage_cls(bkt)
+            col_usd = sum(float(x.get("amount_usd") or 0) for x in items)
+            cards_html = "".join(self._native_radar_card_html(x) for x in items)
+            stage_cols_html.append(
+                f'<section class="vn-col" data-col-group="stage">'
+                f'<div class="vn-col-head">'
+                f'<span class="vn-col-title">{_vn_stage_svg(scls)}<span>{esc(bkt)}</span><span class="vn-col-cnt">{len(items)}</span></span>'
+                f'<span class="vn-amt {scls}">{esc(fmt_usd_clean(col_usd) if col_usd > 0 else "—")}</span>'
+                f'</div>'
+                f'{cards_html}'
+                f'</section>'
+            )
+
+        sector_cols_html = []
+        for sec, items in sorted(by_sector.items(), key=lambda kv: (-len(kv[1]), -sum(float(x.get("amount_usd") or 0) for x in kv[1]))):
+            sbg, sfg, sbd = _vn_sector_style(sec)
+            col_usd = sum(float(x.get("amount_usd") or 0) for x in items)
+            cards_html = "".join(self._native_radar_card_html(x) for x in items)
+            sector_cols_html.append(
+                f'<section class="vn-col" data-col-group="sector">'
+                f'<div class="vn-col-head">'
+                f'<span class="vn-col-title"><span class="vn-sec-pill" style="background:{sbg};color:{sfg};border:1px solid {sbd}">{esc(self._short_sector_label(sec))}</span><span class="vn-col-cnt">{len(items)}</span></span>'
+                f'<span class="vn-amt">{esc(fmt_usd_clean(col_usd) if col_usd > 0 else "—")}</span>'
+                f'</div>'
+                f'{cards_html}'
+                f'</section>'
+            )
+
+        all_cards_html = "".join(self._native_radar_card_html(x) for x in ranked[:80])
+        ed_rows_html = "".join(self._native_feed_row_html(a) for a in editorial[:14])
+        sec_chips = "".join(
+            f'<a class="vn-chip" href="/sector/{esc(slugify(s))}"><span>{esc(s)}</span><span class="vn-col-cnt">{c}</span></a>'
+            for s, c in sec_counts.most_common(8)
+        )
+        inv_chips = "".join(
+            f'<a class="vn-chip" href="/investor/{esc(slugify(nm))}"><span>{esc(nm)}</span><span class="vn-col-cnt">{c}</span></a>'
+            for nm, c in inv_counts.most_common(12)
+        )
+
+        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+        lucide_next = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
+        lucide_search = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8c90a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
+
+        sub_parts = []
+        if ranked:
+            sub_parts.append(f"<strong>{esc(fmt_usd_clean(total_usd))}</strong> across <strong>{len(ranked)} verified rounds</strong>")
+        if top_sec:
+            sub_parts.append(f"{esc(top_sec)} leading")
+        if editorial:
+            sub_parts.append(f"{len(editorial)} curated stories")
+        sub_line = " &middot; ".join(sub_parts) or "Daily startup funding radar and curated founder reads."
+
+        nav_pills = (
+            '<div class="vn-today-nav">'
+            + (f'<a class="vn-pill-link" href="{esc(prev_href)}">{lucide_prev}<span>{esc(prev_label or "Prev")}</span></a>' if prev_href else "")
+            + (f'<a class="vn-pill-link" href="{esc(next_href)}"><span>{esc(next_label or "Next")}</span>{lucide_next}</a>' if next_href else "")
+            + f'<a class="vn-pill-link{" is-active" if is_today else ""}" href="/today">Today</a>'
+            + '<a class="vn-pill-link" href="/this-week">7-Day</a>'
+            + '<a class="vn-pill-link" href="/archive">Archive</a>'
+            + '</div>'
+        )
+
+        radar_panel = (
+            '<section class="vn-panel" id="vn-today-radar">'
+            '<div class="vn-toolbar">'
+            '<div class="vn-toolbar-row">'
+            '<div class="vn-seg" role="tablist" aria-label="Group funding rounds">'
+            '<button type="button" class="vn-seg-btn is-active" data-today-view="stages">Stages</button>'
+            '<button type="button" class="vn-seg-btn" data-today-view="sectors">Sectors</button>'
+            '<button type="button" class="vn-seg-btn" data-today-view="all">All</button>'
+            '</div>'
+            '<div class="vn-sort-group" aria-label="Sort funding rounds">'
+            '<button type="button" class="vn-sort-btn is-active" data-today-sort="largest">Largest</button>'
+            '<button type="button" class="vn-sort-btn" data-today-sort="newest">Newest</button>'
+            '</div>'
+            '</div>'
+            '<div class="vn-toolbar-row">'
+            f'<label class="vn-search" style="max-width:none">{lucide_search}<input id="vn-today-search" type="search" placeholder="Filter startups, sectors, or investors..." autocomplete="off"></label>'
+            f'<span class="vn-col-cnt" id="vn-today-count">{len(ranked)} rounds</span>'
+            '</div>'
+            '</div>'
+            f'<div class="vn-today-deck" id="vn-view-stages">{"".join(stage_cols_html)}</div>'
+            f'<div class="vn-today-deck" id="vn-view-sectors" style="display:none">{"".join(sector_cols_html)}</div>'
+            f'<div class="vn-today-all" id="vn-view-all" style="display:none">{all_cards_html}</div>'
+            '</section>'
+        ) if ranked else '<section class="vn-panel" style="padding:20px;color:#65687a;font-size:13.5px">No verified funding rounds logged for this date.</section>'
+
+        right_col_parts = []
+        if ed_rows_html:
+            right_col_parts.append(
+                f'<section class="vn-feed-panel">'
+                f'<div class="vn-feed-panel-head"><h2>Founder Essays, Deep Dives &amp; Podcasts</h2><span>{len(editorial)}</span></div>'
+                f'{ed_rows_html}'
+                f'</section>'
+            )
+        if sec_chips:
+            right_col_parts.append(f'<section class="vn-side-card"><h3>Top Sectors ({esc(win_lbl)})</h3><div class="vn-chip-wrap">{sec_chips}</div></section>')
+        if inv_chips:
+            right_col_parts.append(f'<section class="vn-side-card"><h3>Active Investors ({esc(win_lbl)})</h3><div class="vn-chip-wrap">{inv_chips}</div></section>')
+
+        right_html = f'<aside>{"".join(right_col_parts)}</aside>' if right_col_parts else ""
+        split_cls = "vn-today-split" if right_html else "vn-today-split is-single"
+
+        today_js = """
+<script>(function(){
+  var root = document.getElementById('vn-today-radar');
+  if (!root) return;
+  var view = 'stages', sort = 'largest', q = '';
+  var views = {
+    stages: document.getElementById('vn-view-stages'),
+    sectors: document.getElementById('vn-view-sectors'),
+    all: document.getElementById('vn-view-all')
+  };
+  var cntEl = document.getElementById('vn-today-count');
+  function apply() {
+    Object.keys(views).forEach(function(k){ if (views[k]) views[k].style.display = (k === view ? '' : 'none'); });
+    var activeBox = views[view];
+    if (!activeBox) return;
+    var cards = Array.prototype.slice.call(activeBox.querySelectorAll('.vn-radar-card'));
+    var vis = 0;
+    cards.forEach(function(c){
+      var ok = !q || (c.getAttribute('data-q') || '').indexOf(q) !== -1;
+      c.style.display = ok ? '' : 'none';
+      if (ok) vis++;
+    });
+    if (view === 'stages' || view === 'sectors') {
+      activeBox.querySelectorAll('.vn-col').forEach(function(col){
+        var colCards = Array.prototype.slice.call(col.querySelectorAll('.vn-radar-card'));
+        colCards.sort(function(a, b){
+          if (sort === 'newest') {
+            var d = (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+            if (d !== 0) return d;
+          }
+          return Number(b.getAttribute('data-amt') || 0) - Number(a.getAttribute('data-amt') || 0);
+        });
+        colCards.forEach(function(c){ col.appendChild(c); });
+        var anyVis = colCards.some(function(c){ return c.style.display !== 'none'; });
+        col.style.display = anyVis ? '' : 'none';
+      });
+    } else {
+      cards.sort(function(a, b){
+        if (sort === 'newest') {
+          var d = (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+          if (d !== 0) return d;
+        }
+        return Number(b.getAttribute('data-amt') || 0) - Number(a.getAttribute('data-amt') || 0);
+      });
+      cards.forEach(function(c){ activeBox.appendChild(c); });
+    }
+    if (cntEl) cntEl.textContent = vis + (vis === 1 ? ' round' : ' rounds');
+  }
+  root.querySelectorAll('[data-today-view]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      view = btn.getAttribute('data-today-view') || 'stages';
+      root.querySelectorAll('[data-today-view]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+      apply();
+    });
+  });
+  root.querySelectorAll('[data-today-sort]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      sort = btn.getAttribute('data-today-sort') || 'largest';
+      root.querySelectorAll('[data-today-sort]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+      apply();
+    });
+  });
+  var inp = document.getElementById('vn-today-search');
+  if (inp) inp.addEventListener('input', function(){ q = (inp.value || '').trim().toLowerCase(); apply(); });
+})();</script>"""
+
+        body = f"""
+<nav class="vn-crumb">{crumb_html}</nav>
+<div class="vn-today-head">
+  <div>
+    <h1 class="vn-today-title">{esc(heading)}</h1>
+    <p class="vn-today-sub">{sub_line}</p>
+  </div>
+  {nav_pills}
+</div>
+<div class="{split_cls}">
+  {radar_panel}
+  {right_html}
+</div>
+{today_js}"""
+        return render_vn_native_layout(
+            title=page_title,
+            description=page_desc,
+            canonical_path=canonical_path,
+            body_html=body,
+            json_ld=json_ld,
+            og_image="/og/today.png",
+            active_nav="",
+            wide=True,
+        )
+
     def render_today_page(self) -> str:
         today_dt = datetime.date.today()
         today_iso = today_dt.isoformat()
@@ -4302,88 +4759,19 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
         todays, win_lbl = self._today_rounds()
         total_usd = sum(float(r.get("amount_usd") or 0) for r in todays)
         ranked = sorted(todays, key=lambda r: float(r.get("amount_usd") or 0), reverse=True)
-        biggest = ranked[0] if ranked else None
-        big_lbl = f"{biggest['name']} ({biggest.get('amount_display') or fmt_usd_clean(biggest.get('amount_usd'))})" if biggest else "—"
-
-        sec_counts: Counter[str] = Counter()
-        inv_counts: Counter[str] = Counter()
-        for r in todays:
-            sec_counts[r.get("sector") or "AI & Software"] += 1
-            for inv in (r.get("lead_investors") or r.get("investors") or []):
-                if inv:
-                    inv_counts[inv] += 1
-
-        top_sec = sec_counts.most_common(1)[0][0] if sec_counts else "AI & Software"
-        sec_chips = "".join(
-            f'<a class="seo-chip" href="/sector/{esc(slugify(s))}">{esc(s)} <span class="seo-chip-sub">({c})</span></a>'
-            for s, c in sec_counts.most_common(8)
-        )
-        inv_chips = "".join(
-            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
-            for nm, c in inv_counts.most_common(12)
-        )
-        cards = "".join(self._round_card_html(r) for r in todays[:60])
+        top5_txt = ", ".join(f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in ranked[:5])
 
         arts = fetch_arc_articles()
         cutoff_36h = time.time() - 36 * 3600
         editorial = [
             a for a in arts
             if int(a.get("time") or 0) >= cutoff_36h and (a.get("category") or "").lower() in ("opinion", "technical", "podcast")
-        ][:8]
-        ed_rows = "".join(
-            f'<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
-            f'<div class="seo-row-meta"><span>{esc((a.get("category") or "").title())}</span><span>{esc(a.get("source") or domain_of(a.get("url") or ""))}</span>'
-            + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
-            + '</div></div></div>'
-            for a in editorial
-        )
+        ][:10]
 
-        x_lines = [f"Startup Funding Today ({today_label}) — {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds:", ""]
-        for i, r in enumerate(ranked[:5], 1):
-            amt = r.get("amount_display") or fmt_usd_clean(r.get("amount_usd"))
-            stg = r.get("stage") or r.get("stage_group") or "Funding"
-            desc = r.get("short_description") or r.get("sector") or ""
-            x_lines.append(f"{i}/ {r['name']} — {amt} {stg} ({desc})")
-        x_lines.append(f"\nAll {len(todays)} verified rounds + investor dossiers: {SITE_URL}/today")
-        x_thread = "\n".join(x_lines)
+        ed_dates = self._daily_edition_dates()
+        prev_ed = next((d for d in ed_dates if d < today_iso), None)
+        prev_lbl = self._short_date_md(prev_ed) if prev_ed else None
 
-        slack_lines = [f"*Startup Funding Today ({today_label})* — {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds"]
-        for r in ranked[:6]:
-            amt = r.get("amount_display") or fmt_usd_clean(r.get("amount_usd"))
-            slack_lines.append(f"• <{SITE_URL}/startup/{r['company_slug']}|{r['name']}> — *{amt}* ({r.get('stage') or 'Funding'}) · {r.get('short_description') or r.get('sector') or ''}")
-        slack_lines.append(f"Full live briefing: {SITE_URL}/today")
-        slack_brief = "\n".join(slack_lines)
-
-        md_brief = "\n".join(
-            [f"## Startup Funding Today ({today_label}) — Venture News", f"- **{fmt_usd_clean(total_usd)}** across **{len(todays)} verified rounds** (Top sector: {top_sec})", ""]
-            + [
-                f"- **[{r['name']}]({SITE_URL}/startup/{r['company_slug']})** ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))}, {r.get('stage') or 'Funding'}) — {r.get('short_description') or r.get('sector') or ''}"
-                for r in ranked[:8]
-            ]
-            + [f"\nFull daily briefing: {SITE_URL}/today"]
-        )
-        x_href = f"https://x.com/intent/tweet?text={quote(f'Startup Funding Today ({today_label}): {fmt_usd_clean(total_usd)} across {len(todays)} verified global rounds. Largest: {big_lbl}')}&url={quote(f'{SITE_URL}/today')}"
-        share_bar = (
-            '<div class="seo-share-bar">'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(x_thread)}">Copy X Thread</button>'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(slack_brief)}">Copy Slack Brief</button>'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown</button>'
-            f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X ↗</a>'
-            '</div>'
-        )
-
-        top5_txt = ", ".join(f"{r['name']} ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))})" for r in ranked[:5])
-        faq_html, faq_ld = render_faq_card_and_ld([
-            (
-                f"Which startups raised funding today ({today_label})?",
-                f"Venture News verified {len(todays)} global startup funding rounds ({win_lbl.lower()}) totaling {fmt_usd_clean(total_usd)}, led by {top5_txt}.",
-            ),
-            (
-                f"What is the most active startup funding sector today?",
-                f"{top_sec} leads deal volume today across Seed through Series C+ rounds on Venture News.",
-            ),
-        ])
         news_ld = {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
@@ -4394,57 +4782,21 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             "image": [f"{SITE_URL}/og/today.png"],
             "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
         }
-        ed_dates = self._daily_edition_dates()
-        prev_ed = next((d for d in ed_dates if d < today_iso), None)
-        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
-        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
-        edition_nav = (
-            '<div class="seo-share-bar" style="margin-bottom:12px">'
-            + (f'<a class="seo-share-btn" href="/daily/{prev_ed}">{lucide_prev}<span>Prev Edition ({esc(prev_ed)})</span></a>' if prev_ed else '')
-            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Daily Editions</span></a>'
-            + '</div>'
-        )
-        body = f"""
-<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Today</span></nav>
-<section class="seo-hero">
-  <h1 class="seo-h1">Startup Funding Today — {esc(today_label)}</h1>
-  <p class="seo-sub">Every newly verified global startup funding round ({esc(win_lbl.lower())}) with round sizes, lead investors, plain-English descriptions, and direct startup links.</p>
-  {edition_nav}
-  <div class="seo-pills">
-    <span class="seo-pill is-accent">{esc(win_lbl)}</span>
-    <a class="seo-cta-btn" href="/">Open Live Funding Radar →</a>
-    <a class="seo-pill" href="/this-week">7-Day Report</a>
-    <a class="seo-pill" href="/cities">By City</a>
-  </div>
-  <div class="seo-stats">
-    <div class="seo-stat"><div class="seo-stat-k">Capital Logged</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Verified Rounds</div><div class="seo-stat-v">{len(todays)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Largest Deal</div><div class="seo-stat-v" style="font-size:15px">{esc(big_lbl)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Top Sector</div><div class="seo-stat-v" style="font-size:15px">{esc(top_sec)}</div></div>
-  </div>
-  {share_bar}
-</section>
-<div class="seo-grid">
-  <div>
-    <div class="seo-card"><h2>Verified Funding Rounds ({len(todays)})</h2><div class="seo-list">{cards}</div></div>
-    {f'<div class="seo-card"><h2>Founder Essays, Technical Deep Dives &amp; VC Podcasts</h2><div class="seo-list">{ed_rows}</div></div>' if ed_rows else ''}
-    {faq_html}
-  </div>
-  <aside>
-    <div class="seo-card"><h2>Top Sectors ({esc(win_lbl)})</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
-    <div class="seo-card"><h2>Active Investors ({esc(win_lbl)})</h2><div class="seo-chip-list">{inv_chips or '<span class="seo-row-desc">—</span>'}</div></div>
-    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/subscribe">Follow / RSS</a><a class="seo-chip" href="/archive">Daily Archive</a><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/biggest-rounds">Biggest Rounds</a><a class="seo-chip" href="/portfolios">VC Portfolios</a></div></div>
-  </aside>
-</div>
-{self._follow_strip_html()}"""
-        return render_layout(
-            title=f"Startup Funding Today ({today_label} · {fmt_usd_clean(total_usd)} across {len(todays)} Rounds) | {SITE_NAME}",
-            description=f"Daily global startup funding briefing for {today_label}: {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds including {top5_txt}.",
+        return self._render_native_daily_briefing(
+            heading=f"Startup Funding — {today_label}",
+            crumb_html='<a href="/">Venture News</a><span>/</span><span>Today</span>',
+            rounds=todays,
+            editorial=editorial,
+            win_lbl=win_lbl,
+            prev_href=f"/daily/{prev_ed}" if prev_ed else None,
+            prev_label=prev_lbl,
+            next_href=None,
+            next_label=None,
+            is_today=True,
+            page_title=f"Startup Funding Today ({today_label} · {fmt_usd_clean(total_usd)} across {len(todays)} Rounds) | {SITE_NAME}",
+            page_desc=f"Daily global startup funding briefing for {today_label}: {fmt_usd_clean(total_usd)} across {len(todays)} verified rounds including {top5_txt}.",
             canonical_path="/today",
-            body_html=body,
-            json_ld=[news_ld] + ([faq_ld] if faq_ld else []),
-            active_nav="today",
-            og_image="/og/today.png",
+            json_ld=[news_ld],
         )
 
     def _daily_index(self, rounds: Optional[list[dict[str, Any]]] = None) -> dict[str, dict[str, Any]]:
@@ -4581,58 +4933,7 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
         rds = slot["rounds"]
         arts = slot["articles"]
         total_usd = sum(float(r.get("amount_usd") or 0) for r in rds)
-        biggest = rds[0] if rds else None
-        big_lbl = f"{biggest['name']} ({biggest.get('amount_display') or fmt_usd_clean(biggest.get('amount_usd'))})" if biggest else "—"
         date_label = dt_obj.strftime("%b %d, %Y").replace(" 0", " ")
-
-        sec_counts: Counter[str] = Counter()
-        inv_counts: Counter[str] = Counter()
-        for r in rds:
-            sec_counts[r.get("sector") or "AI & Software"] += 1
-            for inv in (r.get("lead_investors") or r.get("investors") or []):
-                if inv:
-                    inv_counts[inv] += 1
-        sec_chips = "".join(
-            f'<a class="seo-chip" href="/sector/{esc(slugify(s))}">{esc(s)} <span class="seo-chip-sub">({c})</span></a>'
-            for s, c in sec_counts.most_common(8)
-        )
-        inv_chips = "".join(
-            f'<a class="seo-chip" href="/investor/{esc(slugify(nm))}">{esc(nm)} <span class="seo-chip-sub">({c})</span></a>'
-            for nm, c in inv_counts.most_common(12)
-        )
-        cards = "".join(self._round_card_html(r) for r in rds[:80])
-        ed_rows = "".join(
-            f'<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
-            f'<div class="seo-row-meta"><span>{esc((a.get("category") or "funding").title())}</span><span>{esc(a.get("source") or domain_of(a.get("url") or ""))}</span>'
-            + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
-            + '</div></div></div>'
-            for a in arts[:20]
-        )
-
-        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
-        lucide_next = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
-        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
-        nav_bar = (
-            '<div class="seo-share-bar" style="margin-bottom:12px">'
-            + (f'<a class="seo-share-btn" href="/daily/{prev_d}">{lucide_prev}<span>{esc(prev_d)}</span></a>' if prev_d else '')
-            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Editions</span></a>'
-            + (f'<a class="seo-share-btn" href="/daily/{next_d}"><span>{esc(next_d)}</span>{lucide_next}</a>' if next_d else '')
-            + '<a class="seo-share-btn" href="/today">Live Today</a>'
-            + '</div>'
-        )
-        md_brief = "\n".join(
-            [f"## Startup Funding — {date_label} (Venture News)", f"- **{fmt_usd_clean(total_usd)}** across **{len(rds)} verified rounds** | Permalink: {SITE_URL}/daily/{iso_date}", ""]
-            + [f"- **[{r['name']}]({SITE_URL}/startup/{r['company_slug']})** ({r.get('amount_display') or fmt_usd_clean(r.get('amount_usd'))}, {r.get('stage') or 'Funding'}) — {r.get('short_description') or r.get('sector') or ''}" for r in rds[:10]]
-        )
-        x_href = f"https://x.com/intent/tweet?text={quote(f'Startup Funding ({date_label}): {fmt_usd_clean(total_usd)} across {len(rds)} verified global rounds on Venture News. Largest: {big_lbl}')}&url={quote(f'{SITE_URL}/daily/{iso_date}')}"
-        share_bar = (
-            '<div class="seo-share-bar">'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown Brief</button>'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(SITE_URL + "/daily/" + iso_date)}">Copy Permalink</button>'
-            f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X</a>'
-            '</div>'
-        )
         news_ld = {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
@@ -4642,41 +4943,23 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             "image": [f"{SITE_URL}/og/today.png"],
             "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
         }
-        body = f"""
-<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><a href="/archive">Archive</a><span>/</span><span>{esc(iso_date)}</span></nav>
-<section class="seo-hero">
-  <h1 class="seo-h1">Startup Funding — {esc(date_label)}</h1>
-  <p class="seo-sub">Permanent daily edition for {esc(date_label)}: {fmt_usd_clean(total_usd)} across {len(rds)} verified global startup funding rounds and {len(arts)} curated stories.</p>
-  {nav_bar}
-  <div class="seo-stats">
-    <div class="seo-stat"><div class="seo-stat-k">Capital Logged</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Verified Rounds</div><div class="seo-stat-v">{len(rds)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Largest Deal</div><div class="seo-stat-v" style="font-size:15px">{esc(big_lbl)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{len(arts)}</div></div>
-  </div>
-  {share_bar}
-</section>
-<div class="seo-grid">
-  <div>
-    {f'<div class="seo-card"><h2>Verified Funding Rounds on {esc(date_label)} ({len(rds)})</h2><div class="seo-list">{cards}</div></div>' if rds else ''}
-    {f'<div class="seo-card"><h2>Curated Stories &amp; Essays on {esc(date_label)} ({len(arts)})</h2><div class="seo-list">{ed_rows}</div></div>' if ed_rows else ''}
-  </div>
-  <aside>
-    <div class="seo-card"><h2>Top Sectors ({esc(date_label)})</h2><div class="seo-chip-list">{sec_chips or '<span class="seo-row-desc">—</span>'}</div></div>
-    <div class="seo-card"><h2>Active Investors ({esc(date_label)})</h2><div class="seo-chip-list">{inv_chips or '<span class="seo-row-desc">—</span>'}</div></div>
-    <div class="seo-card"><h2>Explore More</h2><div class="seo-chip-list"><a class="seo-chip" href="/subscribe">Follow / RSS</a><a class="seo-chip" href="/archive">All Daily Editions</a><a class="seo-chip" href="/today">Live Today</a><a class="seo-chip" href="/this-week">This Week</a><a class="seo-chip" href="/portfolios">VC Portfolios</a></div></div>
-  </aside>
-</div>
-{self._follow_strip_html()}"""
-        return 200, "text/html; charset=utf-8", render_layout(
-            title=f"Startup Funding — {date_label} ({fmt_usd_clean(total_usd)} across {len(rds)} Rounds) | {SITE_NAME}",
-            description=f"Permanent daily startup funding edition for {date_label}: {fmt_usd_clean(total_usd)} across {len(rds)} verified rounds and {len(arts)} curated stories on Venture News.",
+        html_out = self._render_native_daily_briefing(
+            heading=f"Startup Funding — {date_label}",
+            crumb_html=f'<a href="/">Venture News</a><span>/</span><a href="/archive">Archive</a><span>/</span><span>{esc(date_label)}</span>',
+            rounds=rds,
+            editorial=arts,
+            win_lbl=date_label,
+            prev_href=f"/daily/{prev_d}" if prev_d else None,
+            prev_label=self._short_date_md(prev_d) if prev_d else None,
+            next_href=f"/daily/{next_d}" if next_d else None,
+            next_label=self._short_date_md(next_d) if next_d else None,
+            is_today=False,
+            page_title=f"Startup Funding — {date_label} ({fmt_usd_clean(total_usd)} across {len(rds)} Rounds) | {SITE_NAME}",
+            page_desc=f"Permanent daily startup funding edition for {date_label}: {fmt_usd_clean(total_usd)} across {len(rds)} verified rounds and {len(arts)} curated stories on Venture News.",
             canonical_path=f"/daily/{iso_date}",
-            body_html=body,
             json_ld=[news_ld],
-            active_nav="today",
-            og_image="/og/today.png",
         )
+        return 200, "text/html; charset=utf-8", html_out
 
     def _follow_strip_html(self) -> str:
         lucide_rss = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'
