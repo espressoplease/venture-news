@@ -532,6 +532,7 @@ a:hover { text-decoration: underline; }
   margin-bottom: 16px;
 }
 .seo-card h2 { margin: 0 0 12px; font-size: 16px; letter-spacing: -0.01em; }
+.seo-table-wrap { overflow-x: auto; max-width: 100%; }
 .seo-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .seo-table th {
   text-align: left;
