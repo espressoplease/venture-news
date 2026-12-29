@@ -4464,6 +4464,9 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             if (website and dom) else ""
         )
         search_blob = f"{name} {sec} {bucket} {' '.join(leads)} {desc} {loc}".lower()
+        date_html = f'<div class="vn-sub-date">{esc(short_dt)}</div>' if short_dt else ""
+        desc_html = f'<p class="vn-radar-desc">{esc(desc)}</p>' if desc else ""
+        city_html = f'<span class="vn-radar-city">{esc(loc)}</span>' if loc else ""
         return (
             f'<article class="vn-radar-card" data-stage="{esc(bucket)}" data-sector="{esc(sec)}" '
             f'data-amt="{amt_usd:.0f}" data-date="{esc(str(r.get("announced_date") or ""))}" data-q="{esc(search_blob)}">'
@@ -4476,10 +4479,10 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             f'</div></div></div>'
             f'<div class="vn-radar-right">'
             f'<div class="vn-amt {scls}">{esc(amt_disp)}</div>'
-            f'{f"<div class=&quot;vn-sub-date&quot;>{esc(short_dt)}</div>" if short_dt else ""}'
+            f'{date_html}'
             f'</div></div>'
-            f'{f"<p class=&quot;vn-radar-desc&quot;>{esc(desc)}</p>" if desc else ""}'
-            f'<div class="vn-radar-foot">{dom_html}{f"<span class=&quot;vn-radar-city&quot;>{esc(loc)}</span>" if loc else ""}</div>'
+            f'{desc_html}'
+            f'<div class="vn-radar-foot">{dom_html}{city_html}</div>'
             f'</article>'
         )
 
@@ -4504,6 +4507,7 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             + '</a>'
             if a.get("id") else ""
         )
+        age_html = f'<span class="vn-feed-age">{esc(age)}</span>' if age else ""
         return (
             f'<div class="vn-feed-row">'
             f'<div class="vn-feed-main">'
@@ -4512,7 +4516,7 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             f'</div>'
             f'<div class="vn-feed-right">'
             f'<span class="vn-cat-badge is-{cat_cls}">{esc(cat_lbl)}</span>'
-            f'{f"<span class=&quot;vn-feed-age&quot;>{esc(age)}</span>" if age else ""}'
+            f'{age_html}'
             f'</div>'
             f'</div>'
         )
@@ -4634,9 +4638,9 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             '<button type="button" class="vn-sort-btn" data-today-sort="newest">Newest</button>'
             '</div>'
             '</div>'
-            '<div class="vn-toolbar-row">'
-            f'<label class="vn-search" style="max-width:none">{lucide_search}<input id="vn-today-search" type="search" placeholder="Filter startups, sectors, or investors..." autocomplete="off"></label>'
-            f'<span class="vn-col-cnt" id="vn-today-count">{len(ranked)} rounds</span>'
+            '<div class="vn-toolbar-row" style="flex-wrap:nowrap">'
+            f'<label class="vn-search" style="max-width:none;flex:1">{lucide_search}<input id="vn-today-search" type="search" placeholder="Filter startups, sectors, or investors..." autocomplete="off"></label>'
+            f'<span class="vn-col-cnt" id="vn-today-count" style="white-space:nowrap;flex-shrink:0">{len(ranked)} rounds</span>'
             '</div>'
             '</div>'
             f'<div class="vn-today-deck" id="vn-view-stages">{"".join(stage_cols_html)}</div>'
