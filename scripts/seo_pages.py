@@ -833,7 +833,7 @@ VN_NATIVE_PORTFOLIO_CSS = """
   .vn-feed-row:last-child { border-bottom: 0; }
   .vn-feed-row:hover { background: #fafbfe; }
   .vn-feed-main { min-width: 0; flex: 1; }
-  .vn-feed-title { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.38; color: #111322; text-decoration: none; }
+  .vn-feed-title { display: block; font-size: 17.5px; font-weight: 500; line-height: 1.32; letter-spacing: -0.012em; color: #111322; text-decoration: none; }
   .vn-feed-title:hover { color: #273287; text-decoration: none; }
   .vn-feed-meta { margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #65687a; }
   .vn-feed-dom { display: inline-flex; align-items: center; gap: 5px; color: #65687a; text-decoration: none; }
