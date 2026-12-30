@@ -2202,35 +2202,312 @@ class VentureSEO:
             og_image=f"/og/startup/{slug}.png",
         )
 
+    def _render_native_radar_explorer(
+        self,
+        *,
+        rounds: list[dict[str, Any]],
+        max_client_items: int,
+        dom_prefix: str,
+        search_placeholder: str,
+        default_sort: str = "newest",
+    ) -> tuple[str, str]:
+        """Reusable root-homepage Funding Radar panel (Stages | Sectors | All + sort + search + See N more)."""
+        subset = rounds[:max_client_items]
+        by_stage: dict[str, list[dict[str, Any]]] = {"Seed": [], "Series A": [], "Series B": [], "Series C+": []}
+        compact_rows = []
+        for r in subset:
+            sec = str(r.get("sector") or "AI & Software").strip()
+            leads = [x for x in (r.get("lead_investors") or r.get("investors") or []) if x]
+            bkt = self._stage_bucket_label(r.get("stage") or "", r.get("stage_group") or "")
+            by_stage[bkt].append(r)
+            name = str(r.get("name") or "").strip()
+            slug = str(r.get("company_slug") or slugify(name))
+            amt_usd = float(r.get("amount_usd") or 0)
+            amt_disp = r.get("amount_display") or (fmt_usd_clean(amt_usd) if amt_usd > 0 else "Undisclosed")
+            website = str(r.get("website") or "").strip()
+            dom = self._norm_source_domain(website) or domain_of(website)
+            city = str(r.get("city") or "").strip()
+            country = str(r.get("country") or "").strip()
+            loc = f"{city}, {country}" if (city and country and country.lower() not in city.lower()) else (city or country)
+            sbg, sfg, sbd = _vn_sector_style(sec)
+            compact_rows.append({
+                "n": name,
+                "s": slug,
+                "a": round(amt_usd),
+                "ad": amt_disp,
+                "b": bkt,
+                "sc": _vn_stage_cls(bkt),
+                "sec": sec,
+                "ss": self._short_sector_label(sec),
+                "sbg": sbg,
+                "sfg": sfg,
+                "sbd": sbd,
+                "inv": leads[0] if leads else "",
+                "invs": slugify(leads[0]) if leads else "",
+                "d": str(r.get("short_description") or "").strip(),
+                "w": with_ref(website) if website else "",
+                "dom": dom,
+                "loc": loc,
+                "dt": str(r.get("announced_date") or "")[:10],
+                "md": self._short_date_md(r.get("announced_date") or ""),
+                "q": f"{name} {sec} {bkt} {' '.join(leads)} {r.get('short_description') or ''} {loc}".lower(),
+            })
+
+        lucide_arrow = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>'
+        lucide_search = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8c90a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
+
+        PER_COL = 10
+        ssr_stage_cols = []
+        for bkt in ("Seed", "Series A", "Series B", "Series C+"):
+            items = by_stage[bkt]
+            if not items:
+                continue
+            scls = _vn_stage_cls(bkt)
+            col_usd = sum(float(x.get("amount_usd") or 0) for x in items)
+            cards_html = "".join(self._native_radar_card_html(x) for x in items[:PER_COL])
+            rem = len(items) - PER_COL
+            more_btn = (
+                f'<button type="button" class="vn-col-more" data-expand-col="stage:{esc(bkt)}">'
+                f'<span>See {rem} more</span>{lucide_arrow}</button>'
+                if rem > 0 else ""
+            )
+            ssr_stage_cols.append(
+                f'<section class="vn-col">'
+                f'<div class="vn-col-head">'
+                f'<span class="vn-col-title">{_vn_stage_svg(scls)}<span>{esc(bkt)}</span><span class="vn-col-cnt">{len(items)}</span></span>'
+                f'<span class="vn-amt {scls}">{esc(fmt_usd_clean(col_usd) if col_usd > 0 else "—")}</span>'
+                f'</div>'
+                f'{cards_html}{more_btn}'
+                f'</section>'
+            )
+
+        data_json = json.dumps(compact_rows, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        p = esc(dom_prefix)
+        panel_html = f"""
+<section class="vn-panel" id="{p}-radar">
+  <div class="vn-toolbar">
+    <div class="vn-toolbar-row">
+      <div class="vn-seg" role="tablist" aria-label="Group funding rounds">
+        <button type="button" class="vn-seg-btn is-active" data-radar-view="stages">Stages</button>
+        <button type="button" class="vn-seg-btn" data-radar-view="sectors">Sectors</button>
+        <button type="button" class="vn-seg-btn" data-radar-view="all">All</button>
+      </div>
+      <div class="vn-sort-group" aria-label="Sort funding rounds">
+        <button type="button" class="vn-sort-btn{" is-active" if default_sort == "newest" else ""}" data-radar-sort="newest">Newest</button>
+        <button type="button" class="vn-sort-btn{" is-active" if default_sort == "largest" else ""}" data-radar-sort="largest">Largest</button>
+        <button type="button" class="vn-sort-btn{" is-active" if default_sort == "smallest" else ""}" data-radar-sort="smallest">Smallest</button>
+      </div>
+    </div>
+    <div class="vn-toolbar-row" style="flex-wrap:nowrap">
+      <label class="vn-search" style="max-width:none;flex:1">{lucide_search}<input id="{p}-search" type="search" placeholder="{esc(search_placeholder)}" autocomplete="off"></label>
+      <span class="vn-col-cnt" id="{p}-count" style="white-space:nowrap;flex-shrink:0">{len(subset):,} rounds</span>
+    </div>
+  </div>
+  <div class="vn-today-deck" id="{p}-mount">{"".join(ssr_stage_cols)}</div>
+</section>"""
+
+        script_html = f"""
+<script id="{p}-data" type="application/json">{data_json}</script>
+<script>(function(){{
+  var dataEl = document.getElementById('{p}-data');
+  var root = document.getElementById('{p}-radar');
+  var mount = document.getElementById('{p}-mount');
+  var cntEl = document.getElementById('{p}-count');
+  if (!dataEl || !root || !mount) return;
+  var ALL = [];
+  try {{ ALL = JSON.parse(dataEl.textContent || '[]'); }} catch (_) {{ return; }}
+  var view = 'stages', sort = '{default_sort}', q = '', expanded = {{}}, allLimit = 40;
+  var STAGE_ORDER = ['Seed', 'Series A', 'Series B', 'Series C+'];
+  var EXT_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
+  var ARR_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+  var STAGE_ICO = {{
+    'is-seed': '{_vn_stage_svg("is-seed")}',
+    'is-series-a': '{_vn_stage_svg("is-series-a")}',
+    'is-series-b': '{_vn_stage_svg("is-series-b")}',
+    'is-growth': '{_vn_stage_svg("is-growth")}'
+  }};
+  function esc(s) {{ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }}
+  function fmtUsd(n) {{
+    if (!n || n <= 0) return '—';
+    if (n >= 1e9) return '$' + (n / 1e9).toFixed(2).replace(/\\.?0+$/, '') + 'B';
+    if (n >= 1e6) return '$' + (n / 1e6).toFixed(1).replace(/\\.0$/, '') + 'M';
+    if (n >= 1e3) return '$' + Math.round(n / 1e3) + 'K';
+    return '$' + Math.round(n);
+  }}
+  function cardHtml(r) {{
+    var init = esc((r.n || 'S').slice(0, 1).toUpperCase());
+    var fav = r.dom
+      ? '<img class="vn-radar-logo" src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(r.dom) + '&sz=64" alt="" loading="lazy" onerror="this.outerHTML=\\'<span class=\\\\&quot;vn-radar-mono\\\\&quot;>' + init + '</span>\\'">'
+      : '<span class="vn-radar-mono">' + init + '</span>';
+    var inv = r.inv ? '<a class="vn-radar-inv" href="/investor/' + esc(r.invs) + '" title="' + esc(r.inv) + '">' + esc(r.inv) + '</a>' : '';
+    var domPill = (r.w && r.dom) ? '<a class="vn-domain-pill" href="' + esc(r.w) + '" target="_blank" rel="nofollow ugc noopener"><span>' + esc(r.dom) + '</span>' + EXT_SVG + '</a>' : '';
+    var loc = r.loc ? '<span class="vn-radar-city">' + esc(r.loc) + '</span>' : '';
+    var dt = r.md ? '<div class="vn-sub-date">' + esc(r.md) + '</div>' : '';
+    var desc = r.d ? '<p class="vn-radar-desc">' + esc(r.d) + '</p>' : '';
+    return '<article class="vn-radar-card">' +
+      '<div class="vn-radar-top"><div class="vn-radar-id">' + fav + '<div style="min-width:0;flex:1">' +
+      '<a class="vn-radar-name" href="/startup/' + esc(r.s) + '">' + esc(r.n) + '</a>' +
+      '<div class="vn-radar-meta"><a class="vn-sec-pill" href="/sector/' + esc(r.sec.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')) + '" style="background:' + r.sbg + ';color:' + r.sfg + ';border:1px solid ' + r.sbd + '">' + esc(r.ss) + '</a>' + inv + '</div>' +
+      '</div></div><div class="vn-radar-right"><div class="vn-amt ' + r.sc + '">' + esc(r.ad) + '</div>' + dt + '</div></div>' +
+      desc + '<div class="vn-radar-foot">' + domPill + loc + '</div></article>';
+  }}
+  function sortedList() {{
+    var list = q ? ALL.filter(function(r){{ return r.q.indexOf(q) !== -1; }}) : ALL.slice();
+    list.sort(function(a, b) {{
+      if (sort === 'largest') return (b.a - a.a) || b.dt.localeCompare(a.dt);
+      if (sort === 'smallest') {{
+        var aa = a.a > 0 ? a.a : 1e15, bb = b.a > 0 ? b.a : 1e15;
+        return (aa - bb) || b.dt.localeCompare(a.dt);
+      }}
+      return b.dt.localeCompare(a.dt) || (b.a - a.a);
+    }});
+    return list;
+  }}
+  function render() {{
+    var list = sortedList();
+    if (cntEl) cntEl.textContent = list.length.toLocaleString() + (list.length === 1 ? ' round' : ' rounds');
+    if (!list.length) {{
+      mount.className = '';
+      mount.innerHTML = '<div style="padding:20px;color:#65687a;font-size:13.5px">No matching funding rounds.</div>';
+      return;
+    }}
+    if (view === 'all') {{
+      mount.className = 'vn-today-all';
+      var slice = list.slice(0, allLimit);
+      var rem = list.length - slice.length;
+      mount.innerHTML = slice.map(cardHtml).join('') + (rem > 0 ? '<div style="grid-column:1/-1"><button type="button" class="vn-col-more" style="border:1px solid #e4e7f2;border-radius:10px" data-expand-all="1"><span>Show ' + Math.min(60, rem) + ' more (' + rem + ' remaining)</span>' + ARR_SVG + '</button></div>' : '');
+      return;
+    }}
+    mount.className = 'vn-today-deck';
+    var groups = {{}};
+    list.forEach(function(r){{
+      var k = view === 'stages' ? r.b : r.sec;
+      (groups[k] = groups[k] || []).push(r);
+    }});
+    var keys = view === 'stages'
+      ? STAGE_ORDER.filter(function(k){{ return groups[k] && groups[k].length; }})
+      : Object.keys(groups).sort(function(a, b){{ return groups[b].length - groups[a].length; }});
+    mount.innerHTML = keys.map(function(k){{
+      var items = groups[k];
+      var tot = items.reduce(function(acc, x){{ return acc + (x.a || 0); }}, 0);
+      var expKey = view + ':' + k;
+      var lim = expanded[expKey] ? items.length : 10;
+      var shown = items.slice(0, lim);
+      var rem = items.length - shown.length;
+      var headLeft = view === 'stages'
+        ? (STAGE_ICO[items[0].sc] || '') + '<span>' + esc(k) + '</span><span class="vn-col-cnt">' + items.length + '</span>'
+        : '<span class="vn-sec-pill" style="background:' + items[0].sbg + ';color:' + items[0].sfg + ';border:1px solid ' + items[0].sbd + '">' + esc(items[0].ss) + '</span><span class="vn-col-cnt">' + items.length + '</span>';
+      var amtCls = view === 'stages' ? ('vn-amt ' + items[0].sc) : 'vn-amt';
+      var moreBtn = rem > 0 ? '<button type="button" class="vn-col-more" data-expand-col="' + esc(expKey) + '"><span>See ' + rem + ' more</span>' + ARR_SVG + '</button>' : '';
+      return '<section class="vn-col"><div class="vn-col-head"><span class="vn-col-title">' + headLeft + '</span><span class="' + amtCls + '">' + esc(fmtUsd(tot)) + '</span></div>' + shown.map(cardHtml).join('') + moreBtn + '</section>';
+    }}).join('');
+  }}
+  root.addEventListener('click', function(ev){{
+    var vBtn = ev.target.closest && ev.target.closest('[data-radar-view]');
+    if (vBtn) {{
+      view = vBtn.getAttribute('data-radar-view') || 'stages';
+      root.querySelectorAll('[data-radar-view]').forEach(function(b){{ b.classList.toggle('is-active', b === vBtn); }});
+      render(); return;
+    }}
+    var sBtn = ev.target.closest && ev.target.closest('[data-radar-sort]');
+    if (sBtn) {{
+      sort = sBtn.getAttribute('data-radar-sort') || 'newest';
+      root.querySelectorAll('[data-radar-sort]').forEach(function(b){{ b.classList.toggle('is-active', b === sBtn); }});
+      render(); return;
+    }}
+    var eBtn = ev.target.closest && ev.target.closest('[data-expand-col]');
+    if (eBtn) {{
+      expanded[eBtn.getAttribute('data-expand-col')] = true;
+      render(); return;
+    }}
+    var aBtn = ev.target.closest && ev.target.closest('[data-expand-all]');
+    if (aBtn) {{
+      allLimit += 60;
+      render(); return;
+    }}
+  }});
+  var inp = document.getElementById('{p}-search');
+  if (inp) inp.addEventListener('input', function(){{ q = (inp.value || '').trim().toLowerCase(); allLimit = 40; render(); }});
+}})();</script>"""
+        return panel_html, script_html
+
     def render_startups_index(self) -> str:
         rounds = self._load_all_rounds()
+        rounds.sort(key=lambda r: (str(r.get("announced_date") or ""), float(r.get("amount_usd") or 0)), reverse=True)
         total_usd = sum(float(r.get("amount_usd") or 0) for r in rounds)
-        months = sorted({(r.get("announced_date") or "")[:7] for r in rounds if re.match(r"^\d{4}-\d{2}$", (r.get("announced_date") or "")[:7])}, reverse=True)
-        month_chips = "".join(f'<a class="seo-chip" href="/funding/{esc(m)}">{esc(fmt_month(m))}</a>' for m in months[:8])
-        stage_chips = "".join(f'<a class="seo-chip" href="/stage/{slug}">{esc(label)}</a>' for slug, label, _, _ in STAGE_HUBS)
-        cards = "".join(self._round_card_html(r) for r in rounds[:150])
+        months = sorted(
+            {(r.get("announced_date") or "")[:7] for r in rounds if re.match(r"^\d{4}-\d{2}$", (r.get("announced_date") or "")[:7])},
+            reverse=True,
+        )
+        sec_counts: Counter[str] = Counter()
+        inv_counts: Counter[str] = Counter()
+        for r in rounds:
+            sec_counts[str(r.get("sector") or "AI & Software").strip()] += 1
+            for inv in (r.get("lead_investors") or r.get("investors") or []):
+                if inv:
+                    inv_counts[inv] += 1
+
+        month_chips = "".join(f'<a class="vn-chip" href="/funding/{esc(m)}">{esc(fmt_month(m))}</a>' for m in months[:12])
+        stage_chips = "".join(f'<a class="vn-chip" href="/stage/{slug}">{esc(label)}</a>' for slug, label, _, _ in STAGE_HUBS)
+        sec_chips = "".join(
+            f'<a class="vn-chip" href="/sector/{esc(slugify(s))}"><span>{esc(s)}</span><span class="vn-col-cnt">{c}</span></a>'
+            for s, c in sec_counts.most_common(12)
+        )
+        inv_chips = "".join(
+            f'<a class="vn-chip" href="/investor/{esc(slugify(nm))}"><span>{esc(nm)}</span><span class="vn-col-cnt">{c}</span></a>'
+            for nm, c in inv_counts.most_common(14)
+        )
+
+        nav_pills = (
+            '<div class="vn-today-nav">'
+            '<a class="vn-pill-link" href="/today">Today</a>'
+            '<a class="vn-pill-link" href="/this-week">7-Day</a>'
+            '<a class="vn-pill-link" href="/biggest-rounds">Biggest</a>'
+            '<a class="vn-pill-link" href="/portfolios">Portfolios</a>'
+            '</div>'
+        )
+        panel_html, script_html = self._render_native_radar_explorer(
+            rounds=rounds,
+            max_client_items=400,
+            dom_prefix="vn-startups",
+            search_placeholder=f"Filter latest {min(400, len(rounds)):,} startups, sectors, or investors...",
+            default_sort="newest",
+        )
+        sub_line = f"<strong>{esc(fmt_usd_clean(total_usd))}</strong> across <strong>{len(rounds):,} verified rounds</strong> &middot; Seed through Series C+ (showing latest {min(400, len(rounds)):,})"
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"Recently Funded Startups Directory — {SITE_NAME}",
+            "url": f"{SITE_URL}/startups",
+            "description": f"{len(rounds):,} verified global startup funding rounds totaling {fmt_usd_clean(total_usd)}.",
+        }
         body = f"""
-<nav class="seo-crumb"><a href="/">Venture News</a><span>/</span><span>Startups</span></nav>
-<section class="seo-hero">
-  <h1 class="seo-h1">Recently Funded Startups Directory</h1>
-  <p class="seo-sub">Daily global coverage of newly funded startups across Seed, Series A, Series B, and Series C+ — with plain-English descriptions, investors, and direct homepages.</p>
-  <div class="seo-stats">
-    <div class="seo-stat"><div class="seo-stat-k">Tracked Rounds</div><div class="seo-stat-v">{len(rounds):,}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Capital Logged</div><div class="seo-stat-v">{esc(fmt_usd_clean(total_usd))}</div></div>
+<nav class="vn-crumb"><a href="/">Venture News</a><span>/</span><span>Startups</span></nav>
+<div class="vn-today-head">
+  <div>
+    <h1 class="vn-today-title">Recently Funded Startups</h1>
+    <p class="vn-today-sub">{sub_line}</p>
   </div>
-  <div class="seo-pills" style="margin-top:14px">{stage_chips}</div>
-  <div class="seo-pills" style="margin-top:10px">{month_chips}</div>
-</section>
-<div class="seo-card">
-  <h2>Latest Funding Rounds</h2>
-  <div class="seo-list">{cards}</div>
-</div>"""
-        return render_layout(
+  {nav_pills}
+</div>
+<div class="vn-show-grid" style="margin-top:0">
+  {panel_html}
+  <aside>
+    <section class="vn-side-card"><h3>By Stage</h3><div class="vn-chip-wrap">{stage_chips}</div></section>
+    <section class="vn-side-card"><h3>Monthly Archives</h3><div class="vn-chip-wrap">{month_chips}</div></section>
+    <section class="vn-side-card"><h3>Top Sectors</h3><div class="vn-chip-wrap">{sec_chips}</div></section>
+    <section class="vn-side-card"><h3>Most Active Investors</h3><div class="vn-chip-wrap">{inv_chips}</div></section>
+  </aside>
+</div>
+{script_html}"""
+        return render_vn_native_layout(
             title=f"Recently Funded Startups Directory (Updated Daily) | {SITE_NAME}",
             description="Browse newly funded startups worldwide updated daily — Seed to Series C+ rounds, lead investors, founders, and direct company websites.",
             canonical_path="/startups",
             body_html=body,
-            active_nav="startups",
+            json_ld=[col_ld],
+            active_nav="",
+            wide=True,
         )
 
     def render_portfolios_menu_json(self) -> str:
