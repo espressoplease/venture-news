@@ -129,9 +129,9 @@
       "hq": "New York & Menlo Park",
       "tier": "Specialist",
       "focus": "Deep Tech, Defense, Robotics & Bio",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-30",
+      "companies_count": 51
     },
     {
       "slug": "atomico",
@@ -140,9 +140,9 @@
       "hq": "London, UK",
       "tier": "Tier-1 EU",
       "focus": "European Series A & Growth",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-30",
+      "companies_count": 53
     },
     {
       "slug": "founders-fund",
