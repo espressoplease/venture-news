@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-31",
   "vcs": [
     {
       "slug": "point-nine-capital",
@@ -151,9 +151,9 @@
       "hq": "San Francisco, CA",
       "tier": "Tier-1",
       "focus": "Defense, Space, AI & Frontier Tech",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-31",
+      "companies_count": 69
     },
     {
       "slug": "dawn-capital",
@@ -162,9 +162,9 @@
       "hq": "London, UK",
       "tier": "Specialist EU",
       "focus": "European B2B Software",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2026-12-31",
+      "companies_count": 47
     },
     {
       "slug": "thrive-capital",
