@@ -1549,7 +1549,7 @@
         (pr "Track global startup funding rounds. Find opinion pieces and podcasts on venture and company building."))
       (when (no (me))
         (tag (span class "feed-vote-hint")
-          (pr "<svg class=\"feed-vote-hint-ico\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m18 15-6-6-6 6\"/></svg>No sign-in needed to upvote"))))
+          (pr "<svg class=\"feed-vote-hint-ico\" width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"/></svg>No sign-in needed to upvote"))))
     (tag (div class "feed-mode-bar")
       (tag (div class "feed-mode-toggle" role "tablist")
         (tag (button id "feed-mode-all" class "feed-mode-btn is-active" type "button")
