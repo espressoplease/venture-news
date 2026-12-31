@@ -405,8 +405,8 @@
     document.querySelectorAll('[data-watch-slug]').forEach(function (btn) {
       var on = list.indexOf(btn.dataset.watchSlug) >= 0;
       btn.classList.toggle('is-pinned', on);
-      if (btn.dataset.watchStyle === 'pill') btn.textContent = on ? '★ Watching' : '☆ Watch';
-      else btn.textContent = on ? '★' : '☆';
+      if (btn.dataset.watchStyle === 'pill') btn.innerHTML = on ? (LUCIDE_STAR_FILLED + '<span>Watching</span>') : (LUCIDE_STAR + '<span>Watch</span>');
+      else btn.innerHTML = on ? LUCIDE_STAR_FILLED : LUCIDE_STAR;
     });
   }
 
@@ -782,6 +782,13 @@
     return '<span class="feed-fav" aria-hidden="true"><span class="feed-fav-fb">' + letter + '</span>' + img + '</span>';
   }
   var LUCIDE_TRIANGLE_SVG = '<svg class="feed-stub-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>';
+  var LUCIDE_ARROW_UP_RIGHT = '<svg class="vn-act-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
+  var LUCIDE_ARROW_RIGHT = '<svg class="vn-act-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+  var LUCIDE_CHEV_DOWN = '<svg class="vn-act-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  var LUCIDE_CHEV_UP = '<svg class="vn-act-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
+  var LUCIDE_STAR = '<svg class="vn-act-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  var LUCIDE_STAR_FILLED = '<svg class="vn-act-ico" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  var mobileFeedReturn = null;
 
   /* Enrich funding rows on the main "All" feed with company favicons, stage pills, sector, Website ↗ & On radar → */
   function enhanceAllFeedRows() {
@@ -858,25 +865,53 @@
         wrap.className = 'vn-inline-actions';
         var html = '';
         if (round.company.website) {
-          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(round.company.website) + '" target="_blank" rel="noopener">Visit ' + esc(round.company.domain || 'site') + ' ↗</a>';
+          html += '<a class="vn-sub-link" href="' + esc(round.company.website) + '" target="_blank" rel="noopener"><span>Visit ' + esc(round.company.domain || 'site') + '</span>' + LUCIDE_ARROW_UP_RIGHT + '</a>';
         }
         var press = round.newsLinks && round.newsLinks[0];
         if (press && press.url && press.url !== link.getAttribute('href')) {
-          html += '<span class="feed-dot"> · </span><a class="vn-sub-link" href="' + esc(press.url) + '" target="_blank" rel="noopener">' + esc(press.source || 'Funding info') + ' ↗</a>';
+          html += '<a class="vn-sub-link" href="' + esc(press.url) + '" target="_blank" rel="noopener"><span>' + esc(press.source || 'Funding info') + '</span>' + LUCIDE_ARROW_UP_RIGHT + '</a>';
         }
-        html += '<span class="feed-dot"> · </span><button type="button" class="vn-sub-radar-btn">On radar →</button>';
+        html += '<button type="button" class="vn-sub-radar-btn"><span>On radar</span>' + LUCIDE_ARROW_RIGHT + '</button>';
         wrap.innerHTML = html;
         var radarBtn = wrap.querySelector('.vn-sub-radar-btn');
-        if (radarBtn) radarBtn.addEventListener('click', function () { focusRoundInRadar(round); });
+        if (radarBtn) radarBtn.addEventListener('click', function () { focusRoundInRadar(round, tr); });
         subline.appendChild(wrap);
         applyVisitedClasses(wrap);
       }
     });
   }
 
-  function focusRoundInRadar(r) {
+  function returnToMobileFeed() {
+    if (!mobileFeedReturn || !isCompactViewport()) return false;
+    var saved = mobileFeedReturn;
+    mobileFeedReturn = null;
+    state.focusedRound = null;
+    state.focusedHistory = null;
+    state.activeGroup = null;
+    setCollapsed(true, false);
+    window.requestAnimationFrame(function () {
+      if (saved.el && document.body.contains(saved.el)) {
+        saved.el.scrollIntoView({ behavior: 'auto', block: 'center' });
+        saved.el.classList.add('vn-return-flash');
+        window.setTimeout(function () { saved.el.classList.remove('vn-return-flash'); }, 1200);
+      } else {
+        window.scrollTo(0, saved.scrollY || 0);
+      }
+    });
+    return true;
+  }
+
+  function focusRoundInRadar(r, originEl) {
     if (!r) return;
-    if (!isCompactViewport()) setCollapsed(false, false);
+    if (isCompactViewport()) {
+      mobileFeedReturn = {
+        el: originEl || null,
+        scrollY: window.scrollY || window.pageYOffset || 0
+      };
+    } else {
+      mobileFeedReturn = null;
+      setCollapsed(false, false);
+    }
     var sm = stageMeta(r.stageGroup);
     state.groupBy = 'stage';
     state.activeGroup = { kind: 'stage', key: r.stageGroup, label: sm.label };
@@ -1638,6 +1673,14 @@
 
   function popBackOneLevel() {
     if (state.focusedRound) {
+      if (mobileFeedReturn && isCompactViewport()) {
+        state.focusedRound = null;
+        state.focusedHistory = null;
+        state.activeGroup = null;
+        syncUrlState('replace');
+        returnToMobileFeed();
+        return;
+      }
       state.focusedRound = null;
       state.focusedHistory = null;
       syncUrlState('push');
@@ -2678,7 +2721,7 @@
             '</div>' +
           '</div>' +
         '</div>' +
-        '<button type="button" class="market-company-pin' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(round.companySlug) + '" data-watch-style="pill">' + (watched ? '★ Watching' : '☆ Watch') + '</button>' +
+        '<button type="button" class="market-company-pin' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(round.companySlug) + '" data-watch-style="pill">' + (watched ? (LUCIDE_STAR_FILLED + '<span>Watching</span>') : (LUCIDE_STAR + '<span>Watch</span>')) + '</button>' +
       '</div>' +
       (co.description ? '<p class="vn-dossier-desc">' + esc(co.description) + '</p>' : '') +
       (round.summary ? '<p class="vn-dossier-summary">' + esc(round.summary) + '</p>' : '') +
@@ -3636,10 +3679,12 @@
                     feedFaviconHtml(r.company.faviconUrl, r.company.name) +
                     (showPressDom ? '<span class="feed-foot-domain">' + esc(pressDom) + '</span><span class="feed-dot"> · </span>' : '') +
                     (storyId ? '<a class="feed-foot-link" href="/item?id=' + encodeURIComponent(storyId) + '">comments</a><span class="feed-dot"> · </span>' : '') +
-                    (r.company.website ? '<a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener">Visit ' + esc(coDom || 'site') + ' ↗</a><span class="feed-dot"> · </span>' : '') +
-                    '<button type="button" class="vn-sub-radar-btn" data-focus-round="' + esc(r.id) + '">On radar →</button>' +
-                    (hasDetails ? '<span class="feed-dot"> · </span><button type="button" class="feed-desc-toggle" data-toggle-desc="1" aria-expanded="false">Details ▾</button>' : '') +
-                    '<span class="feed-dot"> · </span><button type="button" class="vn-sub-watch-btn' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '">' + (watched ? '★ Watching' : '☆ Watch') + '</button>' +
+                    '<span class="vn-inline-actions">' +
+                      (r.company.website ? '<a class="vn-sub-link" href="' + esc(r.company.website) + '" target="_blank" rel="noopener"><span>Visit ' + esc(coDom || 'site') + '</span>' + LUCIDE_ARROW_UP_RIGHT + '</a>' : '') +
+                      '<button type="button" class="vn-sub-radar-btn" data-focus-round="' + esc(r.id) + '"><span>On radar</span>' + LUCIDE_ARROW_RIGHT + '</button>' +
+                      (hasDetails ? '<button type="button" class="feed-desc-toggle" data-toggle-desc="1" aria-expanded="false"><span>Details</span>' + LUCIDE_CHEV_DOWN + '</button>' : '') +
+                      '<button type="button" class="vn-sub-watch-btn' + (watched ? ' is-pinned' : '') + '" data-watch-slug="' + esc(r.companySlug) + '" data-watch-style="pill">' + (watched ? (LUCIDE_STAR_FILLED + '<span>Watching</span>') : (LUCIDE_STAR + '<span>Watch</span>')) + '</button>' +
+                    '</span>' +
                   '</div>' +
                   (hasDetails
                     ? '<div class="feed-desc-panel noshow">' +
@@ -3679,7 +3724,7 @@
         var box = content && content.querySelector('.feed-desc-panel');
         if (!box) return;
         var collapsed = box.classList.toggle('noshow');
-        btn.textContent = collapsed ? 'Details ▾' : 'Hide ▴';
+        btn.innerHTML = collapsed ? ('<span>Details</span>' + LUCIDE_CHEV_DOWN) : ('<span>Hide</span>' + LUCIDE_CHEV_UP);
         btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
       });
     });
@@ -3688,7 +3733,7 @@
     rounds.forEach(function (r) { byId[r.id] = r; });
     panel.querySelectorAll('[data-focus-round]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        focusRoundInRadar(byId[btn.dataset.focusRound]);
+        focusRoundInRadar(byId[btn.dataset.focusRound], btn.closest('.feed-card, tr.athing'));
       });
     });
     panel.querySelectorAll('[data-watch-slug]').forEach(function (btn) {
@@ -3852,6 +3897,9 @@
     });
     window.addEventListener('popstate', function () {
       applyUrlState(window.location.search, false);
+      if (!state.focusedRound && mobileFeedReturn && isCompactViewport()) {
+        returnToMobileFeed();
+      }
     });
     var resizeTimer = null;
     window.addEventListener('resize', function () {

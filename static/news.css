@@ -13556,3 +13556,103 @@ html[data-theme="dark"] .feed-vote-hint {
   background: #1e222a;
   color: #b5becb;
 }
+
+/* === Spacious inline funding action pills (Visit / Press / On radar) & mobile Back highlight === */
+.vn-inline-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-left: 8px;
+}
+.vn-inline-actions .vn-sub-link,
+.vn-inline-actions .vn-sub-radar-btn,
+.vn-inline-actions .vn-sub-watch-btn,
+.vn-inline-actions .feed-desc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid #dce1f5;
+  background: #f3f5fe;
+  color: #2d3a9f !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none !important;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.vn-inline-actions .vn-sub-link:hover,
+.vn-inline-actions .vn-sub-radar-btn:hover,
+.vn-inline-actions .vn-sub-watch-btn:hover,
+.vn-inline-actions .feed-desc-toggle:hover {
+  border-color: #9ba8ea;
+  background: #e8ecfd;
+  text-decoration: none !important;
+}
+.vn-inline-actions .vn-sub-radar-btn {
+  border-color: #cfd7f5;
+  background: #eef1fd;
+}
+.vn-inline-actions .vn-sub-watch-btn,
+.vn-inline-actions .feed-desc-toggle {
+  border-color: #e2dfd5;
+  background: #f5f3ec;
+  color: #4b4a44 !important;
+}
+.vn-inline-actions .vn-sub-watch-btn.is-pinned {
+  border-color: #f3d19c;
+  background: #fef6e7;
+  color: #b45309 !important;
+}
+.vn-act-ico {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+html[data-theme="dark"] .vn-inline-actions .vn-sub-link,
+html[data-theme="dark"] .vn-inline-actions .vn-sub-radar-btn {
+  border-color: #303a66;
+  background: #1d2238;
+  color: #a5b4fc !important;
+}
+html[data-theme="dark"] .vn-inline-actions .vn-sub-link:hover,
+html[data-theme="dark"] .vn-inline-actions .vn-sub-radar-btn:hover {
+  border-color: #4f5ea6;
+  background: #252c4a;
+}
+html[data-theme="dark"] .vn-inline-actions .vn-sub-watch-btn,
+html[data-theme="dark"] .vn-inline-actions .feed-desc-toggle {
+  border-color: #2f3540;
+  background: #1e222a;
+  color: #b5becb !important;
+}
+@media (max-width: 720px) {
+  .vn-inline-actions {
+    display: flex;
+    flex-basis: 100%;
+    margin-left: 0;
+    margin-top: 6px;
+    gap: 8px 9px;
+  }
+  .vn-inline-actions .vn-sub-link,
+  .vn-inline-actions .vn-sub-radar-btn,
+  .vn-inline-actions .vn-sub-watch-btn,
+  .vn-inline-actions .feed-desc-toggle {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12.5px !important;
+  }
+}
+@keyframes vnReturnFlash {
+  0% { background-color: rgba(59, 76, 192, 0.14); }
+  100% { background-color: transparent; }
+}
+.vn-return-flash,
+.vn-return-flash > td,
+.vn-return-flash .feed-card {
+  animation: vnReturnFlash 1.2s ease-out;
+}
