@@ -3,6 +3,22 @@
   "updatedAt": "2026-12-29",
   "entries": [
     {
+      "date": "2026-12-31",
+      "title": "Root-Led /this-week Startup Funding Briefing + Action Pill Spacing & Mobile Back Restore",
+      "category": "UX & SEO Retention",
+      "hypothesis": "Venture /this-week already draws 53 visitors/week (#5 page); moving it off the 12-link SaaS KPI template onto our root-led briefing layout will improve reader depth and cross-page conversion.",
+      "changes": [
+        "Rebuilt /this-week on _render_native_daily_briefing (root topbar, colored sister pills, stage/sector grouped 7-day rounds, and curated weekly essays/podcasts).",
+        "Removed 2 SEO backlink spam submissions (miso-one.com, sparc3d.art) and upgraded inline funding action pills + mobile On-radar Back scroll restore."
+      ],
+      "metrics_to_watch": [
+        "/this-week bounce rate & session depth",
+        "7d visitors & returning %",
+        "outbound clicks"
+      ],
+      "evaluations": []
+    },
+    {
       "day": 15,
       "date": "2026-12-29",
       "status": "watching",
@@ -39,7 +55,12 @@
         "googleVisitors": 71,
         "returningReaders": 14
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-31",
+          "note": "2026-12-31 (+14d check): Strongest network growth — 7d 1,236 vis (+51.5%), 1,440 pv (+37.1%), 54 outbound (+20%), 10 ChatGPT referrals. Top pages: /today (267), / (186), /funding/2026-12 (171), /item (79), /this-week (53). Upgraded /this-week to root-led native briefing."
+        }
+      ]
     },
     {
       "day": 14,
