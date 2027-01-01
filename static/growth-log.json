@@ -3,6 +3,16 @@
   "updatedAt": "2026-12-29",
   "entries": [
     {
+      "date": "2027-01-01",
+      "category": "SEO & Root-Led UI",
+      "status": "shipped",
+      "hypothesis": "Launching clean, Root-Led /2027 hubs + /og/2027.png cards on Day 1 of 2027 captures early 2027 search and AI-citation demand while keeping every page visually identical to the homepage.",
+      "metrics": "Track /2027 pageviews, Google/AI referrers, and outbound clicks at +7d and +30d.",
+      "id": "2027-01-01-hub-2027",
+      "title": "2027 Startup Funding Hub (/2027), /funding/2027-01 & /og/2027.png",
+      "summary": "Shipped Root-Led /2027 funding hub + /funding/2027-01 sitemap entry + /og/2027.png alongside 15 deep VC portfolios."
+    },
+    {
       "date": "2026-12-31",
       "title": "Root-Led /this-week Startup Funding Briefing + Action Pill Spacing & Mobile Back Restore",
       "category": "UX & SEO Retention",

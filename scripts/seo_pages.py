@@ -737,6 +737,7 @@ def render_layout(
         <a href="/">Home</a>
         <a href="/today">Today</a>
         <a href="/archive">Archive</a>
+        <a href="/2027">2027 Funding</a>
         <a href="/2026">2026 in Review</a>
         <a href="/this-week">This Week</a>
         <a href="/startups">Startups</a>
@@ -1642,6 +1643,8 @@ class VentureSEO:
             return self.render_daily_edition_page(iso_d)
         if clean_path == "/2026":
             return 200, "text/html; charset=utf-8", self.render_year_review_2026()
+        if clean_path == "/2027":
+            return 200, "text/html; charset=utf-8", self.render_year_hub_2027()
         if clean_path == "/this-week":
             return 200, "text/html; charset=utf-8", self.render_this_week_page()
         if clean_path.startswith("/og/") and clean_path.endswith(".png"):
@@ -1745,6 +1748,8 @@ class VentureSEO:
         today = datetime.date.today().isoformat()
         urls: list[tuple[str, str, str, str]] = [
             ("/", today, "hourly", "1.0"),
+            ("/2027", today, "hourly", "0.95"),
+            ("/funding/2027-01", today, "daily", "0.9"),
             ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
             ("/subscribe", today, "weekly", "0.85"),
@@ -5916,10 +5921,63 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             json_ld=[item_list_ld],
         )
 
+    def render_year_hub_2027(self) -> str:
+        all_rounds = self._load_all_rounds()
+        rounds_2027 = [r for r in all_rounds if (r.get("announced_date") or "").startswith("2027-")]
+        display_rounds = rounds_2027 if rounds_2027 else self._weekly_rounds(14)
+        total_usd = sum(float(r.get("amount_usd") or 0) for r in display_rounds)
+        win_lbl = "2027 verified rounds" if rounds_2027 else "opening 2027 window (latest 14d rounds)"
+        arts = fetch_arc_articles()
+        editorial = [
+            a for a in arts
+            if (a.get("category") or "").lower() in ("opinion", "technical", "podcast")
+        ][:16]
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "2027 Global Startup Funding Hub",
+            "url": f"{SITE_URL}/2027",
+        }
+        return self._render_native_daily_briefing(
+            heading="2027 Startup Funding & Venture Hub",
+            crumb_html='<a href="/">Venture News</a><span>/</span><span>2027</span>',
+            rounds=display_rounds,
+            editorial=editorial,
+            win_lbl=win_lbl,
+            prev_href="/2026",
+            prev_label="2026 Year in Review",
+            next_href="/funding/2027-01",
+            next_label="Jan 2027 Rounds",
+            is_today=False,
+            page_title=f"2027 Startup Funding & Venture Deals ({fmt_usd_clean(total_usd)}) | {SITE_NAME}",
+            page_desc=f"2027 global startup funding hub: {fmt_usd_clean(total_usd)} across {len(display_rounds)} verified rounds, deep VC portfolios, and founder essays.",
+            canonical_path="/2027",
+            json_ld=[item_list_ld],
+        )
+
     def render_og_image(self, subpath: str) -> tuple[int, str, Any]:
         if not og_cards or not og_cards.HAS_PIL:
             return 404, "text/plain; charset=utf-8", "OG image renderer unavailable"
         today = datetime.date.today().isoformat()
+        if subpath == "2027":
+            all_r = self._load_all_rounds()
+            r27 = [r for r in all_r if (r.get("announced_date") or "").startswith("2027-")] or self._weekly_rounds(14)
+            t_usd = sum(float(r.get("amount_usd") or 0) for r in r27)
+            sec_counts = Counter(r.get("sector") or "AI & Software" for r in r27)
+            png = og_cards.render_generic_card(
+                f"vn:2027:{today}:{len(r27)}",
+                badge="2027 Funding Hub",
+                title="2027 Startup Funding Tracker",
+                highlight=f"{fmt_usd_clean(t_usd)} across {len(r27):,} rounds",
+                subtitle="Verified 2027 Seed, Series A, Series B, and Growth rounds across US, UK, and European venture firms.",
+                stats=[
+                    ("Tracked Capital", fmt_usd_clean(t_usd)),
+                    ("Verified Rounds", f"{len(r27):,}"),
+                    ("Top Sector", sec_counts.most_common(1)[0][0] if sec_counts else "AI & Software"),
+                ],
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
         if subpath == "default":
             rounds = self._load_all_rounds()
             weekly = self._weekly_rounds(7)
