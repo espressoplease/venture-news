@@ -3332,7 +3332,7 @@
       '</div>' +
     '</article>';
   }
-  var VN_BOARD_PER_PAGE = 30;
+  var VN_BOARD_PER_PAGE = 40;
 
   function buildClientPaginationHtml(total, page, perPage) {
     var pages = Math.max(1, Math.ceil(total / perPage));
