@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "vcs": [
     {
       "slug": "point-nine-capital",
@@ -173,9 +173,9 @@
       "hq": "New York, NY",
       "tier": "Tier-1",
       "focus": "AI, Fintech & Software Leaders",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2027-01-01",
+      "companies_count": 75
     },
     {
       "slug": "plural",
@@ -184,9 +184,9 @@
       "hq": "Tallinn & London",
       "tier": "Tier-1 EU",
       "focus": "European Deep Tech & Operator-Led",
-      "status": "pending",
-      "enriched_at": null,
-      "companies_count": 0
+      "status": "enriched",
+      "enriched_at": "2027-01-01",
+      "companies_count": 50
     },
     {
       "slug": "amplify-partners",
