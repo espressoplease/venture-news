@@ -755,7 +755,10 @@ def render_layout(
         <a href="https://tradernews.fyi">Trader News</a>
         <a href="https://mlnews.fyi">ML News</a>
         <a href="https://f1news.fyi">F1 News</a>
-        <a href="mailto:{SITE_EMAIL}">Contact</a>
+        <a href="https://allthenews.fyi/terms">Terms</a>
+        <a href="https://allthenews.fyi/privacy">Privacy</a>
+        <a href="https://allthenews.fyi/terms#copyright">Copyright</a>
+        <a href="mailto:hi@allthenews.fyi">hi@allthenews.fyi</a>
       </div>
     </footer>
   </main>
@@ -1148,9 +1151,9 @@ def render_vn_native_layout(
     {body_html}
   </main>
   <footer class="vn-foot">
-    <div><a href="/">Venture News</a> · Global startup funding rounds, founder essays &amp; VC portfolios</div>
+    <div><a href="/">Venture News</a> · Operated by Odd Solutions Ltd · <a href="mailto:hi@allthenews.fyi">hi@allthenews.fyi</a></div>
     <div style="display:flex;gap:14px;flex-wrap:wrap">
-      <a href="/">Live Radar</a>
+      <a href="/">Radar</a>
       <a href="/today">Today</a>
       <a href="/archive">Archive</a>
       <a href="/this-week">This Week</a>
@@ -1159,6 +1162,9 @@ def render_vn_native_layout(
       <a href="/sectors">Sectors</a>
       <a href="/sources">Sources</a>
       <a href="/rss">RSS</a>
+      <a href="https://allthenews.fyi/terms">Terms</a>
+      <a href="https://allthenews.fyi/privacy">Privacy</a>
+      <a href="https://allthenews.fyi/terms#copyright">Copyright</a>
     </div>
   </footer>
   <script>(function(){{var b=document.getElementById('vn-theme-toggle');if(!b)return;var sun='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';var moon='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';var sync=function(){{b.innerHTML=document.documentElement.getAttribute('data-theme')==='dark'?sun:moon;}};sync();b.addEventListener('click',function(){{var d=document.documentElement.getAttribute('data-theme')==='dark';if(d){{document.documentElement.removeAttribute('data-theme');try{{localStorage.setItem('venture-news.theme.v1','light');}}catch(_){{}}}}else{{document.documentElement.setAttribute('data-theme','dark');try{{localStorage.setItem('venture-news.theme.v1','dark');}}catch(_){{}}}}sync();}});}})();</script>
