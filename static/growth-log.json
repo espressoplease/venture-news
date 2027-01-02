@@ -3,6 +3,26 @@
   "updatedAt": "2026-12-29",
   "entries": [
     {
+      "id": "2027-01-02-item-related-ssr",
+      "date": "2027-01-02",
+      "title": "Root-Led /item Redesign & Server-Side Related Stories + More from Source",
+      "status": "shipped",
+      "category": "Retention & Internal-Link SEO",
+      "hypothesis": "/item?id=... is the #2 most-visited page across the network (230 uv/7d) yet had a broken half-width desktop comment box, empty toptext box, misaligned mobile favorite link, and client-side-only stale JS recommendations. Replacing it with a full-width Warm Editorial layout plus 100% SSR native feed-card Related Stories (recency-weighted) and More from <domain> links to /source/<domain> will cut /item bounce rate and multiply internal crawl depth across all 5 sites.",
+      "changes": [
+        "Fixed /item desktop layout so comment box spans full card width cleanly and removed empty toptext pill when story has no text",
+        "Wrapped favorite link cleanly so mobile flex order stays aligned below domain and age",
+        "Added 100% server-side Related Stories (topic + category + freshness scored) and More from <domain> using native feed-card rows plus direct /source/<domain> links with Lucide icons",
+        "Guarded legacy client-side Keep reading JS box so SSR discovery renders cleanly with zero CLS across all 5 live sites"
+      ],
+      "metrics_baseline": {
+        "network_7d_visitors": 3175,
+        "network_7d_pageviews": 3967,
+        "item_7d_visitors_network": 230
+      },
+      "evaluations": []
+    },
+    {
       "date": "2027-01-01",
       "category": "SEO & Root-Led UI",
       "status": "shipped",
@@ -32,17 +52,17 @@
       "day": 15,
       "date": "2026-12-29",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Programmatic SEO + Internal Linking + Per-Source RSS",
       "title": "Curated Startup & VC Sources Directory (/sources), Per-Source Archive Hubs (/source/<domain>) & Per-Source RSS Feeds",
       "thoughts": "Venture News hit 1,013 uv in 7d (71 Google, 6 ChatGPT) with /today overtaking / as #1 page (203 uv) and /from already our #6 page (29 uv), yet site bounce rate is 89.5% and returning readers are just 1.1%. Today we launch /sources (searchable directory of every VC blog, startup newsroom, and founder publication we curate), dedicated /source/<domain> archive hubs with favicons, topic tags, related publications, Follow Daily cards, and CollectionPage/FAQPage schema, plus dedicated /rss/source/<domain> RSS feeds. Every article card on /today, /daily/*, and /topic/* now links straight into /source/<domain> to capture existing click intent and cut bounce rate. Also scrubbed 23 backlink-spam submissions, enforced rel='nofollow ugc noopener' globally, and added cross-site F1 News pills + 4-site OPML.",
       "shipped": [
         {
-          "label": "Curated Startup, VC & Founder Sources Directory (/sources — live beat filter & search)",
+          "label": "Curated Startup, VC & Founder Sources Directory (/sources \u2014 live beat filter & search)",
           "href": "/sources"
         },
         {
-          "label": "Per-Source Archive Hubs (/source/<domain> — e.g. /source/techcrunch.com)",
+          "label": "Per-Source Archive Hubs (/source/<domain> \u2014 e.g. /source/techcrunch.com)",
           "href": "/source/techcrunch.com"
         },
         {
@@ -68,7 +88,7 @@
       "evaluations": [
         {
           "date": "2026-12-31",
-          "note": "2026-12-31 (+14d check): Strongest network growth — 7d 1,236 vis (+51.5%), 1,440 pv (+37.1%), 54 outbound (+20%), 10 ChatGPT referrals. Top pages: /today (267), / (186), /funding/2026-12 (171), /item (79), /this-week (53). Upgraded /this-week to root-led native briefing."
+          "note": "2026-12-31 (+14d check): Strongest network growth \u2014 7d 1,236 vis (+51.5%), 1,440 pv (+37.1%), 54 outbound (+20%), 10 ChatGPT referrals. Top pages: /today (267), / (186), /funding/2026-12 (171), /item (79), /this-week (53). Upgraded /this-week to root-led native briefing."
         }
       ]
     },
@@ -76,21 +96,21 @@
       "day": 14,
       "date": "2026-12-28",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Retention + Machine-Readable Feeds + Cross-Network OPML + VC Dossiers",
       "title": "Human-Friendly /subscribe Feeds Hub, JSON Feed 1.1 (/feed.json), 3-Site /network.opml & Inline Follow Cards on /today",
-      "thoughts": "Venture News /today just became our #1 page site-wide at 188 views / 185 uv (outpacing / at 146 views!), pushing 7d visitors to 827 (30d=2,434), Google organic to 71 uv, and ChatGPT to 5 uv. Our #1 bottleneck is converting those 185+ daily briefing visitors from single-visit bounces (87.5% bounce, 1.5% returning) into habitual followers. Today we ship /subscribe (clean Feedly, Inoreader & 1-click Copy URL hub for all 5 desks), JSON Feed 1.1 (/feed.json), a 1-click 3-site /network.opml bundle, and a sleek inline Follow Daily card directly on /today and /daily/* editions — plus Wave 4 deep VC dossiers (Andreessen Horowitz & Creandum) and our defensive ensure-topstories fix.",
+      "thoughts": "Venture News /today just became our #1 page site-wide at 188 views / 185 uv (outpacing / at 146 views!), pushing 7d visitors to 827 (30d=2,434), Google organic to 71 uv, and ChatGPT to 5 uv. Our #1 bottleneck is converting those 185+ daily briefing visitors from single-visit bounces (87.5% bounce, 1.5% returning) into habitual followers. Today we ship /subscribe (clean Feedly, Inoreader & 1-click Copy URL hub for all 5 desks), JSON Feed 1.1 (/feed.json), a 1-click 3-site /network.opml bundle, and a sleek inline Follow Daily card directly on /today and /daily/* editions \u2014 plus Wave 4 deep VC dossiers (Andreessen Horowitz & Creandum) and our defensive ensure-topstories fix.",
       "shipped": [
         {
-          "label": "Human-Friendly Follow & Feeds Hub (/subscribe — Feedly, Inoreader, Copy URL & Desk Feeds)",
+          "label": "Human-Friendly Follow & Feeds Hub (/subscribe \u2014 Feedly, Inoreader, Copy URL & Desk Feeds)",
           "href": "/subscribe"
         },
         {
-          "label": "JSON Feed 1.1 (/feed.json — latest 40 curated funding & venture stories)",
+          "label": "JSON Feed 1.1 (/feed.json \u2014 latest 40 curated funding & venture stories)",
           "href": "/feed.json"
         },
         {
-          "label": "1-Click 3-Site Network OPML Bundle (/network.opml — Venture + Trader + ML News)",
+          "label": "1-Click 3-Site Network OPML Bundle (/network.opml \u2014 Venture + Trader + ML News)",
           "href": "/network.opml"
         },
         {
@@ -116,13 +136,13 @@
       "day": 13,
       "date": "2026-12-27",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Freshness SEO + Daily Archive Retention + VC Dossiers",
       "title": "Permanent Daily Funding Editions (/daily/YYYY-MM-DD), Browsable /archive, Prev/Next Day Nav & /vote-url Security Fix",
-      "thoughts": "Venture News /today just broke out 5x overnight — jumping from 24 views to 129 views (127 uv, #2 page site-wide!), alongside /funding/2026-12 (79 views), /this-week (16 views), 64 Google organic visitors, and 5 ChatGPT referrals. Until now, /today overwrote itself every day, throwing away permanent long-tail URLs for date-specific funding queries ('startups funded december 26 2026') and giving returning readers no way to step back a day. Today we double down on what's clearly working: permanent /daily/YYYY-MM-DD editions (every verified funding round, capital total, active investors/sectors & curated stories for that exact date), a month-grouped /archive index, Lucide Prev/Next Day navigation pills on /today and every edition, plus /sitemap.xml, /llms.txt, footer links, and IndexNow. Also locked down /vote-url globally and scrubbed 1 external probe story.",
+      "thoughts": "Venture News /today just broke out 5x overnight \u2014 jumping from 24 views to 129 views (127 uv, #2 page site-wide!), alongside /funding/2026-12 (79 views), /this-week (16 views), 64 Google organic visitors, and 5 ChatGPT referrals. Until now, /today overwrote itself every day, throwing away permanent long-tail URLs for date-specific funding queries ('startups funded december 26 2026') and giving returning readers no way to step back a day. Today we double down on what's clearly working: permanent /daily/YYYY-MM-DD editions (every verified funding round, capital total, active investors/sectors & curated stories for that exact date), a month-grouped /archive index, Lucide Prev/Next Day navigation pills on /today and every edition, plus /sitemap.xml, /llms.txt, footer links, and IndexNow. Also locked down /vote-url globally and scrubbed 1 external probe story.",
       "shipped": [
         {
-          "label": "Daily Startup Funding Archive (/archive — every date-stamped edition with capital & deal totals)",
+          "label": "Daily Startup Funding Archive (/archive \u2014 every date-stamped edition with capital & deal totals)",
           "href": "/archive"
         },
         {
@@ -150,16 +170,23 @@
         "chatgptVisitors": 5,
         "returningReaders": 13
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2027-01-02",
+          "window": "+6d",
+          "verdict": "strong",
+          "note": "7d surged to 1,526 uv / 1,780 pv / 57 out (google.com 91 uv, chatgpt.com 8 uv). /today (262 uv) and /daily/2026-12-28 (31 uv) are top landing drivers."
+        }
+      ]
     },
     {
       "day": 12,
       "date": "2026-12-26",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Retention UX + Podcast Deep-Linking + VC Dossiers",
       "title": "Verified Spotify & Apple Episode Deep-Link Engine (/podcast-links), Zero Broken /search/ Links & Sequoia/Balderton Deep Dossiers",
-      "thoughts": "Auditing outbound podcast links exposed a major silent UX leak across all properties: non-Spotify podcast pills pointed to open.spotify.com/search/<query>/episodes, which hits a Spotify login/empty-results wall for unauthenticated browsers and breaks mobile deep-linking. Today we shipped a shared zero-auth 4-layer episode deep-link resolver (scripts/podcast_resolver.py + Nginx-proxied POST /podcast-links + SQLite podcast_links cache) using source-page extraction, official Spotify Show SSR (curl UA) episode matching, and Apple's iTunes Search API — backfilling 38 live Venture News podcasts (27 exact open.spotify.com/episode/<id> links, 7 verified show links, 33 exact Apple episode links, 0 broken /search/ links on homepage and /podcasts). Also completed Deep VC Portfolio Wave 2 (Sequoia Capital 84 companies, Balderton Capital 57 companies, 110 URLs pinged to IndexNow). Hypothesis: eliminating broken Spotify search walls increases podcast outbound click-through and repeat visits to /podcasts.",
+      "thoughts": "Auditing outbound podcast links exposed a major silent UX leak across all properties: non-Spotify podcast pills pointed to open.spotify.com/search/<query>/episodes, which hits a Spotify login/empty-results wall for unauthenticated browsers and breaks mobile deep-linking. Today we shipped a shared zero-auth 4-layer episode deep-link resolver (scripts/podcast_resolver.py + Nginx-proxied POST /podcast-links + SQLite podcast_links cache) using source-page extraction, official Spotify Show SSR (curl UA) episode matching, and Apple's iTunes Search API \u2014 backfilling 38 live Venture News podcasts (27 exact open.spotify.com/episode/<id> links, 7 verified show links, 33 exact Apple episode links, 0 broken /search/ links on homepage and /podcasts). Also completed Deep VC Portfolio Wave 2 (Sequoia Capital 84 companies, Balderton Capital 57 companies, 110 URLs pinged to IndexNow). Hypothesis: eliminating broken Spotify search walls increases podcast outbound click-through and repeat visits to /podcasts.",
       "shipped": [
         {
           "label": "Shared 4-Layer Podcast Deep-Link Resolver (POST /podcast-links + SQLite cache)",
@@ -170,11 +197,11 @@
           "href": "/?tab=podcasts"
         },
         {
-          "label": "Sequoia Capital Deep Portfolio Dossier (84 companies · 253 rounds · 2 offices)",
+          "label": "Sequoia Capital Deep Portfolio Dossier (84 companies \u00b7 253 rounds \u00b7 2 offices)",
           "href": "/investor/sequoia-capital"
         },
         {
-          "label": "Balderton Capital Deep Portfolio Dossier (57 companies · 142 rounds · London office)",
+          "label": "Balderton Capital Deep Portfolio Dossier (57 companies \u00b7 142 rounds \u00b7 London office)",
           "href": "/investor/balderton-capital"
         }
       ],
@@ -194,7 +221,13 @@
           "date": "2026-12-29",
           "window": "+3d",
           "verdict": "working",
-          "note": "72h post-launch: zero broken /search/ Spotify links across Venture News and deep VC dossiers (a16z 95 companies, Creandum 50, First Round 51, Cherry 44) are live. 7d traffic surged to 1,013 uv / 1,286 pv with 71 Google uv and 6 ChatGPT uv, though bounce rate sits at 89.5% on landing pages — a major internal-linking & retention target."
+          "note": "72h post-launch: zero broken /search/ Spotify links across Venture News and deep VC dossiers (a16z 95 companies, Creandum 50, First Round 51, Cherry 44) are live. 7d traffic surged to 1,013 uv / 1,286 pv with 71 Google uv and 6 ChatGPT uv, though bounce rate sits at 89.5% on landing pages \u2014 a major internal-linking & retention target."
+        },
+        {
+          "date": "2027-01-02",
+          "window": "+7d",
+          "verdict": "strong",
+          "note": "Deep VC Portfolios archive scaled to 17/120 enriched VCs (1,787 companies, 3,724 rounds); /investor/* pages pulling organic Google traffic (/investor/ntt-docomo-ventures 21 uv/7d)."
         }
       ]
     },
@@ -202,13 +235,13 @@
       "day": 11,
       "date": "2026-12-25",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Tentpole Year-End SEO + Shareability",
       "title": "2026 Startup Funding Year in Review (/2026), /og/2026.png & Native VC Portfolios Launch Polish",
-      "thoughts": "Today is December 25 — kicking off the highest-intent 3-week search and social-sharing window of the calendar year ('2026 startup funding year in review', 'biggest startup rounds 2026', 'most active VCs 2026'). Our +3d readout on Day 8 confirmed that time-boxed synthesis hubs are Venture News's strongest magnet (/today hit #5 page site-wide with 18 views in 72h, /funding/2026-12 sits at 76 views, Google grew to 69/wk, and chatgpt.com held at 3 uv / 5 views). Today we ship /2026 — a live, data-driven 2026 Global Startup Funding Year in Review computed directly from our verified 2026 rounds (total capital, median round, stage & sector charts, top 25 biggest 2026 deals, most active VCs linking into our newly redesigned native /investor/* portfolio dossiers, top startup cities, curated essays/podcasts, Article + ItemList + FAQPage schema, /og/2026.png, and 1-click X/Markdown share bar).",
+      "thoughts": "Today is December 25 \u2014 kicking off the highest-intent 3-week search and social-sharing window of the calendar year ('2026 startup funding year in review', 'biggest startup rounds 2026', 'most active VCs 2026'). Our +3d readout on Day 8 confirmed that time-boxed synthesis hubs are Venture News's strongest magnet (/today hit #5 page site-wide with 18 views in 72h, /funding/2026-12 sits at 76 views, Google grew to 69/wk, and chatgpt.com held at 3 uv / 5 views). Today we ship /2026 \u2014 a live, data-driven 2026 Global Startup Funding Year in Review computed directly from our verified 2026 rounds (total capital, median round, stage & sector charts, top 25 biggest 2026 deals, most active VCs linking into our newly redesigned native /investor/* portfolio dossiers, top startup cities, curated essays/podcasts, Article + ItemList + FAQPage schema, /og/2026.png, and 1-click X/Markdown share bar).",
       "shipped": [
         {
-          "label": "2026 Global Startup Funding Year in Review (/2026 — Live Charts, Top 25 Rounds & Active VCs)",
+          "label": "2026 Global Startup Funding Year in Review (/2026 \u2014 Live Charts, Top 25 Rounds & Active VCs)",
           "href": "/2026"
         },
         {
@@ -239,6 +272,12 @@
           "window": "+3d",
           "verdict": "too_early",
           "note": "72h post-launch: /2026 has not yet entered top 10 pages, while /today surged AGAIN to #1 page site-wide with 188 views / 185 uv (beating / at 146 views!), /funding/2026-12 hit 83 views, Google organic rose 64 -> 71 uv, ChatGPT held 5 uv (8 pv), and 7d total climbed to 827 uv (30d=2,434 uv, 33 signed-in). Re-evaluating /2026 at +7d."
+        },
+        {
+          "date": "2027-01-02",
+          "window": "+8d",
+          "verdict": "working",
+          "note": "/funding/2026-12 hit 191 uv / 205 pv in 7d and /this-week hit 155 uv; Root-Led Funding Radar UI unified across /today, /funding/2026-12, /startups, and /this-week."
         }
       ]
     },
@@ -246,13 +285,13 @@
       "day": 10,
       "date": "2026-12-24",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Evergreen SEO + Commute Retention",
       "title": "Curated Startup & VC Podcast Directory (/podcasts), Show Filter, Spotify & Apple Launchers & /og/podcasts.png",
-      "thoughts": "Venture News continues showing strong search & AI discovery (66 Google visitors + 3 chatgpt.com referrals in 7d; /funding/2026-12 at 81 views, /this-week at 13 views, /today at 9 views in 48h), yet human multi-day retention is only 0.9% (6 returning readers) because visitors landing on a single funding round bounce after reading. Venture News already curates 42 top founder & VC podcast episodes (20VC, No Priors, BG2, Invest Like the Best, Latent Space, AI:AM), which are a natural weekly repeat-visit habit — but they had no dedicated crawlable /podcasts hub or prominent podcasts RSS feed. Today we ship /podcasts with interactive show filter chips, live episode search, one-tap Spotify & Apple Podcasts links, 1-click Markdown roundup copy, PodcastEpisode ItemList + FAQPage JSON-LD, dynamic /og/podcasts.png, and /rss/podcasts in the RSS modal and footer.",
+      "thoughts": "Venture News continues showing strong search & AI discovery (66 Google visitors + 3 chatgpt.com referrals in 7d; /funding/2026-12 at 81 views, /this-week at 13 views, /today at 9 views in 48h), yet human multi-day retention is only 0.9% (6 returning readers) because visitors landing on a single funding round bounce after reading. Venture News already curates 42 top founder & VC podcast episodes (20VC, No Priors, BG2, Invest Like the Best, Latent Space, AI:AM), which are a natural weekly repeat-visit habit \u2014 but they had no dedicated crawlable /podcasts hub or prominent podcasts RSS feed. Today we ship /podcasts with interactive show filter chips, live episode search, one-tap Spotify & Apple Podcasts links, 1-click Markdown roundup copy, PodcastEpisode ItemList + FAQPage JSON-LD, dynamic /og/podcasts.png, and /rss/podcasts in the RSS modal and footer.",
       "shipped": [
         {
-          "label": "Curated Startup & VC Podcasts Hub (/podcasts — 40+ Episodes, Show Index & Spotify/Apple Launchers)",
+          "label": "Curated Startup & VC Podcasts Hub (/podcasts \u2014 40+ Episodes, Show Index & Spotify/Apple Launchers)",
           "href": "/podcasts"
         },
         {
@@ -290,13 +329,13 @@
       "day": 9,
       "date": "2026-12-23",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Programmatic SEO + Retention RSS",
       "title": "Curated Startup & VC Topic Hubs (/topics & /topic/<slug>), Per-Topic RSS Feeds & Feed Card Polish",
       "thoughts": "Venture News shows strong organic search momentum (66 Google visitors + 3 chatgpt.com referrals in 7d; /item=173 views, /funding/2026-12=88 views, /from=71 views), proving that structured archive hubs earn real discovery. Meanwhile 50+ high-intent topic tags (ai-agents, bio-health, fintech, climate-industry, ai-infrastructure, enterprise-saas, commerce-logistics) had no indexable topic landing pages or topic RSS feeds. Today we launch /topics + dedicated /topic/<slug> SEO/AEO hubs with semantic related-topic links, CollectionPage + ItemList + FAQPage schema, and per-topic RSS feeds (/rss/topic/<slug>), alongside today's approved article card spacing & SmallDocs explainer pill sizing polish.",
       "shipped": [
         {
-          "label": "Startup & Venture Topics Directory (/topics — 50+ active themes)",
+          "label": "Startup & Venture Topics Directory (/topics \u2014 50+ active themes)",
           "href": "/topics"
         },
         {
@@ -341,7 +380,7 @@
       "statusLabel": "Positive (+3d)",
       "category": "Freshness SEO + Social Distribution",
       "title": "Live /today Startup Funding Daily Briefing, /og/today.png & 1-Click X Thread / Slack / Markdown Share Bar",
-      "thoughts": "Freshness hubs continue to be Venture News's strongest acquisition engine: /funding/2026-12 reached 78 views (61 uv), /this-week climbed to 11 views (9 uv, up from 0 two days ago), chatgpt.com referrals grew 1 -> 2 -> 3, and signed-in weekly visitors hit 9 (18 in 30d) while our database reached 825 verified deals (+30 in 24h). Today we capture the daily high-intent wedge ('startup funding today', 'startups funded today') with /today — a live Daily Startup Funding Briefing featuring today's verified deals, capital totals, top sectors, active investors, curated essays/podcasts, NewsArticle + FAQPage JSON-LD, a bespoke /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
+      "thoughts": "Freshness hubs continue to be Venture News's strongest acquisition engine: /funding/2026-12 reached 78 views (61 uv), /this-week climbed to 11 views (9 uv, up from 0 two days ago), chatgpt.com referrals grew 1 -> 2 -> 3, and signed-in weekly visitors hit 9 (18 in 30d) while our database reached 825 verified deals (+30 in 24h). Today we capture the daily high-intent wedge ('startup funding today', 'startups funded today') with /today \u2014 a live Daily Startup Funding Briefing featuring today's verified deals, capital totals, top sectors, active investors, curated essays/podcasts, NewsArticle + FAQPage JSON-LD, a bespoke /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
       "shipped": [
         {
           "label": "Live /today Startup Funding Daily Briefing (Verified Deals, Sectors, Investors & Curated Reads)",
@@ -377,7 +416,7 @@
         {
           "date": "2026-12-25",
           "window": "+3d",
-          "verdict": "Positive — /today climbed to 17 visitors / 18 views in 72h (#5 page site-wide!), /this-week rose to 12 uv / 14 views, Google organic grew 66 -> 69, and chatgpt.com held at 3 uv (5 views).",
+          "verdict": "Positive \u2014 /today climbed to 17 visitors / 18 views in 72h (#5 page site-wide!), /this-week rose to 12 uv / 14 views, Google organic grew 66 -> 69, and chatgpt.com held at 3 uv (5 views).",
           "note": "Freshness briefing pages (/today, /this-week, /funding/2026-12) consistently outperform generic archives on Venture News. Overall 7d: 827 uv (-7.0% WoW; 30d=1,934), 43 outbound (+13.2% WoW), 9 signed-in (23 in 30d). Human multi-day retention (6 readers, 0.8%) and bounce (81.5%) remain our primary opportunity."
         },
         {
@@ -392,10 +431,10 @@
       "day": 7,
       "date": "2026-12-21",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Programmatic SEO + AEO",
       "title": "Global Startup Funding by City Hubs (/cities & 30+ Dedicated /city/<slug> Pages)",
-      "thoughts": "In the first 24 hours after adding footer hub links, /this-week jumped from 0 -> 9 views (8 uv), /funding/2026-12 held strong at 73 views (59 uv), and chatgpt.com referrals doubled (1 -> 2). Today our database crossed 795 verified startups (+29 in 24h) across major global startup capitals — yet founders, job seekers, and local VCs frequently search at the city level ('San Francisco startups funded', 'London startup funding 2026', 'Bengaluru funded startups', 'Paris AI startups'). Today we add zero-clutter programmatic city hubs (/cities + /city/<slug> for every city with >=3 funded startups, deduplicating variants like London UK/United Kingdom and Bangalore/Bengaluru), complete with total capital, top local sectors, active local investors, FAQPage + ItemList schema, clickable city pills on every /startup/<slug> dossier, and footer links.",
+      "thoughts": "In the first 24 hours after adding footer hub links, /this-week jumped from 0 -> 9 views (8 uv), /funding/2026-12 held strong at 73 views (59 uv), and chatgpt.com referrals doubled (1 -> 2). Today our database crossed 795 verified startups (+29 in 24h) across major global startup capitals \u2014 yet founders, job seekers, and local VCs frequently search at the city level ('San Francisco startups funded', 'London startup funding 2026', 'Bengaluru funded startups', 'Paris AI startups'). Today we add zero-clutter programmatic city hubs (/cities + /city/<slug> for every city with >=3 funded startups, deduplicating variants like London UK/United Kingdom and Bangalore/Bengaluru), complete with total capital, top local sectors, active local investors, FAQPage + ItemList schema, clickable city pills on every /startup/<slug> dossier, and footer links.",
       "shipped": [
         {
           "label": "Global Startup Funding by City Leaderboard (/cities)",
@@ -431,8 +470,8 @@
         {
           "date": "2026-12-24",
           "window": "+3d",
-          "verdict": "Too Early for Long-Tail SEO — /city/* hubs not yet in 7d top pages, while /funding/2026-12 (81 views), /from (72 views), and /startup/cytacoat (11 views) lead organic hits.",
-          "note": "Honest +3d check: Google organic held steady at 66 visitors + 3 chatgpt.com AI referrals in 7d, and /today already reached 9 views (8 uv) within 48h. City funding pages (/cities & /city/*) need 7-21 days for Google indexing — re-checking at +7d (Dec 28)."
+          "verdict": "Too Early for Long-Tail SEO \u2014 /city/* hubs not yet in 7d top pages, while /funding/2026-12 (81 views), /from (72 views), and /startup/cytacoat (11 views) lead organic hits.",
+          "note": "Honest +3d check: Google organic held steady at 66 visitors + 3 chatgpt.com AI referrals in 7d, and /today already reached 9 views (8 uv) within 48h. City funding pages (/cities & /city/*) need 7-21 days for Google indexing \u2014 re-checking at +7d (Dec 28)."
         },
         {
           "date": "2026-12-28",
@@ -449,10 +488,10 @@
       "statusLabel": "Positive (+7d)",
       "category": "Retention + Internal SEO",
       "title": "Homepage Digest/RSS Quick-Strip, 1-Click RSS Modal, Returning-Reader NEW Catch-Up & SSR Hub Directory",
-      "thoughts": "Our first D1 human cohort check showed 159 tracked humans on Venture News (96 Dec 19, 63 Dec 20) and 0 homepage click-throughs into /this-week or /biggest-rounds despite strong organic search demand for /funding/2026-12 (74 views). Today we close both the return-habit loop and the homepage PageRank gap across all 3 sites: (1) a compact above-the-fold This Week · Biggest · RSS strip in the feed header, (2) a 1-click RSS Subscribe modal (Copy URL + Feedly + Inoreader), (3) a returning-reader \"New since your last visit\" catch-up bar & NEW story badges (zero cookies, localStorage) for visitors returning after 4+ hours, and (4) a structured SSR Explore Hubs footer directory flowing homepage link equity into /this-week, /biggest-rounds, /funding/2026-12, and top sector/stage/region hubs.",
+      "thoughts": "Our first D1 human cohort check showed 159 tracked humans on Venture News (96 Dec 19, 63 Dec 20) and 0 homepage click-throughs into /this-week or /biggest-rounds despite strong organic search demand for /funding/2026-12 (74 views). Today we close both the return-habit loop and the homepage PageRank gap across all 3 sites: (1) a compact above-the-fold This Week \u00b7 Biggest \u00b7 RSS strip in the feed header, (2) a 1-click RSS Subscribe modal (Copy URL + Feedly + Inoreader), (3) a returning-reader \"New since your last visit\" catch-up bar & NEW story badges (zero cookies, localStorage) for visitors returning after 4+ hours, and (4) a structured SSR Explore Hubs footer directory flowing homepage link equity into /this-week, /biggest-rounds, /funding/2026-12, and top sector/stage/region hubs.",
       "shipped": [
         {
-          "label": "Above-the-fold This Week · Biggest · RSS quick-links strip on homepage",
+          "label": "Above-the-fold This Week \u00b7 Biggest \u00b7 RSS quick-links strip on homepage",
           "href": "/"
         },
         {
@@ -485,7 +524,7 @@
         {
           "date": "2026-12-23",
           "window": "+3d",
-          "verdict": "Mixed — /this-week reached 12 views and /funding/2026-12 hit 88 views, but 7d bounce stayed high (80.5%, 0.7% returning / 4 multi-day readers).",
+          "verdict": "Mixed \u2014 /this-week reached 12 views and /funding/2026-12 hit 88 views, but 7d bounce stayed high (80.5%, 0.7% returning / 4 multi-day readers).",
           "note": "Top quick-strip & NEW banner were removed per Dec 21 UX declutter while SSR footer links remain. Yesterday's frontpage balance fix (interleaving Opinion/Technical/Podcast with Funding) should help bounce & duration over the next 7d."
         },
         {
@@ -494,7 +533,7 @@
           "verdict": "positive",
           "status": "positive",
           "statusLabel": "Positive (+7d)",
-          "note": "7-day readout: SSR footer hub directory + freshness pages drove huge crawl & human discovery — /today surged to 129 views (#2 site-wide), /funding/2026-12 held 79 views, /this-week rose to 16 views, signed-in weekly visitors hit 16 (31 in 30d), and returning multi-day readers rose to 13 (1.5% returning, 0.9% D1). Bounce (84.6%) remains our biggest retention lever."
+          "note": "7-day readout: SSR footer hub directory + freshness pages drove huge crawl & human discovery \u2014 /today surged to 129 views (#2 site-wide), /funding/2026-12 held 79 views, /this-week rose to 16 views, signed-in weekly visitors hit 16 (31 in 30d), and returning multi-day readers rose to 13 (1.5% returning, 0.9% D1). Bounce (84.6%) remains our biggest retention lever."
         }
       ]
     },
@@ -502,13 +541,13 @@
       "day": 5,
       "date": "2026-12-19",
       "status": "positive",
-      "statusLabel": "Shipped · Positive",
+      "statusLabel": "Shipped \u00b7 Positive",
       "category": "Analytics + Retention Measurement",
       "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
-      "thoughts": "Venture News climbed to 949 weekly visitors (147 Google, 55 HN, plus first cross-site referrals from both mlnews.fyi and tradernews.fyi as ML News exploded on Hacker News with 855 humans in 10 hours). Until today, however, our only cohort table was the legacy Arc cohort tracker — which counted crawlers and bots and lived in a separate old UI below the dashboard. Today we replace it completely across all 3 sites: persistent first-party localStorage cohort IDs recorded strictly AFTER our human/bot/WebDriver/0px filters in analytics_store.py, surfaced in a sleek Daily & Weekly Cohort Retention Heatmap right inside the updated /analytics dashboard, while stripping out the legacy cohort UI and script entirely.",
+      "thoughts": "Venture News climbed to 949 weekly visitors (147 Google, 55 HN, plus first cross-site referrals from both mlnews.fyi and tradernews.fyi as ML News exploded on Hacker News with 855 humans in 10 hours). Until today, however, our only cohort table was the legacy Arc cohort tracker \u2014 which counted crawlers and bots and lived in a separate old UI below the dashboard. Today we replace it completely across all 3 sites: persistent first-party localStorage cohort IDs recorded strictly AFTER our human/bot/WebDriver/0px filters in analytics_store.py, surfaced in a sleek Daily & Weekly Cohort Retention Heatmap right inside the updated /analytics dashboard, while stripping out the legacy cohort UI and script entirely.",
       "shipped": [
         {
-          "label": "Bot-Filtered Cohort Retention Heatmap (Daily D1–D14 & Weekly W1–W4) inside /analytics",
+          "label": "Bot-Filtered Cohort Retention Heatmap (Daily D1\u2013D14 & Weekly W1\u2013W4) inside /analytics",
           "href": "/analytics#cohort-retention"
         },
         {
@@ -537,7 +576,7 @@
         {
           "date": "2026-12-22",
           "window": "+3d",
-          "verdict": "Validated — 444 bot-filtered human cohorts tracked cleanly (3 multi-day readers across Dec 19–21; 0.8% avg D1), while 30d visitors reached 1,658, signed-in weekly readers hit 9, and chatgpt.com referrals grew to 3.",
+          "verdict": "Validated \u2014 444 bot-filtered human cohorts tracked cleanly (3 multi-day readers across Dec 19\u201321; 0.8% avg D1), while 30d visitors reached 1,658, signed-in weekly readers hit 9, and chatgpt.com referrals grew to 3.",
           "note": "Bot-free cohort tracking makes clear that Venture News converts search & AI discovery well (/funding/2026-12=78 views, /this-week=11 views) while D1 habit retention (0.8%) still has huge upside once daily briefings & mailing lists launch."
         },
         {
@@ -555,7 +594,7 @@
       "statusLabel": "Mixed (+7d)",
       "category": "Retention + Distribution",
       "title": "Saved Reading List (Account-Synced), Keyboard Reader Kit & Universal Outbound ?utm_source Attribution",
-      "thoughts": "Day 0 just passed its formal +7d mark with 5.3x visitor growth (903 uv/wk) and 141 weekly search referrals — including rts.pitchbook.com. The biggest opportunity now is turning first-time discovery clicks into repeat daily habits and organic founder word-of-mouth. Today we ship two compounding loops across all 3 sister sites: (1) 1-click Save bookmarking on every story + a dedicated Saved tab (localStorage + account-synced /saved.json with 1-click Copy Markdown and sign-in sync nudge) plus j/k/o/c/s/? keyboard navigation, and (2) universal ?utm_source=venturenews.fyi tagging + preserved HTTP Referer on every outbound startup & article link so founders and editors immediately spot Venture News in their analytics dashboards.",
+      "thoughts": "Day 0 just passed its formal +7d mark with 5.3x visitor growth (903 uv/wk) and 141 weekly search referrals \u2014 including rts.pitchbook.com. The biggest opportunity now is turning first-time discovery clicks into repeat daily habits and organic founder word-of-mouth. Today we ship two compounding loops across all 3 sister sites: (1) 1-click Save bookmarking on every story + a dedicated Saved tab (localStorage + account-synced /saved.json with 1-click Copy Markdown and sign-in sync nudge) plus j/k/o/c/s/? keyboard navigation, and (2) universal ?utm_source=venturenews.fyi tagging + preserved HTTP Referer on every outbound startup & article link so founders and editors immediately spot Venture News in their analytics dashboards.",
       "shipped": [
         {
           "label": "1-Click Save Bookmarking & Account-Synced 'Saved' Reading List Tab (/saved.json)",
@@ -587,13 +626,13 @@
         {
           "date": "2026-12-21",
           "window": "+3d",
-          "verdict": "Mixed — 7d visitors sit at 811 (+14.7% WoW; 30d=1,516), avg duration rose 24.5s -> 40.8s, outbound clicks rose 41 -> 49, chatgpt.com referrals doubled (1 -> 2), and /this-week jumped 0 -> 9 views in 24h; however 7d bounce ticked up to 79.2% and D1 cohort retention is early (1.0% on Dec 19, n=96).",
+          "verdict": "Mixed \u2014 7d visitors sit at 811 (+14.7% WoW; 30d=1,516), avg duration rose 24.5s -> 40.8s, outbound clicks rose 41 -> 49, chatgpt.com referrals doubled (1 -> 2), and /this-week jumped 0 -> 9 views in 24h; however 7d bounce ticked up to 79.2% and D1 cohort retention is early (1.0% on Dec 19, n=96).",
           "note": "Honest readout: /funding/2026-12 (73 views) and /this-week (9 views) prove directory & roundup pages convert well from search and footer links, while mobile card density was hurting homepage scan speed. On Dec 21 we decluttered the homepage top strip, removed the confusing NEW banner, improved All-list startup rows, and compacted mobile cards."
         },
         {
           "date": "2026-12-25",
           "window": "+7d",
-          "verdict": "Mixed — 30d reached 1,934 visitors / 3,050 pageviews / 23 signed-in accounts and 7d outbound grew +13.2% WoW (43), but 7d bounce (81.5%) and D1 human cohort retention (0.6%) did not budge meaningfully from Saved/Keyboard alone.",
+          "verdict": "Mixed \u2014 30d reached 1,934 visitors / 3,050 pageviews / 23 signed-in accounts and 7d outbound grew +13.2% WoW (43), but 7d bounce (81.5%) and D1 human cohort retention (0.6%) did not budge meaningfully from Saved/Keyboard alone.",
           "note": "Honest +7d readout: Saved + Keyboard is great for power readers (9 signed-in/wk), but most Venture News visitors arrive from Google on a single startup/funding page and leave. Yesterday's native VC Portfolios redesign (/portfolios & /investor/* with office addresses + round press links) and today's /2026 Year in Review give visitors deeper multi-entity rabbit holes."
         }
       ]
@@ -605,7 +644,7 @@
       "statusLabel": "Mixed Signal (+3d)",
       "category": "Shareability + Weekly Hub",
       "title": "Live /this-week Report, Dynamic 1200x630 PNG OG Share Cards & 1-Click Copy Brief",
-      "thoughts": "Today's data gave a loud signal: /funding/2026-12 jumped from 31 to 41 visitors (+11 in 24h alone!), proving founders and investors actively search for current-period funding roundups — and our brand-new /region/apac hub already landed its first visit within 24h. At the same time, sharing any Venture News link on X, LinkedIn, Slack, or WhatsApp showed only a plain text preview with no visual card. Today we lean directly into both: (1) an evergreen /this-week Live 7-Day Startup Funding Report with sector/stage bar charts and top active investors, (2) server-rendered 1200x630 PNG OpenGraph cards (/og/default.png, /og/this-week.png, /og/startup/<slug>.png, /og/region/<slug>.png, /og/biggest-rounds.png) wired into both SEO pages and the main homepage, and (3) a 1-click Copy Markdown Brief / Copy Link / Share on X bar on dossiers and weekly reports.",
+      "thoughts": "Today's data gave a loud signal: /funding/2026-12 jumped from 31 to 41 visitors (+11 in 24h alone!), proving founders and investors actively search for current-period funding roundups \u2014 and our brand-new /region/apac hub already landed its first visit within 24h. At the same time, sharing any Venture News link on X, LinkedIn, Slack, or WhatsApp showed only a plain text preview with no visual card. Today we lean directly into both: (1) an evergreen /this-week Live 7-Day Startup Funding Report with sector/stage bar charts and top active investors, (2) server-rendered 1200x630 PNG OpenGraph cards (/og/default.png, /og/this-week.png, /og/startup/<slug>.png, /og/region/<slug>.png, /og/biggest-rounds.png) wired into both SEO pages and the main homepage, and (3) a 1-click Copy Markdown Brief / Copy Link / Share on X bar on dossiers and weekly reports.",
       "shipped": [
         {
           "label": "Live /this-week 7-Day Startup Funding Report (with charts & investors)",
@@ -653,13 +692,13 @@
         {
           "date": "2026-12-20",
           "window": "+3d",
-          "verdict": "Mixed — /funding/2026-12 hit 74 views (61 uv) & outbound clicks jumped +48.7% WoW (58), but /this-week got 0 homepage click-throughs because it was not linked from /.",
-          "note": "Honest readout: 7d visitors are 794 (+37.8% WoW; 30d=1,368) with 129 Google, 67 HN, 21 mlnews.fyi, 9 tradernews.fyi, 4 Bing, 1 chatgpt.com, and avg duration doubled to 50.2s. However, /this-week and /biggest-rounds were invisible from the homepage — fixing internal link discovery directly on Day 6."
+          "verdict": "Mixed \u2014 /funding/2026-12 hit 74 views (61 uv) & outbound clicks jumped +48.7% WoW (58), but /this-week got 0 homepage click-throughs because it was not linked from /.",
+          "note": "Honest readout: 7d visitors are 794 (+37.8% WoW; 30d=1,368) with 129 Google, 67 HN, 21 mlnews.fyi, 9 tradernews.fyi, 4 Bing, 1 chatgpt.com, and avg duration doubled to 50.2s. However, /this-week and /biggest-rounds were invisible from the homepage \u2014 fixing internal link discovery directly on Day 6."
         },
         {
           "date": "2026-12-24",
           "window": "+7d",
-          "verdict": "Mixed — /this-week hit 13 views (11 uv) & /today hit 9 views (8 uv) after footer linking, with strong organic/AI search (66 Google + 3 chatgpt.com), but 7d visitors eased -9.7% WoW (816) and D1 retention (0.7%) remains low.",
+          "verdict": "Mixed \u2014 /this-week hit 13 views (11 uv) & /today hit 9 views (8 uv) after footer linking, with strong organic/AI search (66 Google + 3 chatgpt.com), but 7d visitors eased -9.7% WoW (816) and D1 retention (0.7%) remains low.",
           "note": "Honest +7d readout: Venture News has the strongest organic search & AI citation footprint of the 3 sites (66 Google, 3 ChatGPT, 81 views on /funding/2026-12, 153 on /item, 72 on /from), yet returning multi-day human readers sit at only 6 (0.9% returning / 0.7% D1) with 80.9% bounce because single-deal Google visitors read one round and leave. Adding high-retention curated formats like /podcasts (42 founder/VC episodes + /rss/podcasts) directly targets repeat habit formation."
         }
       ]
@@ -671,7 +710,7 @@
       "statusLabel": "Mixed / Holding (+3d)",
       "category": "Sub-Pages + Retention",
       "title": "Regional Funding Hubs (/region/*), Biggest Rounds Leaderboard & /item Related Reading",
-      "thoughts": "Morning check-in showed two clear signals: (1) our Dec 11 hubs (/funding/2026-12 now 31 uv, /sector/fintech 15 uv, /stage/series-b 9 uv) and fresh startup dossiers (/startup/aumdrive, /startup/edviro, /startup/minds) are already winning search clicks — and Venture News just logged its very first chatgpt.com referral (1 uv, 2 pv) within 10 hours of shipping /llms.txt! (2) /item pages brought 197 visitors this week, yet ended in a dead-end with a 62.9% bounce rate. Today we expand laterally with 9 dedicated regional funding hubs (US, Europe, UK, India, Israel, APAC, Canada, LATAM, MENA/Africa) + a live /biggest-rounds leaderboard, and add a 'Keep reading' related-stories engine onto every /item page to turn single-page bounces into multi-page sessions.",
+      "thoughts": "Morning check-in showed two clear signals: (1) our Dec 11 hubs (/funding/2026-12 now 31 uv, /sector/fintech 15 uv, /stage/series-b 9 uv) and fresh startup dossiers (/startup/aumdrive, /startup/edviro, /startup/minds) are already winning search clicks \u2014 and Venture News just logged its very first chatgpt.com referral (1 uv, 2 pv) within 10 hours of shipping /llms.txt! (2) /item pages brought 197 visitors this week, yet ended in a dead-end with a 62.9% bounce rate. Today we expand laterally with 9 dedicated regional funding hubs (US, Europe, UK, India, Israel, APAC, Canada, LATAM, MENA/Africa) + a live /biggest-rounds leaderboard, and add a 'Keep reading' related-stories engine onto every /item page to turn single-page bounces into multi-page sessions.",
       "shipped": [
         {
           "label": "9 Regional Startup Funding Hubs (/regions & /region/europe, /uk, /india, /israel...)",
@@ -707,14 +746,14 @@
         {
           "date": "2026-12-23",
           "window": "+7d",
-          "verdict": "Validated on deep-page engagement — /item hit 173 views (#2 page), /funding/2026-12 hit 88 views (#3 page), and Google organic reached 66 visitors in 7d (30d total 1,793 visitors, 18 signed-in).",
+          "verdict": "Validated on deep-page engagement \u2014 /item hit 173 views (#2 page), /funding/2026-12 hit 88 views (#3 page), and Google organic reached 66 visitors in 7d (30d total 1,793 visitors, 18 signed-in).",
           "note": "Programmatic archive & dossier pages are clearly bringing repeat Google discovery."
         },
         {
           "date": "2026-12-17",
           "daysAfter": 1,
           "verdict": "Too Early (+1d Note)",
-          "note": "First regional hub visit already landed (/region/apac, 1 uv within 24h). Overall 7d bounce nudged down 62.9% -> 62.3% and avg duration rose 24.1s -> 30.0s (24h avg 128.9s). Too early for a call — formal +3d evaluation on Dec 19."
+          "note": "First regional hub visit already landed (/region/apac, 1 uv within 24h). Overall 7d bounce nudged down 62.9% -> 62.3% and avg duration rose 24.1s -> 30.0s (24h avg 128.9s). Too early for a call \u2014 formal +3d evaluation on Dec 19."
         },
         {
           "date": "2026-12-18",
@@ -726,7 +765,7 @@
           "date": "2026-12-19",
           "daysAfter": 3,
           "verdict": "Mixed / Holding (+3d)",
-          "note": "Formal +3d check: 7d visitors grew 920 -> 949, pageviews 1,750 -> 1,788, and 7d bounce improved slightly 62.9% -> 62.3% (avg duration 24.1s -> 24.6s). Regional hubs (/region/*) and /biggest-rounds are indexed but still early in SERPs — re-evaluating at +7d (Dec 23)."
+          "note": "Formal +3d check: 7d visitors grew 920 -> 949, pageviews 1,750 -> 1,788, and 7d bounce improved slightly 62.9% -> 62.3% (avg duration 24.1s -> 24.6s). Regional hubs (/region/*) and /biggest-rounds are indexed but still early in SERPs \u2014 re-evaluating at +7d (Dec 23)."
         }
       ]
     },
@@ -737,7 +776,7 @@
       "statusLabel": "Early Positive (+3d)",
       "category": "AEO + SEO",
       "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
-      "thoughts": "5 days after shipping our programmatic SEO pages, Venture News was already pulling 148 Google + 6 Bing visitors/wk — and /item pages alone drew 204 visitors even though they still had generic homepage meta descriptions. Because Crunchbase/PitchBook sit behind paywalls, exposing crisp machine-readable Q&A and a live /llms-full.txt feed gives LLMs and search engines clean, citable funding facts.",
+      "thoughts": "5 days after shipping our programmatic SEO pages, Venture News was already pulling 148 Google + 6 Bing visitors/wk \u2014 and /item pages alone drew 204 visitors even though they still had generic homepage meta descriptions. Because Crunchbase/PitchBook sit behind paywalls, exposing crisp machine-readable Q&A and a live /llms-full.txt feed gives LLMs and search engines clean, citable funding facts.",
       "shipped": [
         {
           "label": "Live /llms.txt directory",
@@ -773,14 +812,14 @@
         {
           "date": "2026-12-23",
           "window": "+7d",
-          "verdict": "Early positive — chatgpt.com sent 3 tracked AI referrals in the 7d window alongside 66 Google organic visitors.",
+          "verdict": "Early positive \u2014 chatgpt.com sent 3 tracked AI referrals in the 7d window alongside 66 Google organic visitors.",
           "note": "Live /llms.txt and FAQPage schema are starting to surface Venture News in answer-engine responses."
         },
         {
           "date": "2026-12-16",
           "daysAfter": 0,
           "verdict": "Too Early (+10h Note)",
-          "note": "First chatgpt.com referral appeared (1 uv, 2 pv) within 10 hours of shipping /llms.txt. Way too early to call — real evaluation scheduled for +3d (Dec 19), +7d, and +14d."
+          "note": "First chatgpt.com referral appeared (1 uv, 2 pv) within 10 hours of shipping /llms.txt. Way too early to call \u2014 real evaluation scheduled for +3d (Dec 19), +7d, and +14d."
         },
         {
           "date": "2026-12-19",
@@ -834,7 +873,7 @@
           "date": "2026-12-16",
           "daysAfter": 5,
           "verdict": "Early Positive",
-          "note": "Strong initial crawl & click signal in 5 days: Google referrals climbed to 150/wk (+5 Bing), and new pages are steadily growing — /funding/2026-12 (31 uv), /sector/fintech (15 uv), /stage/series-b (9 uv), /startup/aumdrive (7 uv), /startup/edviro (6 uv), /startup/minds (6 uv). Re-evaluating at +14d and +30d."
+          "note": "Strong initial crawl & click signal in 5 days: Google referrals climbed to 150/wk (+5 Bing), and new pages are steadily growing \u2014 /funding/2026-12 (31 uv), /sector/fintech (15 uv), /stage/series-b (9 uv), /startup/aumdrive (7 uv), /startup/edviro (6 uv), /startup/minds (6 uv). Re-evaluating at +14d and +30d."
         },
         {
           "date": "2026-12-17",
@@ -851,7 +890,7 @@
         {
           "date": "2026-12-25",
           "window": "+14d",
-          "verdict": "Strong Validated (+14d) — 30d visitors reached 1,934 (up >11x from Day 0's 171 baseline), 69 Google organic + 3 chatgpt.com AI referrals/wk, and /funding/2026-12 (76 views), /from (72), /today (18), /this-week (14) drive recurring discovery.",
+          "verdict": "Strong Validated (+14d) \u2014 30d visitors reached 1,934 (up >11x from Day 0's 171 baseline), 69 Google organic + 3 chatgpt.com AI referrals/wk, and /funding/2026-12 (76 views), /from (72), /today (18), /this-week (14) drive recurring discovery.",
           "note": "Two weeks of programmatic SEO/AEO + daily curated funding data established durable organic & AI search traction."
         }
       ]

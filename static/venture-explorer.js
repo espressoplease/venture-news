@@ -4196,6 +4196,7 @@
     return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(function (w) { return w.length >= 4; });
   }
   function run() {
+    if (document.querySelector('.item-related-ssr')) return;
     var fat = document.querySelector('table.fatitem');
     if (!fat || document.getElementById('vn-item-related')) return;
     var titleEl = fat.querySelector('.titleline > a');
